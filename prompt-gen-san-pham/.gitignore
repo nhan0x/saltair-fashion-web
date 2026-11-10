@@ -1,0 +1,5 @@
+# Ảnh gốc từ công cụ tạo ảnh: file lớn, không commit
+anh-goc/*
+!anh-goc/.gitkeep
+# Script Python tạo khi chạy
+cong-cu/__pycache__/
