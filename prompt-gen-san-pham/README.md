@@ -11,13 +11,15 @@ Prompt dán cho mỗi phiên Claude nằm ở [`PROMPT-CHO-CLAUDE.md`](PROMPT-CH
 |---|---|
 | `san-pham-moi.csv` | Danh sách 60 sản phẩm: lô, slug, tên, danh mục, giá, màu, tồn mỗi biến thể, nổi bật, mô tả tiếng Việt, mô tả tiếng Anh cho ảnh, trạng thái |
 | `PROMPT-ANH.md` | Prompt tạo ảnh cho từng sản phẩm (sinh từ CSV), phong cách chung, cách kiểm tra ảnh |
+| `PROMPT-ANH-BO-4.md` | Bộ 4 ảnh dọc 2:3 cho khung ảnh trang chi tiết của cả 84 sản phẩm (sinh từ hai CSV): 2 ảnh sản phẩm, 2 ảnh người mẫu mặc |
+| `PROMPT-BANNER.md` | Prompt banner trang chủ, ảnh danh mục, ảnh câu chuyện thương hiệu |
 | `PROMPT-CHO-CLAUDE.md` | Prompt dán vào một phiên Claude Code mới để nó làm trọn một lô |
 | `TIEN-DO.md` | Bảng tiến độ 6 lô: phiên nào đang làm lô nào, lô nào xong |
 | `anh-goc/` | Ảnh gốc do công cụ tạo ảnh sinh ra, tên `<slug>.png` hoặc `.jpg` (không commit, file lớn) |
 | `anh-da-gan-logo/` | Ảnh cuối: vuông 1200x1200, nền `#EDEDED`, logo Saltair góc dưới phải, tên `<slug>.jpg` (có commit) |
 | `cong-cu/GanLogo.java` | Gắn logo, đưa ảnh về khổ chuẩn. Chạy bằng Java 17, không cần thư viện |
 | `cong-cu/them_san_pham.py` | Đưa một lô lên web đang chạy qua trang Admin (ảnh lên Cloudinary nếu đã cấu hình) |
-| `cong-cu/sinh_prompt_anh.py` | Sinh lại `PROMPT-ANH.md` khi sửa CSV |
+| `cong-cu/sinh_prompt_anh.py` | Sinh lại `PROMPT-ANH.md` và `PROMPT-ANH-BO-4.md` khi sửa CSV |
 
 ## Quy trình một lô
 
@@ -39,6 +41,17 @@ Prompt dán cho mỗi phiên Claude nằm ở [`PROMPT-CHO-CLAUDE.md`](PROMPT-CH
    Sản phẩm thêm xong được đánh dấu `done` trong CSV; chạy lại không tạo trùng.
 7. **Đánh dấu xong**: cập nhật `TIEN-DO.md` (số ảnh đạt, số sản phẩm đã lên web, sản phẩm bỏ qua và lý do).
 8. **Commit, PR**: commit `anh-da-gan-logo/`, `san-pham-moi.csv`, `TIEN-DO.md` vào nhánh `content/lo-XX`, push và mở PR vào `develop`.
+
+## Bộ 4 ảnh cho trang chi tiết và banner
+
+Trang chi tiết hiện khung ảnh lưới 2 cột, mỗi sản phẩm 4 ô: 2 ảnh sản phẩm rồi 2 ảnh người mẫu mặc.
+
+1. Mở `PROMPT-ANH-BO-4.md`, tìm sản phẩm theo slug. Tạo **ảnh 1 trước**, rồi dùng ảnh 1 làm ảnh tham chiếu khi tạo ảnh 2, 3, 4
+   để món đồ giống nhau giữa các ảnh.
+2. Lưu ảnh gốc vào `anh-goc/bo-4/<slug>-1.png` đến `<slug>-4.png`, kiểm tra theo mục "Kiểm tra ảnh" trong file prompt.
+3. Bộ ảnh này khổ dọc 2:3 và **không gắn logo**: `GanLogo.java` đưa ảnh về khổ vuông nên chỉ dùng cho ảnh chính.
+   Đổi sang JPG rồi dùng: `sips -s format jpeg -Z 1800 anh.png --out <slug>-1.jpg`.
+4. Banner: làm theo `PROMPT-BANNER.md`, lưu vào `src/main/webapp/assets/images/banners/` đúng tên file ghi trong đó.
 
 ## Lưu ý quan trọng
 
