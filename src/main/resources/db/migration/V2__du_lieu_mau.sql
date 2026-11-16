@@ -1,25 +1,21 @@
--- Dữ liệu mẫu cho Saltair, tạo bằng script từ docs/product-catalog.csv (24 sản phẩm, 276 biến thể).
--- Chạy SAU database/schema.sql (schema.sql sẽ xóa và tạo lại toàn bộ bảng).
+-- V2: dữ liệu mẫu (24 sản phẩm, 276 biến thể, tài khoản, voucher, đơn demo).
+-- Flyway tự chạy sau V1. Tạo từ docs/product-catalog.csv.
 --
--- Tài khoản demo (đăng nhập bằng email + mã 6 số; email demo là email giả nên cần bật auth.devCode=true
---   trong mail.properties để mã hiện trên trang nhập mã và trong log Tomcat):
---   ADMIN    admin@saltair.vn
---   CUSTOMER khach@saltair.vn (có giỏ hàng, yêu thích, đơn ở đủ các trạng thái)
---   CUSTOMER lan.tran@example.com, hoang.le@example.com, duc.vo@example.com
---   CUSTOMER mai.pham@example.com (đang bị KHÓA, để thử đăng nhập tài khoản bị khóa)
+-- Tài khoản demo (email / mật khẩu):
+--   ADMIN    admin@saltair.vn / Admin@123   (đăng nhập ở /admin/login)
+--   CUSTOMER khach@saltair.vn / Khach@123   (có giỏ hàng, yêu thích, đơn ở đủ các trạng thái)
+--   CUSTOMER lan.tran@example.com, hoang.le@example.com, duc.vo@example.com / Khach@123
+--   CUSTOMER mai.pham@example.com / Khach@123 (đang bị KHÓA, để thử đăng nhập tài khoản bị khóa)
 -- Voucher demo: WELCOME10, GIAM50K (dùng được); HETHAN20 (hết hạn), HETLUOT (hết lượt), TAMDUNG (vô hiệu hóa).
 -- Ghi chú: tồn kho ở product_variants là tồn SAU khi đã trừ các đơn demo.
 
-SET NAMES utf8mb4;
-USE saltair;
-
-INSERT INTO users (id, email, full_name, phone, role, is_active, created_at, updated_at) VALUES
-  (1, 'admin@saltair.vn', 'Quản trị Saltair', '0900000001', 'ADMIN', 1, '2026-09-01 08:00:00', '2026-09-01 08:00:00'),
-  (2, 'khach@saltair.vn', 'Nguyễn Minh Anh', '0900000002', 'CUSTOMER', 1, '2026-10-05 09:30:00', '2026-10-05 09:30:00'),
-  (3, 'lan.tran@example.com', 'Trần Ngọc Lan', '0900000003', 'CUSTOMER', 1, '2026-10-08 14:10:00', '2026-10-08 14:10:00'),
-  (4, 'hoang.le@example.com', 'Lê Quốc Hoàng', '0900000004', 'CUSTOMER', 1, '2026-10-12 19:45:00', '2026-10-12 19:45:00'),
-  (5, 'mai.pham@example.com', 'Phạm Thanh Mai', '0900000005', 'CUSTOMER', 0, '2026-10-15 11:00:00', '2026-10-15 11:00:00'),
-  (6, 'duc.vo@example.com', 'Võ Minh Đức', '0900000006', 'CUSTOMER', 1, '2026-10-20 16:20:00', '2026-10-20 16:20:00');
+INSERT INTO users (id, email, password_hash, full_name, phone, role, is_active, created_at, updated_at) VALUES
+  (1, 'admin@saltair.vn', 'pbkdf2_sha256$600000$Dz71phgT78RxebdMVnPhSg==$mjC7HZIMgD8ZiSW7gH21XsS2uzKcQj2S+CBCgl/0DgM=', 'Quản trị Saltair', '0900000001', 'ADMIN', 1, '2026-09-01 08:00:00', '2026-09-01 08:00:00'),
+  (2, 'khach@saltair.vn', 'pbkdf2_sha256$600000$LePyNaHqIAe3wZyTY7+U5w==$edaJcFuLa/e4Ru77oSy9FURUhEmdafntQ/RgRP2vdj0=', 'Nguyễn Minh Anh', '0900000002', 'CUSTOMER', 1, '2026-10-05 09:30:00', '2026-10-05 09:30:00'),
+  (3, 'lan.tran@example.com', 'pbkdf2_sha256$600000$ayyBakEZugNAx6W0i5cGmg==$l+HWF2h7YXRoL1hZpTGyV3VOZ7T+LvVXtHJa6X/r4hM=', 'Trần Ngọc Lan', '0900000003', 'CUSTOMER', 1, '2026-10-08 14:10:00', '2026-10-08 14:10:00'),
+  (4, 'hoang.le@example.com', 'pbkdf2_sha256$600000$7/ibAbr8q7dRMOYAsz5ISA==$qs844zedKnLCLlaVCqv9BEcTY+sUuNpFgsdgjTDmPjc=', 'Lê Quốc Hoàng', '0900000004', 'CUSTOMER', 1, '2026-10-12 19:45:00', '2026-10-12 19:45:00'),
+  (5, 'mai.pham@example.com', 'pbkdf2_sha256$600000$2pyTtaABlRLERDE6wJxZ+A==$9VsIIKc8rzPk1fHo78J7rtcgy857YyT8NiKXkiYJEDk=', 'Phạm Thanh Mai', '0900000005', 'CUSTOMER', 0, '2026-10-15 11:00:00', '2026-10-15 11:00:00'),
+  (6, 'duc.vo@example.com', 'pbkdf2_sha256$600000$HKkNeSIHgn/lOTDWDNklmg==$+TR8iw2pi9ujDUDgtAyfuQykMMPnpMoWpPr2An+aw5A=', 'Võ Minh Đức', '0900000006', 'CUSTOMER', 1, '2026-10-20 16:20:00', '2026-10-20 16:20:00');
 
 INSERT INTO addresses (id, user_id, receiver_name, phone, address_line, ward, district, city, is_default, created_at) VALUES
   (1, 2, 'Nguyễn Minh Anh', '0900000002', '12 Nguyễn Huệ', 'Phường Bến Nghé', 'Quận 1', 'TP. Hồ Chí Minh', 1, '2026-10-05 09:40:00'),

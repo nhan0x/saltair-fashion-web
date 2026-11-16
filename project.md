@@ -23,9 +23,9 @@ Website thương mại điện tử bán quần áo thời trang. Đồ án môn
 - **Màu** (6): trắng ngà, đen, xanh navy, xanh biển nhạt, xám, be cát.
 - **Size** (4): S, M, L, XL.
 - **Giá tham khảo**: áo thun 199.000 đến 349.000đ, hoodie và nỉ 399.000 đến 599.000đ, áo khoác 499.000 đến 899.000đ, quần 299.000 đến 549.000đ.
-- Mỗi sản phẩm có 2 đến 3 màu. Dữ liệu tạo bằng script `database/data.sql`, không nhập tay.
+- Mỗi sản phẩm có 2 đến 3 màu. Dữ liệu mẫu nằm ở migration `V2__du_lieu_mau.sql`, không nhập tay.
 - Không có danh mục phụ kiện.
-- Danh sách đầy đủ 24 sản phẩm (giá, màu): `docs/product-catalog.csv` (dùng sinh `data.sql`).
+- Danh sách đầy đủ 24 sản phẩm (giá, màu): `docs/product-catalog.csv` (dùng sinh dữ liệu mẫu V2).
 - Ảnh sản phẩm, banner, danh mục đã tạo và gắn logo Saltair xong, nằm ở `src/main/webapp/assets/images/` (`products/`, `banners/`, `categories/`).
 
 **Ảnh sản phẩm**
@@ -289,7 +289,7 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 - [x] Gắn logo vào ảnh sản phẩm (đã xong, ảnh ở `src/main/webapp/assets/images/`)
 - [x] Màu nhấn cobalt, font Manrope, responsive điện thoại (điểm ngắt 990px và 750px)
 - [x] Giao diện JSP của toàn bộ trang và khung file (Servlet, Service, DAO, Filter)
-- [ ] Database: `database/schema.sql` (17 bảng) và `database/data.sql` (dữ liệu demo, tài khoản và voucher mẫu ghi ở đầu file) đã chạy thử trên MySQL 8.0, chờ team review. Chạy `schema.sql` trước rồi `data.sql`
+- [x] Database: Flyway tự tạo bảng khi Tomcat khởi động, từ các file `src/main/resources/db/migration/V*.sql` (V1 tạo bảng, V2 dữ liệu mẫu)
 - [ ] Code convention đầy đủ
 - [x] Quy trình GitHub: nhánh tách từ `develop`, mở PR vào `develop`
 - [ ] Phân công 6 thành viên

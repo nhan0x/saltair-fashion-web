@@ -64,7 +64,7 @@
                 </div>
                 <c:choose>
                   <c:when test="${not empty errors.email}"><p class="co-error" id="f-email-hint"><c:out value="${errors.email}"/></p></c:when>
-                  <c:otherwise><p class="co-hint" id="f-email-hint">Dùng để xem lại đơn hàng: đăng nhập bằng email này và mã 6 số.</p></c:otherwise>
+                  <c:otherwise><p class="co-hint" id="f-email-hint">Dùng để xem lại đơn hàng: đăng ký tài khoản bằng chính email này.</p></c:otherwise>
                 </c:choose>
               </c:when>
               <c:otherwise>

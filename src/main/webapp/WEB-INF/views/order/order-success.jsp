@@ -16,7 +16,7 @@
     <section class="sh-success" aria-labelledby="sh-success-title">
       <div class="sh-success__icon"><t:icon name="check-circle"/></div>
       <h1 class="h-1 sh-enter" style="--d:2" id="sh-success-title">Đặt hàng thành công</h1>
-      <p class="sh-success__lead sh-enter" style="--d:3">Cảm ơn bạn đã chọn Saltair. Chúng tôi đã nhận đơn và sẽ xác nhận sớm. <c:choose><c:when test="${guest}">Để theo dõi đơn, hãy đăng nhập bằng email bạn vừa dùng để đặt hàng và mã 6 số gửi về email đó.</c:when><c:otherwise>Bạn có thể theo dõi trạng thái trong mục Đơn hàng của tôi.</c:otherwise></c:choose></p>
+      <p class="sh-success__lead sh-enter" style="--d:3">Cảm ơn bạn đã chọn Saltair. Chúng tôi đã nhận đơn và sẽ xác nhận sớm. <c:choose><c:when test="${guest}">Để theo dõi đơn, hãy đăng ký tài khoản bằng email bạn vừa dùng để đặt hàng.</c:when><c:otherwise>Bạn có thể theo dõi trạng thái trong mục Đơn hàng của tôi.</c:otherwise></c:choose></p>
 
       <div class="sh-success__card sh-enter" style="--d:4">
         <div class="sh-kv">

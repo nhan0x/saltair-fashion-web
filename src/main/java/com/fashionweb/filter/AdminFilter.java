@@ -19,7 +19,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Chỉ ADMIN được vào /admin và /admin/*. Khai báo và thứ tự chạy nằm trong web.xml.
  * Chưa đăng nhập: chuyển sang /admin/login?redirect=...; đã đăng nhập nhưng không phải ADMIN: trang 403.
- * /admin/login và /admin/login/* (trang đăng nhập admin, #74) được cho qua.
+ * /admin/login (trang đăng nhập admin) được cho qua.
  */
 public class AdminFilter implements Filter {
 

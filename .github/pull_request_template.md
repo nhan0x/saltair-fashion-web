@@ -38,5 +38,5 @@ Closes #
 
 - [ ] Đúng luồng `Servlet -> Service -> DAO`; Servlet không viết SQL, JSP không gọi DAO/Service
 - [ ] SQL dùng `PreparedStatement`, không nối chuỗi từ dữ liệu người dùng
-- [ ] Đổi `schema.sql` thì có `database/migration_<số>_<tên>.sql`
+- [ ] Đổi bảng thì thêm file migration mới `src/main/resources/db/migration/V<số>__<tên>.sql`, không sửa file đã chạy
 - [ ] Giao diện đúng ở 1440px và 375px, Console không có lỗi đỏ
