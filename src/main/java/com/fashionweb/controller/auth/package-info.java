@@ -1,9 +1,10 @@
 /**
- * CHỨC NĂNG: Đăng nhập, đăng ký, quên và đặt lại mật khẩu, đăng xuất, phân quyền, quản lý người dùng (Admin).
+ * CHỨC NĂNG: Đăng nhập (email + mật khẩu), đăng ký, đăng xuất, đăng nhập trang quản trị.
  *
- * Servlet: LoginServlet, RegisterServlet, ForgotPasswordServlet, ResetPasswordServlet, LogoutServlet.
- * Khung đã có: AuthService, UserService, UserDAO, AuthFilter (bắt buộc đăng nhập), AdminFilter (chỉ ADMIN vào /admin/*).
- * JSP: WEB-INF/views/auth/.
+ * Servlet: LoginServlet (/login), RegisterServlet (/register), AdminLoginServlet (/admin/login), LogoutServlet.
+ * Service: AuthService (đăng nhập, đăng ký, đổi mật khẩu). Mật khẩu băm bằng util/PasswordUtil.
+ * Filter: AuthFilter (bắt buộc đăng nhập), AdminFilter (chỉ ADMIN vào /admin/*).
+ * JSP: WEB-INF/views/auth/login.jsp, register.jsp.
  * Luồng: Servlet -> Service -> DAO -> MySQL.
  */
 package com.fashionweb.controller.auth;

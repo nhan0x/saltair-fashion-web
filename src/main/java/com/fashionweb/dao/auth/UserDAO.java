@@ -17,7 +17,6 @@ import java.util.List;
 /**
  * Truy vấn bảng users.
  *
- * <p>Đã làm: tài khoản (#1, #4, #74), Admin người dùng (#6).
  * <p>Chỉ chứa SQL (PreparedStatement) và chuyển ResultSet thành entity. Kết nối lấy từ DBContext.getConnection().
  */
 public class UserDAO {
@@ -37,17 +36,18 @@ public class UserDAO {
     }
 
     /**
-     * INSERT, trả id.
+     * INSERT, trả id. passwordHash = null khi tạo tài khoản cho đơn của khách chưa đăng nhập (chưa đăng nhập được).
      */
-    public int insert(User u) {
-        String sql = "INSERT INTO users (email, full_name, phone, role, is_active) VALUES (?, ?, ?, ?, ?)";
+    public int insert(User u, String passwordHash) {
+        String sql = "INSERT INTO users (email, password_hash, full_name, phone, role, is_active) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, u.getEmail());
-            ps.setString(2, u.getFullName());
-            ps.setString(3, u.getPhone());
-            ps.setString(4, u.getRole().name());
-            ps.setBoolean(5, u.isActive());
+            ps.setString(2, passwordHash);
+            ps.setString(3, u.getFullName());
+            ps.setString(4, u.getPhone());
+            ps.setString(5, u.getRole().name());
+            ps.setBoolean(6, u.isActive());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 keys.next();
@@ -56,6 +56,28 @@ public class UserDAO {
         } catch (SQLException e) {
             throw new DataAccessException("Lỗi thêm người dùng", e);
         }
+    }
+
+    /**
+     * Chuỗi băm mật khẩu của user, null nếu chưa đặt mật khẩu. Tách riêng để User trong session không mang mật khẩu băm.
+     */
+    public String findPasswordHash(int id) {
+        try (Connection con = DBContext.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT password_hash FROM users WHERE id = ?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Lỗi đọc mật khẩu người dùng", e);
+        }
+    }
+
+    /**
+     * UPDATE password_hash.
+     */
+    public void updatePasswordHash(int id, String passwordHash) {
+        executeUpdate("UPDATE users SET password_hash = ? WHERE id = ?", passwordHash, id);
     }
 
     /**

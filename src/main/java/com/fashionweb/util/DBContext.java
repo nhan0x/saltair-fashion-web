@@ -36,10 +36,22 @@ public final class DBContext {
     }
 
     public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(url(), username(), password());
+    }
+
+    static String url() {
         String url = PROPS.getProperty("db.url");
         if (url == null) {
-            throw new SQLException("Thiếu db.properties: hãy sao chép db.properties.example thành db.properties");
+            throw new IllegalStateException("Thiếu db.properties: hãy sao chép db.properties.example thành db.properties");
         }
-        return DriverManager.getConnection(url, PROPS.getProperty("db.username"), PROPS.getProperty("db.password"));
+        return url;
+    }
+
+    static String username() {
+        return PROPS.getProperty("db.username");
+    }
+
+    static String password() {
+        return PROPS.getProperty("db.password");
     }
 }

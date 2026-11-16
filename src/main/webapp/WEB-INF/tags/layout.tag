@@ -164,14 +164,15 @@
   <div class="account-pop__inner">
     <div class="account-pop__head">
       <div>
-        <h2 class="account-pop__title" id="account-pop-title">${empty me ? 'Đăng nhập hoặc tạo tài khoản' : 'Tài khoản'}</h2>
+        <h2 class="account-pop__title" id="account-pop-title">${empty me ? 'Đăng nhập' : 'Tài khoản'}</h2>
         <c:if test="${not empty me}"><p class="account-pop__email"><c:out value="${me.email}"/></p></c:if>
       </div>
       <button type="button" class="account-pop__close" data-account-close aria-label="Đóng"><t:icon name="x"/></button>
     </div>
 
     <c:if test="${empty me}">
-      <form class="account-pop__form" method="post" action="${ctx}/login/email" data-account-login novalidate>
+      <%-- Nhập email rồi chuyển sang trang /login để nhập mật khẩu --%>
+      <form class="account-pop__form" method="get" action="${ctx}/login" data-account-login novalidate>
         <input type="hidden" name="redirect" value="" data-account-redirect>
         <div class="pill-input">
           <input class="pill-input__field" type="email" name="email" placeholder="Email" aria-label="Email" autocomplete="email"
@@ -180,6 +181,7 @@
         </div>
         <p class="account-pop__msg" id="account-pop-msg" role="alert" data-account-msg hidden></p>
       </form>
+      <p class="account-pop__email">Chưa có tài khoản? <a class="link-underline" href="${ctx}/register">Đăng ký</a></p>
     </c:if>
 
     <nav class="account-menu" aria-label="Tài khoản">

@@ -8,10 +8,12 @@
   Request attributes:
     user          : User                 - người dùng hiện tại (fullName, email, phone, createdAt)
     addresses     : List<Address>        - sổ địa chỉ của user (mặc định đứng đầu)
-    errors        : Map<String,String>   - (tùy chọn) lỗi theo ô: fullName, phone. Có errors thì hộp thoại sửa thông tin tự mở lại
+    errors        : Map<String,String>   - (tùy chọn) lỗi theo ô: fullName, phone (hộp thoại thông tin tự mở lại);
+                                           currentPassword, newPassword, confirm (hộp thoại đổi mật khẩu tự mở lại)
     message / messageType                - (tùy chọn) thông báo chung, xem flash.jspf
   Forms:
     POST /profile    action=updateProfile  fields=fullName,phone (email chỉ đọc)            - hộp thoại "Sửa thông tin cá nhân"
+    POST /profile    action=changePassword fields=currentPassword,newPassword,confirm      - hộp thoại "Đổi mật khẩu"
     POST /addresses  action=save           fields=id,receiverName,phone,addressLine,ward,district,city,defaultAddress
                                            - hộp thoại địa chỉ dùng chung (_address-dialog.jspf), lưu xong về /addresses
 --%>
@@ -90,8 +92,17 @@
       </c:choose>
     </section>
 
+    <%-- Mật khẩu --%>
+    <section class="acct-card acc-enter" style="--d:3" aria-labelledby="profile-pw-title">
+      <div class="acct-card__head">
+        <h2 class="acct-card__title" id="profile-pw-title">Mật khẩu</h2>
+        <button type="button" class="acct-edit" data-dialog-open="password-dialog" aria-label="Đổi mật khẩu"><t:icon name="pencil"/></button>
+      </div>
+      <p class="acct-note">Đổi mật khẩu đăng nhập của bạn.</p>
+    </section>
+
     <%-- Hộp thoại sửa thông tin cá nhân --%>
-    <dialog class="dialog" id="profile-dialog" aria-labelledby="profile-dialog-title"${not empty errors ? ' data-open' : ''}>
+    <dialog class="dialog" id="profile-dialog" aria-labelledby="profile-dialog-title"${not empty errors and param.action eq 'updateProfile' ? ' data-open' : ''}>
       <form method="post" action="${ctx}/profile">
         <input type="hidden" name="action" value="updateProfile">
         <div class="dialog__head">
@@ -121,6 +132,45 @@
         <div class="dialog__foot">
           <button type="button" class="btn btn--ghost" data-dialog-close>Hủy</button>
           <button type="submit" class="btn btn--primary">Lưu</button>
+        </div>
+      </form>
+    </dialog>
+
+    <%-- Hộp thoại đổi mật khẩu --%>
+    <dialog class="dialog" id="password-dialog" aria-labelledby="password-dialog-title"${not empty errors and param.action eq 'changePassword' ? ' data-open' : ''}>
+      <form method="post" action="${ctx}/profile">
+        <input type="hidden" name="action" value="changePassword">
+        <input type="hidden" name="email" value="${fn:escapeXml(user.email)}" autocomplete="username">
+        <div class="dialog__head">
+          <h2 class="h-2" id="password-dialog-title">Đổi mật khẩu</h2>
+          <button type="button" class="icon-btn" data-dialog-close aria-label="Đóng"><t:icon name="x" size="md"/></button>
+        </div>
+        <div class="dialog__body">
+          <div class="field">
+            <label class="field__label" for="pw-current">Mật khẩu hiện tại</label>
+            <input class="input${not empty errors.currentPassword ? ' is-invalid' : ''}" id="pw-current" type="password" name="currentPassword"
+                   autocomplete="current-password" maxlength="64" required>
+            <c:if test="${not empty errors.currentPassword}"><span class="field__error"><c:out value="${errors.currentPassword}"/></span></c:if>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pw-new">Mật khẩu mới</label>
+            <input class="input${not empty errors.newPassword ? ' is-invalid' : ''}" id="pw-new" type="password" name="newPassword"
+                   autocomplete="new-password" minlength="8" maxlength="64" required>
+            <c:choose>
+              <c:when test="${not empty errors.newPassword}"><span class="field__error"><c:out value="${errors.newPassword}"/></span></c:when>
+              <c:otherwise><span class="field__hint">Tối thiểu 8 ký tự.</span></c:otherwise>
+            </c:choose>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pw-confirm">Nhập lại mật khẩu mới</label>
+            <input class="input${not empty errors.confirm ? ' is-invalid' : ''}" id="pw-confirm" type="password" name="confirm"
+                   autocomplete="new-password" maxlength="64" required>
+            <c:if test="${not empty errors.confirm}"><span class="field__error"><c:out value="${errors.confirm}"/></span></c:if>
+          </div>
+        </div>
+        <div class="dialog__foot">
+          <button type="button" class="btn btn--ghost" data-dialog-close>Hủy</button>
+          <button type="submit" class="btn btn--primary">Đổi mật khẩu</button>
         </div>
       </form>
     </dialog>

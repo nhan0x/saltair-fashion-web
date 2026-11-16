@@ -379,7 +379,7 @@
     });
   }
 
-  /* ---------- Khung tài khoản (#75): popover trồi lên, đăng nhập bằng email ---------- */
+  /* ---------- Khung tài khoản (#75): popover trồi lên, nhập email rồi sang trang /login ---------- */
   const accountPop = $('#account-pop');
   const accountBtns = $$('[data-account-open]');
   const ctxPath = document.body.dataset.ctx || '';
@@ -446,41 +446,20 @@
       }));
     }
 
-    form?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (form.classList.contains('is-busy')) return;
+    // Gửi form GET /login?email=...&redirect=... : trang /login điền sẵn email, khách chỉ cần nhập mật khẩu
+    form?.addEventListener('submit', (e) => {
       const email = emailInput.value.trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        e.preventDefault();
         showMsg(email ? 'Email không đúng định dạng.' : 'Vui lòng nhập email.');
         emailInput.focus();
         return;
       }
       const redirect = $('[data-account-redirect]', form);
       if (redirect && !redirect.value) redirect.value = location.pathname.slice(ctxPath.length) + location.search;
-      form.classList.add('is-busy');
-      emailInput.readOnly = true;
-      showMsg('');
-      try {
-        const res = await fetch(form.action, {
-          method: 'POST',
-          headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-          body: new URLSearchParams(new FormData(form)),
-          credentials: 'same-origin'
-        });
-        const data = await res.json();
-        if (data.ok) { location.href = data.redirect; return; }
-        let html = esc(data.error || 'Không gửi được mã, vui lòng thử lại.');
-        if (data.adminUrl) html += ' <a href="' + esc(data.adminUrl) + '">Tới trang quản trị</a>';
-        showMsg(html);
-      } catch (err) {
-        showMsg('Không gửi được mã, vui lòng thử lại.');
-      }
-      form.classList.remove('is-busy');
-      emailInput.readOnly = false;
-      emailInput.focus();
     });
 
-    // /home?login=1 (link "Đổi email" ở trang nhập mã): mở sẵn khung
+    // /home?login=1: mở sẵn khung tài khoản
     const params = new URLSearchParams(location.search);
     if (params.get('login') === '1' && !loggedIn) {
       if (emailInput && params.get('email')) emailInput.value = params.get('email');

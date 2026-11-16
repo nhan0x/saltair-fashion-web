@@ -1,66 +1,45 @@
 package com.fashionweb.service.auth;
 
 import com.fashionweb.constant.Role;
-import com.fashionweb.dao.auth.LoginCodeDAO;
-import com.fashionweb.dao.auth.LoginCodeDAO.RecentStats;
-import com.fashionweb.dao.auth.LoginCodeDAO.VerifyResult;
 import com.fashionweb.dao.auth.UserDAO;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.User;
 import com.fashionweb.util.MailUtil;
+import com.fashionweb.util.PasswordUtil;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 /**
- * Đăng nhập bằng email + mã 6 số (#74). Không còn mật khẩu.
+ * Đăng ký, đăng nhập bằng email + mật khẩu, đổi mật khẩu.
  *
- * <p>Khách: email chưa có tài khoản thì tự tạo CUSTOMER khi nhập đúng mã. Admin: luồng riêng /admin/login,
- * hạn mã ngắn hơn, không bao giờ tự tạo tài khoản và không cho biết email có phải admin hay không.
+ * <p>Khách đăng nhập ở /login, Admin ở /admin/login. Sai email hay sai mật khẩu đều báo cùng một câu
+ * để không lộ email nào đã có tài khoản.
  * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  */
 public class AuthService {
 
     private static final Logger LOG = Logger.getLogger(AuthService.class.getName());
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
-    private static final Pattern CODE = Pattern.compile("\\d{6}");
-    private static final SecureRandom RANDOM = new SecureRandom();
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy");
 
-    /** Số giây tối thiểu giữa hai lần xin mã. */
-    public static final int RESEND_SECONDS = 60;
+    public static final int PASSWORD_MIN = 8;
+    public static final int PASSWORD_MAX = 64;
 
-    /** Field lỗi riêng khi nhập email admin ở luồng khách: Servlet hiện kèm link tới /admin/login. */
+    /** Field lỗi riêng khi tài khoản Admin đăng nhập ở trang khách: JSP hiện kèm link tới /admin/login. */
     public static final String ERROR_ADMIN = "admin";
 
     public static final String MSG_LOCKED = "Tài khoản đã bị khóa. Vui lòng liên hệ Saltair để được hỗ trợ.";
-
-    /** Giới hạn theo luồng: hạn mã (phút), số lần nhập sai, số mã mỗi giờ. */
-    public enum Flow {
-        CUSTOMER(15, 5, 5),
-        ADMIN(5, 3, 3);
-
-        public final int minutes;
-        public final int maxAttempts;
-        public final int maxPerHour;
-
-        Flow(int minutes, int maxAttempts, int maxPerHour) {
-            this.minutes = minutes;
-            this.maxAttempts = maxAttempts;
-            this.maxPerHour = maxPerHour;
-        }
-    }
+    private static final String MSG_WRONG = "Email hoặc mật khẩu không đúng.";
+    private static final String DUMMY_HASH = PasswordUtil.hash("saltair-dummy-password");
 
     private final UserDAO userDAO = new UserDAO();
-    private final LoginCodeDAO codeDAO = new LoginCodeDAO();
 
     /** Chuẩn hóa email (trim, chữ thường). Sai định dạng thì ném ValidationException field "email". */
     public String normalizeEmail(String email) {
@@ -75,104 +54,114 @@ public class AuthService {
     }
 
     /**
-     * Tạo mã 6 số cho email (đã chuẩn hóa), hủy mã cũ, gửi mail (hoặc ghi log khi auth.devCode).
-     *
-     * <p>Luồng ADMIN: email không phải admin đang hoạt động thì không làm gì và trả null (Servlet vẫn báo chung chung).
-     * Luồng CUSTOMER: email admin bị chặn (field {@link #ERROR_ADMIN}), tài khoản bị khóa bị chặn.
-     *
-     * @return mã gốc chỉ khi auth.devCode bật (để hiện trên trang), ngược lại null
+     * Đăng nhập. adminArea = true ở /admin/login (chỉ nhận ADMIN), false ở /login (chỉ nhận CUSTOMER).
+     * Sai thì ném ValidationException; trang khách gặp tài khoản Admin thì lỗi ở field {@link #ERROR_ADMIN}.
      */
-    public String requestCode(String email, Flow flow) {
-        User u = userDAO.findByEmail(email);
-        if (flow == Flow.ADMIN) {
-            if (u == null || u.getRole() != Role.ADMIN || !u.isActive()) {
-                return null;
-            }
-        } else if (u != null) {
-            if (u.getRole() == Role.ADMIN) {
-                throw new ValidationException(ERROR_ADMIN, "Tài khoản quản trị vui lòng đăng nhập tại trang quản trị.");
-            }
-            if (!u.isActive()) {
-                throw new ValidationException("email", MSG_LOCKED);
-            }
+    public User login(String email, String password, boolean adminArea) {
+        String e = normalizeEmail(email);
+        if (password == null || password.isEmpty()) {
+            throw new ValidationException("password", "Vui lòng nhập mật khẩu.");
         }
-
-        RecentStats stats = codeDAO.recentStats(email);
-        if (stats.countLastHour() >= flow.maxPerHour
-                || (stats.secondsSinceLast() >= 0 && stats.secondsSinceLast() < RESEND_SECONDS)) {
-            throw new ValidationException("email", "Bạn thử lại sau ít phút.");
+        User u = userDAO.findByEmail(e);
+        // Email không tồn tại vẫn băm thử một lần, để thời gian phản hồi giống nhau và không đoán được email nào có tài khoản
+        String stored = u == null ? null : userDAO.findPasswordHash(u.getId());
+        boolean ok = PasswordUtil.verify(password, stored == null ? DUMMY_HASH : stored) && stored != null;
+        if (!ok) {
+            throw new ValidationException("password", MSG_WRONG);
         }
-
-        String code = String.format("%06d", RANDOM.nextInt(1_000_000));
-        codeDAO.replace(email, hash(email, code), flow.minutes);
-
-        if (MailUtil.isDevCode()) {
-            LOG.info("[DEV] Mã đăng nhập cho " + email + ": " + code);
-            return code;
+        if (adminArea && u.getRole() != Role.ADMIN) {
+            throw new ValidationException("password", MSG_WRONG);
         }
-        try {
-            MailUtil.send(email, code + " là mã đăng nhập Saltair của bạn", mailBody(code, flow));
-        } catch (Exception e) {
-            LOG.log(Level.WARNING, "Không gửi được mã đăng nhập tới " + email, e);
-            throw new ValidationException("email", "Không gửi được mã, vui lòng thử lại.");
-        }
-        return null;
-    }
-
-    /** Số giây còn phải chờ trước khi được gửi lại mã (0 nếu gửi được ngay). */
-    public int resendWaitSeconds(String email) {
-        int since = codeDAO.recentStats(email).secondsSinceLast();
-        return since < 0 ? 0 : Math.max(0, RESEND_SECONDS - since);
-    }
-
-    /**
-     * Kiểm tra mã. Đúng thì trả User (khách mới thì tạo tài khoản CUSTOMER). Sai thì ném ValidationException field "code".
-     */
-    public User verifyCode(String email, String code, Flow flow) {
-        String c = code == null ? "" : code.replaceAll("\\s", "");
-        if (!CODE.matcher(c).matches()) {
-            throw new ValidationException("code", "Mã gồm 6 chữ số.");
-        }
-        VerifyResult r = codeDAO.verify(email, hash(email, c), flow.maxAttempts);
-        switch (r.status()) {
-            case WRONG -> throw new ValidationException("code", "Mã không đúng, bạn còn " + r.remaining() + " lần thử.");
-            case LOCKED -> throw new ValidationException("code", "Bạn đã nhập sai quá số lần cho phép. Vui lòng gửi lại mã mới.");
-            case NONE -> throw new ValidationException("code", "Mã đã hết hạn hoặc không còn hiệu lực. Vui lòng gửi lại mã mới.");
-            default -> {
-                // OK
-            }
-        }
-
-        User u = userDAO.findByEmail(email);
-        if (flow == Flow.ADMIN) {
-            if (u == null || u.getRole() != Role.ADMIN || !u.isActive()) {
-                throw new ValidationException("code", "Mã đã hết hạn hoặc không còn hiệu lực. Vui lòng gửi lại mã mới.");
-            }
-            return u;
-        }
-        if (u == null) {
-            u = new User();
-            u.setEmail(email);
-            String name = email.substring(0, email.indexOf('@'));
-            u.setFullName(name.length() > 100 ? name.substring(0, 100) : name);
-            u.setRole(Role.CUSTOMER);
-            u.setActive(true);
-            u.setId(userDAO.insert(u));
-            return userDAO.findById(u.getId());
-        }
-        if (u.getRole() == Role.ADMIN) {
+        if (!adminArea && u.getRole() == Role.ADMIN) {
             throw new ValidationException(ERROR_ADMIN, "Tài khoản quản trị vui lòng đăng nhập tại trang quản trị.");
         }
         if (!u.isActive()) {
-            throw new ValidationException("code", MSG_LOCKED);
+            throw new ValidationException("password", MSG_LOCKED);
         }
         return u;
     }
 
     /**
+     * Tạo tài khoản CUSTOMER mới. Lỗi theo từng ô: email, fullName, password, confirm.
+     *
+     * <p>Email đã có tài khoản nhưng CHƯA có mật khẩu (tạo lúc khách đặt hàng không đăng nhập) thì đặt mật khẩu cho
+     * tài khoản đó, để khách xem lại được các đơn cũ. Lưu ý: chưa xác thực email nên ai biết email cũng làm được việc này.
+     */
+    public User register(String email, String fullName, String password, String confirm) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        String e = null;
+        User existing = null;
+        try {
+            e = normalizeEmail(email);
+            existing = userDAO.findByEmail(e);
+            if (existing != null && (existing.getRole() != Role.CUSTOMER || userDAO.findPasswordHash(existing.getId()) != null)) {
+                errors.put("email", "Email này đã có tài khoản.");
+            }
+        } catch (ValidationException ex) {
+            errors.putAll(ex.getErrors());
+        }
+        String name = fullName == null ? "" : fullName.trim();
+        if (name.isEmpty()) {
+            errors.put("fullName", "Vui lòng nhập họ tên.");
+        } else if (name.length() > 100) {
+            errors.put("fullName", "Họ tên tối đa 100 ký tự.");
+        }
+        checkNewPassword(password, confirm, errors);
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+        if (existing != null && !existing.isActive()) {
+            throw new ValidationException("email", MSG_LOCKED);
+        }
+        if (existing != null) {
+            userDAO.updateProfile(existing.getId(), name, existing.getPhone());
+            userDAO.updatePasswordHash(existing.getId(), PasswordUtil.hash(password));
+            return userDAO.findById(existing.getId());
+        }
+
+        User u = new User();
+        u.setEmail(e);
+        u.setFullName(name);
+        u.setRole(Role.CUSTOMER);
+        u.setActive(true);
+        int id = userDAO.insert(u, PasswordUtil.hash(password));
+        return userDAO.findById(id);
+    }
+
+    /** Đổi mật khẩu khi đã đăng nhập. Lỗi theo ô: currentPassword, newPassword, confirm. */
+    public void changePassword(int userId, String current, String password, String confirm) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (!PasswordUtil.verify(current, userDAO.findPasswordHash(userId))) {
+            errors.put("currentPassword", "Mật khẩu hiện tại không đúng.");
+        }
+        Map<String, String> pwErrors = new LinkedHashMap<>();
+        checkNewPassword(password, confirm, pwErrors);
+        if (pwErrors.containsKey("password")) {
+            errors.put("newPassword", pwErrors.get("password"));
+        }
+        if (pwErrors.containsKey("confirm")) {
+            errors.put("confirm", pwErrors.get("confirm"));
+        }
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+        userDAO.updatePasswordHash(userId, PasswordUtil.hash(password));
+    }
+
+    private static void checkNewPassword(String password, String confirm, Map<String, String> errors) {
+        if (password == null || password.length() < PASSWORD_MIN) {
+            errors.put("password", "Mật khẩu tối thiểu " + PASSWORD_MIN + " ký tự.");
+        } else if (password.length() > PASSWORD_MAX) {
+            errors.put("password", "Mật khẩu tối đa " + PASSWORD_MAX + " ký tự.");
+        } else if (!password.equals(confirm)) {
+            errors.put("confirm", "Mật khẩu nhập lại không khớp.");
+        }
+    }
+
+    /**
      * Tài khoản khách hàng để gắn đơn của khách chưa đăng nhập: email đã có thì dùng tài khoản đó, chưa có thì tạo mới
-     * (không mật khẩu). KHÔNG đăng nhập khách vào tài khoản này. Email sai, thuộc Admin hoặc tài khoản bị khóa thì ném
-     * ValidationException field "email".
+     * (chưa có mật khẩu, không đăng nhập được). KHÔNG đăng nhập khách vào tài khoản này. Email sai, thuộc Admin hoặc
+     * tài khoản bị khóa thì ném ValidationException field "email".
      */
     public User findOrCreateCustomer(String email, String fullName, String phone) {
         String e = normalizeEmail(email);
@@ -184,7 +173,7 @@ public class AuthService {
             u.setPhone(phone);
             u.setRole(Role.CUSTOMER);
             u.setActive(true);
-            u.setId(userDAO.insert(u));
+            u.setId(userDAO.insert(u, null));
             return u;
         }
         if (u.getRole() == Role.ADMIN || !u.isActive()) {
@@ -202,7 +191,7 @@ public class AuthService {
                 + "Thời gian: " + time + "\n"
                 + "Địa chỉ IP: " + ip + "\n"
                 + "Trình duyệt: " + (userAgent == null ? "không rõ" : userAgent) + "\n\n"
-                + "Nếu không phải bạn, hãy báo ngay cho trưởng nhóm.\n";
+                + "Nếu không phải bạn, hãy đổi mật khẩu ngay.\n";
         if (MailUtil.isDevCode()) {
             LOG.info("[DEV] Admin " + admin.getEmail() + " đăng nhập lúc " + time + " từ " + ip);
             return;
@@ -216,27 +205,5 @@ public class AuthService {
         }, "admin-login-mail");
         t.setDaemon(true);
         t.start();
-    }
-
-    private static String mailBody(String code, Flow flow) {
-        return "SALTAIR\n\n"
-                + "Mã xác thực của bạn\n\n"
-                + "    " + code + "\n\n"
-                + "Mã chỉ dùng được một lần và hết hạn sau " + flow.minutes + " phút.\n"
-                + "Nếu bạn không yêu cầu mã này, hãy bỏ qua email.\n";
-    }
-
-    /** SHA-256 hex của email + ":" + mã: không lưu mã gốc, và cùng một mã ở hai email cho hai băm khác nhau. */
-    private static String hash(String email, String code) {
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-256").digest((email + ":" + code).getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder(64);
-            for (byte b : d) {
-                hex.append(String.format("%02x", b));
-            }
-            return hex.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }
