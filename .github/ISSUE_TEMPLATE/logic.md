@@ -6,8 +6,6 @@ labels: logic
 assignees: ''
 ---
 
-**Yêu cầu**: `docs/requirements/REQ_<số>_<TEN>/` <!-- tạo ở Bước 1-2 của docs/HUONG_DAN_QUY_TRINH_PHAT_TRIEN.md -->
-**Quy tắc phụ trách**: BR-<x>, BR-<y> <!-- lấy từ 02_PHAN_TICH.md -->
 **Đi cùng / Phụ thuộc**: <!-- ví dụ #75. Không có thì xóa dòng này -->
 **Sprint**: <!-- nếu dự án dùng Scrum -->
 
@@ -21,10 +19,9 @@ assignees: ''
 - **Cấu hình**:
 
 ## Nghiệm thu
-<!-- Mỗi dòng đo được: làm gì, thấy gì. Lấy từ các BR-x. -->
+<!-- Mỗi dòng đo được: làm gì, thấy gì. -->
 - [ ]
 - [ ]
-- [ ] Các ca của issue này trong `03_TEST_CASES.md` đều Pass, unit test xanh
 
 ---
-**Quy tắc chung**: tạo nhánh và mở PR theo `docs/SPECIFICATIONS.md` → *Quy ước Git*, PR ghi `Closes #<số-issue>`.
+**Quy tắc chung**: tạo nhánh riêng từ `develop`, PR ghi `Closes #<số-issue>`.
