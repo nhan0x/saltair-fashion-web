@@ -275,8 +275,6 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 
 ## Quy ước sơ bộ
 
-> Cách chạy, kiến trúc và quy ước Git: [`docs/SPECIFICATIONS.md`](docs/SPECIFICATIONS.md).
-
 
 - Servlet đặt tên kết thúc bằng `Servlet`, DAO bằng `DAO`, Service bằng `Service`.
 - JSP viết thường, nối bằng gạch ngang (`product-list.jsp`).
@@ -293,5 +291,5 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 - [x] Giao diện JSP của toàn bộ trang và khung file (Servlet, Service, DAO, Filter)
 - [ ] Database: `database/schema.sql` (17 bảng) và `database/data.sql` (dữ liệu demo, tài khoản và voucher mẫu ghi ở đầu file) đã chạy thử trên MySQL 8.0, chờ team review. Chạy `schema.sql` trước rồi `data.sql`
 - [ ] Code convention đầy đủ
-- [x] Quy trình GitHub (branch, PR): xem `docs/SPECIFICATIONS.md` mục 4
+- [x] Quy trình GitHub: nhánh tách từ `develop`, mở PR vào `develop`
 - [ ] Phân công 6 thành viên

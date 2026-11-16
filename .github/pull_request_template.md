@@ -12,7 +12,7 @@ Closes #
 
 ## Cách kiểm tra
 
-<!-- Tài khoản, các bước bấm, kết quả mong đợi. Dữ liệu mẫu: docs/SPECIFICATIONS.md -->
+<!-- Tài khoản, các bước bấm, kết quả mong đợi. -->
 
 1.
 
@@ -34,7 +34,7 @@ Closes #
 - [ ] Commit theo dạng `<loại>(<phạm vi>): ... (#số)`
 - [ ] Không commit file cấu hình bí mật, file build, mật khẩu, khóa API
 
-## Checklist riêng dự án (theo docs/SPECIFICATIONS.md mục 7)
+## Checklist riêng dự án
 
 - [ ] Đúng luồng `Servlet -> Service -> DAO`; Servlet không viết SQL, JSP không gọi DAO/Service
 - [ ] SQL dùng `PreparedStatement`, không nối chuỗi từ dữ liệu người dùng

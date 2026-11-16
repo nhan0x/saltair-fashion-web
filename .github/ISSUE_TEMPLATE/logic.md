@@ -24,4 +24,4 @@ assignees: ''
 - [ ]
 
 ---
-**Quy tắc chung**: tạo nhánh và mở PR theo `docs/SPECIFICATIONS.md` → *Quy ước Git*, PR ghi `Closes #<số-issue>`.
+**Quy tắc chung**: tạo nhánh riêng từ `develop`, PR ghi `Closes #<số-issue>`.
