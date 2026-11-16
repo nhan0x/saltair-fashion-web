@@ -275,7 +275,7 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 
 ## Quy ước sơ bộ
 
-> Quy trình từ nhận yêu cầu tới merge: [`docs/HUONG_DAN_QUY_TRINH_PHAT_TRIEN.md`](docs/HUONG_DAN_QUY_TRINH_PHAT_TRIEN.md). Bối cảnh dự án cho quy trình: [`docs/SPECIFICATIONS.md`](docs/SPECIFICATIONS.md). Kế hoạch kiểm thử: [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md). Danh sách yêu cầu: [`docs/requirements/`](docs/requirements/README.md).
+> Cách chạy, kiến trúc và quy ước Git: [`docs/SPECIFICATIONS.md`](docs/SPECIFICATIONS.md).
 
 
 - Servlet đặt tên kết thúc bằng `Servlet`, DAO bằng `DAO`, Service bằng `Service`.
@@ -293,5 +293,5 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 - [x] Giao diện JSP của toàn bộ trang và khung file (Servlet, Service, DAO, Filter)
 - [ ] Database: `database/schema.sql` (17 bảng) và `database/data.sql` (dữ liệu demo, tài khoản và voucher mẫu ghi ở đầu file) đã chạy thử trên MySQL 8.0, chờ team review. Chạy `schema.sql` trước rồi `data.sql`
 - [ ] Code convention đầy đủ
-- [x] Quy trình GitHub (branch, PR, giao task): xem `docs/HUONG_DAN_QUY_TRINH_PHAT_TRIEN.md`
+- [x] Quy trình GitHub (branch, PR): xem `docs/SPECIFICATIONS.md` mục 4
 - [ ] Phân công 6 thành viên

@@ -1,6 +1,5 @@
 # ĐẶC TẢ BỐI CẢNH DỰ ÁN (SPECIFICATIONS)
-> *File RIÊNG của dự án. Dùng làm ngữ cảnh (Context) gửi cho AI ở bước Phân tích và Test, và là nơi duy nhất [`HUONG_DAN_QUY_TRINH_PHAT_TRIEN.md`](HUONG_DAN_QUY_TRINH_PHAT_TRIEN.md) tham chiếu khi cần thông tin cụ thể.*
-> *Sang dự án mới: giữ nguyên các mục, viết lại nội dung.*
+> *Thông tin kỹ thuật của dự án: cách chạy, kiến trúc, quy ước Git, dữ liệu mẫu.*
 
 ---
 
@@ -14,7 +13,6 @@
 * **Công nghệ:** Java 17, Jakarta Servlet 6.1 / JSP 4 / JSTL 3, JDBC `PreparedStatement`, MySQL 8, Tomcat 11, Maven (WAR), HTML/CSS/JS thuần.
 * **URL chạy local:** `http://localhost:8080/saltair/home`
 * **Lệnh build:** `mvn package` → deploy `target/saltair.war`
-* **Lệnh test:** `mvn test` (JUnit 5, thư mục `src/test/java/com/fashionweb/`)
 * **Tạo database:** chạy `database/schema.sql` rồi `database/data.sql`
 * **Cấu hình không commit** (copy từ file `.example`): `db.properties`, `mail.properties`, `cloudinary.properties` trong `src/main/resources/`
 
