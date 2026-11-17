@@ -7,7 +7,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <t:layout title="${title}" description="${description}" chrome="account" bodyClass="acct-page">
-  <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=4"><jsp:invoke fragment="head"/></jsp:attribute>
+  <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=5"><jsp:invoke fragment="head"/></jsp:attribute>
   <jsp:attribute name="scripts"><jsp:invoke fragment="scripts"/></jsp:attribute>
   <jsp:body>
     <div class="acct">

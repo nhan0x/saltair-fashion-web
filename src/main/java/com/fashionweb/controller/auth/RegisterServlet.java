@@ -17,7 +17,7 @@ import java.io.IOException;
  * <p>GET /register : form đăng ký. Đã đăng nhập thì về /home.
  * <p>POST /register (email, fullName, password, confirm, redirect): tạo tài khoản CUSTOMER, đăng nhập luôn,
  * về trang redirect hoặc /home. Lỗi thì hiện lại form kèm lỗi từng ô.
- * <p>JSP: /WEB-INF/views/auth/register.jsp. Request attribute: authImage, errors.
+ * <p>JSP: /WEB-INF/views/auth/register.jsp. Request attribute: errors.
  */
 @WebServlet("/register")
 public class RegisterServlet extends HttpServlet {
@@ -54,7 +54,6 @@ public class RegisterServlet extends HttpServlet {
     }
 
     private void show(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("authImage", LoginServlet.AUTH_IMAGE);
         req.getRequestDispatcher("/WEB-INF/views/auth/register.jsp").forward(req, resp);
     }
 }
