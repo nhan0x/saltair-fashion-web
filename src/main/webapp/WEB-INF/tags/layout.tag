@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=8">
+  <link rel="stylesheet" href="${ctx}/assets/css/style.css?v=10">
   <jsp:invoke fragment="head"/>
 </head>
 <body class="${bodyClass}${overlay ? ' has-overlay-header' : ''}" data-ctx="${ctx}" data-logged-in="${not empty sessionScope.currentUser}">
@@ -171,24 +171,18 @@
     </div>
 
     <c:if test="${empty me}">
-      <%-- Nhập email rồi chuyển sang trang /login để nhập mật khẩu --%>
-      <form class="account-pop__form" method="get" action="${ctx}/login" data-account-login novalidate>
-        <input type="hidden" name="redirect" value="" data-account-redirect>
-        <div class="pill-input">
-          <input class="pill-input__field" type="email" name="email" placeholder="Email" aria-label="Email" autocomplete="email"
-                 maxlength="150" required data-account-email aria-describedby="account-pop-msg">
-          <button class="pill-input__btn" type="submit" aria-label="Tiếp tục"><t:icon name="arrow-right" cls="pill-input__arrow"/><span class="spinner" aria-hidden="true"></span></button>
-        </div>
-        <p class="account-pop__msg" id="account-pop-msg" role="alert" data-account-msg hidden></p>
-      </form>
-      <p class="account-pop__email">Chưa có tài khoản? <a class="link-underline" href="${ctx}/register">Đăng ký</a></p>
+      <%-- Chưa đăng nhập: hai nút. app.js gắn thêm ?redirect=<trang hiện tại> vào link đăng nhập để đăng nhập xong quay lại đúng trang --%>
+      <div class="account-pop__actions">
+        <a class="btn btn--primary btn--block" href="${ctx}/login" data-account-signin>Đăng nhập</a>
+        <a class="btn btn--outline btn--block" href="${ctx}/register">Tạo tài khoản</a>
+      </div>
     </c:if>
 
     <nav class="account-menu" aria-label="Tài khoản">
-      <a class="account-menu__row" href="${ctx}/orders" data-account-need="Đăng nhập để xem đơn hàng">Đơn hàng</a>
-      <a class="account-menu__row" href="${ctx}/profile" data-account-need="Đăng nhập để xem hồ sơ">Hồ sơ</a>
-      <a class="account-menu__row" href="${ctx}/wishlist" data-account-need="Đăng nhập để xem danh sách yêu thích">Yêu thích</a>
-      <a class="account-menu__row" href="${ctx}/addresses" data-account-need="Đăng nhập để xem sổ địa chỉ">Sổ địa chỉ</a>
+      <a class="account-menu__row" href="${ctx}/orders">Đơn hàng</a>
+      <a class="account-menu__row" href="${ctx}/profile">Hồ sơ</a>
+      <a class="account-menu__row" href="${ctx}/wishlist">Yêu thích</a>
+      <a class="account-menu__row" href="${ctx}/addresses">Sổ địa chỉ</a>
       <c:if test="${me.role == 'ADMIN'}"><a class="account-menu__row" href="${ctx}/admin">Trang quản trị</a></c:if>
       <c:if test="${not empty me}"><a class="account-menu__row" href="${ctx}/logout">Đăng xuất</a></c:if>
     </nav>
@@ -247,7 +241,7 @@
   </footer>
 </c:if>
 
-<script src="${ctx}/assets/js/app.js?v=4" defer></script>
+<script src="${ctx}/assets/js/app.js?v=5" defer></script>
 <jsp:invoke fragment="scripts"/>
 </body>
 </html>

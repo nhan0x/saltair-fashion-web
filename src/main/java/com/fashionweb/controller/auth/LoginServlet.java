@@ -16,12 +16,10 @@ import java.io.IOException;
  * Đăng nhập của khách bằng email + mật khẩu.
  * <p>GET /login : trang đăng nhập. Đã đăng nhập thì về trang chủ (Admin về /admin).
  * <p>POST /login (email, password, redirect): đúng thì đăng nhập, về trang redirect hoặc /home; sai thì hiện lại form.
- * <p>JSP: /WEB-INF/views/auth/login.jsp. Request attribute: authImage, mode ("customer" | "admin"), errors.
+ * <p>JSP: /WEB-INF/views/auth/login.jsp. Request attribute: mode ("customer" | "admin"), errors.
  */
 @WebServlet("/login")
 public class LoginServlet extends HttpServlet {
-
-    static final String AUTH_IMAGE = "assets/images/banners/hero-01.jpg";
 
     private final AuthService authService = new AuthService();
 
@@ -54,7 +52,6 @@ public class LoginServlet extends HttpServlet {
     }
 
     static void show(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("authImage", AUTH_IMAGE);
         if (req.getAttribute("mode") == null) {
             req.setAttribute("mode", "customer");
         }

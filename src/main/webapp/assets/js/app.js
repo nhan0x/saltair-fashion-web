@@ -379,7 +379,7 @@
     });
   }
 
-  /* ---------- Khung tài khoản (#75): popover trồi lên, nhập email rồi sang trang /login ---------- */
+  /* ---------- Khung tài khoản (#75): popover trồi lên; chưa đăng nhập thì có nút Đăng nhập và Tạo tài khoản ---------- */
   const accountPop = $('#account-pop');
   const accountBtns = $$('[data-account-open]');
   const ctxPath = document.body.dataset.ctx || '';
@@ -401,7 +401,7 @@
     accountPop.classList.add('is-open');
     accountPop.setAttribute('aria-hidden', 'false');
     accountBtns.forEach((b) => b.setAttribute('aria-expanded', 'true'));
-    const target = loggedIn ? $('.account-menu__row', accountPop) : $('[data-account-email]', accountPop);
+    const target = loggedIn ? $('.account-menu__row', accountPop) : $('[data-account-signin]', accountPop);
     // visibility đổi theo transition nên có lúc phần tử chưa nhận focus ngay: thử lại vài lần
     let tries = 0;
     const focusTarget = () => {
@@ -423,47 +423,11 @@
           && !e.target.closest('[data-account-open]')) closeAccount(false);
     });
 
-    const form = $('[data-account-login]', accountPop);
-    const emailInput = $('[data-account-email]', accountPop);
-    const msg = $('[data-account-msg]', accountPop);
-    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const showMsg = (html, hint) => {
-      if (!msg) return;
-      msg.innerHTML = html;
-      msg.hidden = !html;
-      msg.classList.toggle('is-hint', !!hint);
-      emailInput?.setAttribute('aria-invalid', html && !hint ? 'true' : 'false');
-    };
-
-    // Chưa đăng nhập: bấm một dòng menu thì focus ô email và hiện gợi ý, không chuyển trang
-    if (!loggedIn) {
-      $$('[data-account-need]', accountPop).forEach((row) => row.addEventListener('click', (e) => {
-        e.preventDefault();
-        const redirect = $('[data-account-redirect]', accountPop);
-        if (redirect) redirect.value = row.getAttribute('href').slice(ctxPath.length);
-        showMsg(esc(row.dataset.accountNeed), true);
-        emailInput?.focus();
-      }));
-    }
-
-    // Gửi form GET /login?email=...&redirect=... : trang /login điền sẵn email, khách chỉ cần nhập mật khẩu
-    form?.addEventListener('submit', (e) => {
-      const email = emailInput.value.trim();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-        e.preventDefault();
-        showMsg(email ? 'Email không đúng định dạng.' : 'Vui lòng nhập email.');
-        emailInput.focus();
-        return;
-      }
-      const redirect = $('[data-account-redirect]', form);
-      if (redirect && !redirect.value) redirect.value = location.pathname.slice(ctxPath.length) + location.search;
-    });
-
-    // /home?login=1: mở sẵn khung tài khoản
-    const params = new URLSearchParams(location.search);
-    if (params.get('login') === '1' && !loggedIn) {
-      if (emailInput && params.get('email')) emailInput.value = params.get('email');
-      openAccount();
+    // Chưa đăng nhập: link Đăng nhập kèm trang hiện tại để đăng nhập xong quay lại đúng chỗ
+    const signIn = $('[data-account-signin]', accountPop);
+    if (signIn && !loggedIn) {
+      const here = location.pathname.slice(ctxPath.length) + location.search;
+      if (here && here !== '/') signIn.href += '?redirect=' + encodeURIComponent(here);
     }
   }
 

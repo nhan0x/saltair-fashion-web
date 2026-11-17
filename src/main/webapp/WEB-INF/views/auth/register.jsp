@@ -6,23 +6,14 @@
   ĐĂNG KÝ TÀI KHOẢN KHÁCH
     GET/POST /register -> RegisterServlet
   Request attributes:
-    authImage : String               - ảnh nửa trái
     errors    : Map<String,String>   - (tùy chọn) lỗi theo ô: email, fullName, password, confirm
   Tham số URL: redirect (trang quay lại sau khi đăng ký)
   Form fields: email, fullName, password, confirm, redirect
 --%>
 <t:layout title="Đăng ký" description="Tạo tài khoản Saltair.">
-  <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=4"></jsp:attribute>
+  <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=5"></jsp:attribute>
   <jsp:body>
     <div class="auth">
-      <div class="auth__media${empty authImage ? '' : ' auth__media--photo'}">
-        <t:img src="${authImage}" alt="Saltair - đồ basic cho những ngày nắng" eager="true"/>
-        <div class="auth__caption">
-          <span class="t-label">Saltair</span>
-          <p class="h-1">Đồ basic cho những ngày nắng.</p>
-        </div>
-      </div>
-
       <div class="auth__form">
         <div class="auth__box">
           <div class="auth__intro acc-enter">
