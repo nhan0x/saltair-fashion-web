@@ -18,6 +18,7 @@ public class Order {
     private String shippingAddress;
     private String note;
     private PaymentMethod paymentMethod;
+    private int paymentAttempts;
     private PaymentStatus paymentStatus;
     private OrderStatus status;
     private long subtotal;
@@ -95,6 +96,15 @@ public class Order {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    /** Số link thanh toán payOS đã tạo cho đơn (0 = chưa tạo). */
+    public int getPaymentAttempts() {
+        return paymentAttempts;
+    }
+
+    public void setPaymentAttempts(int paymentAttempts) {
+        this.paymentAttempts = paymentAttempts;
     }
 
     public PaymentMethod getPaymentMethod() {

@@ -77,6 +77,33 @@
     recalc();
   }
 
+  /* ---------- Đặt hàng thành công (chuyển khoản): hỏi server mỗi 4 giây, tiền về thì đổi sang "Đã nhận thanh toán" ---------- */
+  const payWatch = $('[data-pay-watch]');
+  if (payWatch && payWatch.dataset.paid !== 'true') {
+    let timer = 0;
+    const check = async () => {
+      try {
+        const res = await fetch(payWatch.dataset.payWatch, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (res.ok && (await res.json()).paid) {
+          payWatch.dataset.paid = 'true';
+          clearInterval(timer);
+        }
+      } catch (err) { /* mất mạng tạm thời: lần sau hỏi lại */ }
+    };
+    timer = setInterval(() => { if (!document.hidden) check(); }, 4000);
+  }
+
+  /* ---------- Thanh toán: đổi lời giải thích theo hình thức đang chọn ---------- */
+  const payChoices = $('[data-pay-choices]');
+  if (payChoices) {
+    const showDetail = () => {
+      const picked = $('input[name="paymentMethod"]:checked', payChoices);
+      $$('[data-pay-detail]').forEach((d) => { d.hidden = !picked || d.dataset.payDetail !== picked.value; });
+    };
+    payChoices.addEventListener('change', showDetail);
+    showDetail();
+  }
+
   /* ---------- Thanh toán ---------- */
   const addrRadios = $$('input[type="radio"][name="addressId"]');
   const newBox = $('[data-new-address]');

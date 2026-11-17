@@ -203,6 +203,33 @@ public class OrderDAO {
     }
 
     /**
+     * Tăng payment_attempts thêm 1 và trả số lần mới (chạy trong transaction). Mỗi lần là một link payOS mới.
+     */
+    public int nextPaymentAttempt(Connection con, int id) throws SQLException {
+        try (PreparedStatement up = con.prepareStatement("UPDATE orders SET payment_attempts = payment_attempts + 1 WHERE id = ?")) {
+            up.setInt(1, id);
+            up.executeUpdate();
+        }
+        try (PreparedStatement ps = con.prepareStatement("SELECT payment_attempts FROM orders WHERE id = ?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    /**
+     * UPDATE payment_status = PAID (chạy trong transaction). Không đổi trạng thái đơn: Admin vẫn xử lý giao hàng như thường.
+     */
+    public void markPaid(Connection con, int id) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("UPDATE orders SET payment_status = 'PAID' WHERE id = ?")) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    /**
      * UPDATE status = CANCELLED, cancel_reason, cancelled_by (chạy trong transaction).
      */
     public void cancel(Connection con, int id, String reason, CancelledBy by) throws SQLException {
@@ -297,6 +324,7 @@ public class OrderDAO {
         o.setNote(rs.getString("note"));
         o.setPaymentMethod(PaymentMethod.valueOf(rs.getString("payment_method")));
         o.setPaymentStatus(PaymentStatus.valueOf(rs.getString("payment_status")));
+        o.setPaymentAttempts(rs.getInt("payment_attempts"));
         o.setStatus(OrderStatus.valueOf(rs.getString("status")));
         o.setSubtotal(rs.getLong("subtotal"));
         o.setDiscountAmount(rs.getLong("discount_amount"));

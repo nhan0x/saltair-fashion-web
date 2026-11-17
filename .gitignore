@@ -27,3 +27,6 @@ uploads/
 # Hệ điều hành
 .DS_Store
 Thumbs.db
+
+# Cấu hình thanh toán chuyển khoản (chứa khóa API webhook, tuyệt đối không commit)
+src/main/resources/payment.properties

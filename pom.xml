@@ -68,6 +68,21 @@
             <artifactId>flyway-mysql</artifactId>
             <version>10.20.1</version>
         </dependency>
+
+        <!-- Đọc JSON webhook thanh toán. Flyway đã kéo sẵn bản này; khai báo rõ để không phụ thuộc ngầm -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.15.2</version>
+        </dependency>
+
+        <!-- Kiểm thử tự động (JUnit 5), chỉ dùng khi chạy mvn test, không đóng gói vào file war -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.2</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -82,6 +97,11 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>
                 <version>3.4.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
             </plugin>
         </plugins>
     </build>
