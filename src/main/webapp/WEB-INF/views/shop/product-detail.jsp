@@ -26,7 +26,7 @@
 <c:set var="soldOut" value="${product.stockTotal == 0}"/>
 <t:layout title="${product.name}" nav="shop" bodyClass="pdp-page" description="${product.description}">
   <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/catalog.css?v=6"></jsp:attribute>
-  <jsp:attribute name="scripts"><script src="${ctx}/assets/js/pages/catalog.js?v=2" defer></script></jsp:attribute>
+  <jsp:attribute name="scripts"><script src="${ctx}/assets/js/pages/catalog.js?v=9" defer></script></jsp:attribute>
   <jsp:body>
 
     <div class="pdp">

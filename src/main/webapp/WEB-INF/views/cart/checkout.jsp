@@ -28,7 +28,7 @@
 --%>
 <t:layout title="Thanh toán" nav="shop" chrome="checkout" bodyClass="co-page">
   <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/shopping.css?v=5"></jsp:attribute>
-  <jsp:attribute name="scripts"><script src="${ctx}/assets/js/pages/shopping.js?v=3" defer></script></jsp:attribute>
+  <jsp:attribute name="scripts"><script src="${ctx}/assets/js/pages/shopping.js?v=9" defer></script></jsp:attribute>
   <jsp:body>
     <c:set var="posted" value="${not empty param.action}"/>
     <c:set var="pickNew" value="${guest or param.addressId == 'new' or empty addresses}"/>

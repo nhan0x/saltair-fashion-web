@@ -6,15 +6,6 @@
 
     <display-name>Saltair</display-name>
 
-    <!--
-        demoMode = true: các form còn gắn data-demo chỉ hiện thông báo "chế độ giao diện" (dùng khi dựng giao diện).
-        Mọi chức năng đã có logic thật nên để false.
-    -->
-    <context-param>
-        <param-name>demoMode</param-name>
-        <param-value>false</param-value>
-    </context-param>
-
     <session-config>
         <session-timeout>60</session-timeout>
         <cookie-config>

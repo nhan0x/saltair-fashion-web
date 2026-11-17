@@ -15,7 +15,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="demo-mode" content="${initParam.demoMode}">
   <meta name="robots" content="noindex">
   <title><c:out value="${title}"/> | Quản trị Saltair</title>
   <link rel="icon" type="image/png" href="${ctx}/assets/brand/saltair-logo.png">
