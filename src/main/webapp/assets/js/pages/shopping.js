@@ -1,7 +1,5 @@
 /* ==========================================================================
    Saltair - JS nhóm "shopping" (giỏ hàng, thanh toán, đơn hàng). JS thuần, nạp sau app.js.
-   Ở chế độ giao diện (demo) các form chưa có logic được xử lý tại chỗ để xem được luồng.
-   Khi có backend (demoMode = false) các đoạn "if (!demo) return" để form gửi lên server bình thường.
    ========================================================================== */
 (() => {
   'use strict';
@@ -9,7 +7,6 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const S = window.Saltair || {};
-  const demo = !!S.demo;
   const money = (n) => (S.formatVnd ? S.formatVnd(n) : new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ');
 
   /* ---------- Giỏ hàng ---------- */
@@ -70,23 +67,6 @@
         }, 700);
       });
     });
-
-    // Xóa dòng: ở chế độ giao diện thì thu gọn dòng ngay (hộp xác nhận của app.js chạy trước)
-    $$('[data-cart-remove]', cart).forEach((form) => form.addEventListener('submit', () => {
-      if (!demo || !form.hasAttribute('data-demo')) return;
-      const row = form.closest('[data-cart-item]');
-      if (!row) return;
-      row.style.maxHeight = row.offsetHeight + 'px';
-      requestAnimationFrame(() => row.classList.add('is-removing'));
-      setTimeout(() => {
-        row.remove();
-        recalc();
-        if (!rows().length) {
-          cart.hidden = true;
-          if (emptyBox) emptyBox.hidden = false;
-        }
-      }, 320);
-    }));
 
     // Nút Thanh toán đang bị khóa (vượt tồn kho): chặn cả khi bấm bằng bàn phím
     const checkoutBtn = $('[data-checkout-btn]');
@@ -163,30 +143,5 @@
       const input = $('input[name="voucherCode"]', voucherForm);
       if (input) { input.value = b.dataset.voucherFill; input.focus(); }
     }));
-    // Chế độ giao diện: xem trạng thái đã áp dụng qua ?voucher=MÃ
-    voucherForm.addEventListener('submit', (e) => {
-      if (!demo || !voucherForm.hasAttribute('data-demo')) return;
-      e.preventDefault();
-      const input = $('input[name="voucherCode"]', voucherForm);
-      const code = ((input && input.value) || '').trim();
-      if (code) window.location.href = voucherForm.getAttribute('action') + '?voucher=' + encodeURIComponent(code);
-    });
   }
-
-  // Đặt hàng: chế độ giao diện chuyển thẳng sang trang thành công (form đã qua kiểm tra hợp lệ)
-  const placeOrder = $('[data-checkout-form]');
-  if (placeOrder) {
-    placeOrder.addEventListener('submit', (e) => {
-      if (!demo || !placeOrder.hasAttribute('data-demo')) return;
-      e.preventDefault();
-      window.location.href = placeOrder.dataset.successUrl || '/';
-    });
-  }
-
-  /* ---------- Hộp thoại hủy đơn: đóng sau khi gửi (chế độ giao diện) ---------- */
-  $$('dialog form[data-demo]').forEach((f) => f.addEventListener('submit', () => {
-    if (!demo) return;
-    const d = f.closest('dialog');
-    if (d && typeof d.close === 'function') d.close();
-  }));
 })();

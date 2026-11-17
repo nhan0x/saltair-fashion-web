@@ -20,7 +20,7 @@
         <div class="acct-head acc-enter">
           <div>
             <h1 class="acct-title">Sổ địa chỉ</h1>
-            <p class="t-muted">Bạn đã lưu <span data-demo-count>${fn:length(addresses)}</span> địa chỉ. Địa chỉ mặc định sẽ được chọn sẵn khi thanh toán.</p>
+            <p class="t-muted">Bạn đã lưu <span>${fn:length(addresses)}</span> địa chỉ. Địa chỉ mặc định sẽ được chọn sẵn khi thanh toán.</p>
           </div>
           <button type="button" class="btn btn--primary" data-dialog-open="address-dialog" data-dialog-reset data-dialog-title="Thêm địa chỉ mới">
             <t:icon name="plus"/> Thêm địa chỉ
@@ -77,7 +77,7 @@
           </div>
         </c:if>
 
-        <div class="empty-state" data-demo-empty${empty addresses ? '' : ' hidden'}>
+        <div class="empty-state"${empty addresses ? '' : ' hidden'}>
           <t:icon name="map-pin"/>
           <h2 class="h-2">Bạn chưa có địa chỉ nào</h2>
           <p>Thêm địa chỉ giao hàng để đặt hàng nhanh hơn ở những lần sau.</p>

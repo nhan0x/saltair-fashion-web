@@ -18,7 +18,7 @@
         <div class="acct-head acc-enter">
           <div>
             <h1 class="acct-title">Yêu thích</h1>
-            <p class="t-muted"><span data-demo-count>${fn:length(wishlistProducts)}</span> sản phẩm bạn đã lưu lại.</p>
+            <p class="t-muted"><span>${fn:length(wishlistProducts)}</span> sản phẩm bạn đã lưu lại.</p>
           </div>
           <a class="btn btn--outline" href="${ctx}/products">Tiếp tục mua sắm</a>
         </div>
@@ -40,7 +40,7 @@
           </div>
         </c:if>
 
-        <div class="empty-state" data-demo-empty${empty wishlistProducts ? '' : ' hidden'}>
+        <div class="empty-state"${empty wishlistProducts ? '' : ' hidden'}>
           <t:icon name="heart"/>
           <h2 class="h-2">Chưa có sản phẩm yêu thích</h2>
           <p>Bấm vào biểu tượng trái tim trên sản phẩm bạn thích để lưu lại và xem sau.</p>

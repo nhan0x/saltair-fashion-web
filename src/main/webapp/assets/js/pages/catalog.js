@@ -205,16 +205,6 @@
     }
     refresh();
 
-    // Phản hồi sau khi thêm vào giỏ (chế độ giao diện: app.js chặn gửi form và hiện toast)
-    form.addEventListener('submit', () => {
-      if (!(window.Saltair && window.Saltair.demo)) return;
-      addButtons.forEach((b) => b.classList.add('is-added'));
-      labels.forEach((l) => { l.textContent = 'Đã thêm vào giỏ'; });
-      setTimeout(() => {
-        addButtons.forEach((b) => b.classList.remove('is-added'));
-        refresh();
-      }, 1600);
-    });
   })();
 
   /* ---------- 4. Phóng ảnh khi rê chuột (chỉ thiết bị có chuột) ---------- */

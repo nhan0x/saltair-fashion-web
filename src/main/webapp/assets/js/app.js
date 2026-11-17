@@ -13,10 +13,6 @@
 
   document.documentElement.classList.remove('no-js');
 
-  /** Chế độ giao diện: form chưa có logic chỉ hiện thông báo. Bật/tắt ở context-param demoMode trong web.xml. */
-  const DEMO = ($('meta[name="demo-mode"]') || {}).content === 'true';
-  const DEMO_MESSAGE = 'Đang ở chế độ giao diện: chức năng này sẽ được gắn logic sau.';
-
   /* ---------- Toast ---------- */
   function toast(message, ms = 2800) {
     let box = $('.toasts');
@@ -41,7 +37,7 @@
     return new Intl.NumberFormat('vi-VN').format(Math.round(n)) + 'đ';
   }
 
-  window.Saltair = { toast, formatVnd, demo: DEMO };
+  window.Saltair = { toast, formatVnd };
 
   /* ---------- Thanh thông báo ---------- */
   $$('[data-announcements]').forEach((root) => {
@@ -232,7 +228,7 @@
   });
 
   /* ---------- Khung giỏ hàng trượt từ phải (#84) ---------- */
-  if (cartDrawer && !DEMO) {
+  if (cartDrawer) {
     const cartUrl = cartDrawer.dataset.cartUrl;
     const slot = $('[data-cart-content]', cartDrawer);
     const countEls = $$('[data-cart-count]', cartDrawer);
@@ -722,7 +718,6 @@
     if (!url || !b.dataset.productId) { // nút chưa nối server: chỉ đổi giao diện
       const on = !b.classList.contains('is-on');
       paint(on);
-      if (DEMO) toast(on ? 'Đã thêm vào yêu thích (chế độ giao diện)' : 'Đã bỏ khỏi yêu thích (chế độ giao diện)');
       return;
     }
     // Gửi lên WishlistServlet (action=toggle). Chưa đăng nhập thì AuthFilter chuyển sang trang đăng nhập.
@@ -752,19 +747,6 @@
     badge.hidden = false;
     badge.classList.remove('is-bump'); void badge.offsetWidth; badge.classList.add('is-bump');
   }
-  $$('form[data-demo]').forEach((form) => form.addEventListener('submit', (e) => {
-    if (!DEMO) return;
-    if (!form.checkValidity()) return; // để trình duyệt tự báo lỗi
-    e.preventDefault();
-    if (form.hasAttribute('data-demo-cart')) bumpCart(1);
-    toast(form.dataset.demoMessage || DEMO_MESSAGE);
-  }));
-  $$('[data-demo]:not(form)').forEach((el) => el.addEventListener('click', (e) => {
-    if (!DEMO) return;
-    e.preventDefault();
-    toast(el.dataset.demoMessage || DEMO_MESSAGE);
-  }));
-
   /* ---------- Xác nhận trước khi thực hiện ---------- */
   $$('[data-confirm]').forEach((el) => {
     const evt = el.tagName === 'FORM' ? 'submit' : 'click';

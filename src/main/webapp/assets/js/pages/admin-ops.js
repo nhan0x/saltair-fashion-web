@@ -14,7 +14,6 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const toast = (msg) => (window.Saltair && window.Saltair.toast ? window.Saltair.toast(msg) : undefined);
-  const isDemo = () => !!(window.Saltair && window.Saltair.demo);
 
   /* ---------- Đổ dữ liệu vào dialog trước khi app.js mở nó (pha capture) ---------- */
   function lowerFirst(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
@@ -142,16 +141,6 @@
     if (dialog) dialog.addEventListener('ops:filled', sync);
     sync();
   });
-
-  /* ---------- Công tắc tự gửi: trong chế độ giao diện chỉ hiện thông báo ---------- */
-  document.addEventListener('change', (e) => {
-    const el = e.target;
-    if (!(el instanceof HTMLInputElement) || !el.hasAttribute('data-autosubmit')) return;
-    const form = el.form;
-    if (!isDemo() || !form || !form.hasAttribute('data-demo')) return;
-    e.stopImmediatePropagation();
-    toast(form.dataset.demoMessage || 'Đang ở chế độ giao diện: chức năng này sẽ được gắn logic sau.');
-  }, true);
 
   /* ---------- Mở lại dialog khi server trả lỗi ---------- */
   $$('dialog[data-auto-open="true"]').forEach((d) => {

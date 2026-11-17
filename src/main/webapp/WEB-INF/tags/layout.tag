@@ -20,7 +20,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="demo-mode" content="${initParam.demoMode}">
   <title><c:out value="${title}"/> | Saltair</title>
   <meta name="description" content="${fn:escapeXml(empty description ? 'Saltair - đồ basic cho những ngày nắng.' : description)}">
   <link rel="icon" type="image/png" href="${ctx}/assets/brand/saltair-logo.png">
@@ -241,7 +240,7 @@
   </footer>
 </c:if>
 
-<script src="${ctx}/assets/js/app.js?v=5" defer></script>
+<script src="${ctx}/assets/js/app.js?v=9" defer></script>
 <jsp:invoke fragment="scripts"/>
 </body>
 </html>
