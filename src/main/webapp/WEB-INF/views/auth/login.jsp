@@ -3,50 +3,35 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <%--
-  ĐĂNG NHẬP BẰNG EMAIL + MẬT KHẨU
-    GET/POST /login        -> LoginServlet       (mode = "customer")
-    GET/POST /admin/login  -> AdminLoginServlet  (mode = "admin")
+  ĐĂNG NHẬP BẰNG EMAIL + MẬT KHẨU: một form cho cả khách và admin
+    GET/POST /login -> LoginServlet. Đăng nhập xong: Admin vào /admin, khách về /home (hoặc trang redirect).
   Request attributes:
-    mode      : "customer" | "admin"
-    errors    : Map<String,String>   - (tùy chọn) lỗi theo ô: email, password; admin (tài khoản quản trị ở trang khách)
+    errors : Map<String,String> - (tùy chọn) lỗi theo ô: email, password
   Tham số URL: redirect (trang quay lại sau khi đăng nhập), email (điền sẵn)
   Form fields: email, password, redirect
 --%>
-<c:set var="isAdmin" value="${mode eq 'admin'}"/>
-<t:layout title="${isAdmin ? 'Đăng nhập quản trị' : 'Đăng nhập'}" description="Đăng nhập tài khoản Saltair.">
+<t:layout title="Đăng nhập" description="Đăng nhập tài khoản Saltair.">
   <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=5"></jsp:attribute>
   <jsp:body>
     <div class="auth">
       <div class="auth__form">
         <div class="auth__box">
           <div class="auth__intro acc-enter">
-            <c:choose>
-              <c:when test="${isAdmin}">
-                <span class="t-label t-muted">Trang quản trị</span>
-                <h1 class="h-1">Đăng nhập quản trị</h1>
-                <p class="t-muted">Dùng email và mật khẩu của tài khoản quản trị.</p>
-              </c:when>
-              <c:otherwise>
-                <span class="t-label t-muted">Tài khoản</span>
-                <h1 class="h-1">Đăng nhập</h1>
-                <p class="t-muted">Chưa có tài khoản? <a class="link-underline" href="${ctx}/register${empty param.redirect ? '' : '?redirect='}${fn:escapeXml(param.redirect)}">Đăng ký</a></p>
-              </c:otherwise>
-            </c:choose>
+            <span class="t-label t-muted">Tài khoản</span>
+            <h1 class="h-1">Đăng nhập</h1>
+            <p class="t-muted">Chưa có tài khoản? <a class="link-underline" href="${ctx}/register${empty param.redirect ? '' : '?redirect='}${fn:escapeXml(param.redirect)}">Đăng ký</a></p>
           </div>
 
           <div class="acc-enter" style="--d:1">
             <%@ include file="/WEB-INF/views/common/flash.jspf" %>
-            <form class="auth-form" method="post" action="${ctx}${isAdmin ? '/admin/login' : '/login'}">
+            <form class="auth-form" method="post" action="${ctx}/login">
               <input type="hidden" name="redirect" value="${fn:escapeXml(param.redirect)}">
 
               <div class="field">
                 <label class="field__label" for="login-email">Email</label>
-                <input class="input${not empty errors.email or not empty errors.admin ? ' is-invalid' : ''}" id="login-email" type="email" name="email"
+                <input class="input${not empty errors.email ? ' is-invalid' : ''}" id="login-email" type="email" name="email"
                        value="${fn:escapeXml(param.email)}" placeholder="ban@email.com" autocomplete="username" maxlength="150" required autofocus>
                 <c:if test="${not empty errors.email}"><span class="field__error"><c:out value="${errors.email}"/></span></c:if>
-                <c:if test="${not empty errors.admin}">
-                  <span class="field__error"><c:out value="${errors.admin}"/> <a class="link-underline" href="${ctx}/admin/login">Tới trang đăng nhập quản trị</a></span>
-                </c:if>
               </div>
 
               <div class="field">

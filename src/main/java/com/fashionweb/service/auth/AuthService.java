@@ -19,8 +19,8 @@ import java.util.regex.Pattern;
 /**
  * Đăng ký, đăng nhập bằng email + mật khẩu, đổi mật khẩu.
  *
- * <p>Khách đăng nhập ở /login, Admin ở /admin/login. Sai email hay sai mật khẩu đều báo cùng một câu
- * để không lộ email nào đã có tài khoản.
+ * <p>Khách và Admin dùng chung một form /login; vai trò quyết định trang đến sau khi đăng nhập. Sai email hay sai
+ * mật khẩu đều báo cùng một câu để không lộ email nào đã có tài khoản.
  * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  */
 public class AuthService {
@@ -31,9 +31,6 @@ public class AuthService {
 
     public static final int PASSWORD_MIN = 8;
     public static final int PASSWORD_MAX = 64;
-
-    /** Field lỗi riêng khi tài khoản Admin đăng nhập ở trang khách: JSP hiện kèm link tới /admin/login. */
-    public static final String ERROR_ADMIN = "admin";
 
     public static final String MSG_LOCKED = "Tài khoản đã bị khóa. Vui lòng liên hệ Saltair để được hỗ trợ.";
     private static final String MSG_WRONG = "Email hoặc mật khẩu không đúng.";
@@ -54,10 +51,10 @@ public class AuthService {
     }
 
     /**
-     * Đăng nhập. adminArea = true ở /admin/login (chỉ nhận ADMIN), false ở /login (chỉ nhận CUSTOMER).
-     * Sai thì ném ValidationException; trang khách gặp tài khoản Admin thì lỗi ở field {@link #ERROR_ADMIN}.
+     * Đăng nhập (khách hoặc Admin). Sai thì ném ValidationException: field "email" nếu sai định dạng,
+     * field "password" nếu thiếu, sai mật khẩu hoặc tài khoản bị khóa.
      */
-    public User login(String email, String password, boolean adminArea) {
+    public User login(String email, String password) {
         String e = normalizeEmail(email);
         if (password == null || password.isEmpty()) {
             throw new ValidationException("password", "Vui lòng nhập mật khẩu.");
@@ -68,12 +65,6 @@ public class AuthService {
         boolean ok = PasswordUtil.verify(password, stored == null ? DUMMY_HASH : stored) && stored != null;
         if (!ok) {
             throw new ValidationException("password", MSG_WRONG);
-        }
-        if (adminArea && u.getRole() != Role.ADMIN) {
-            throw new ValidationException("password", MSG_WRONG);
-        }
-        if (!adminArea && u.getRole() == Role.ADMIN) {
-            throw new ValidationException(ERROR_ADMIN, "Tài khoản quản trị vui lòng đăng nhập tại trang quản trị.");
         }
         if (!u.isActive()) {
             throw new ValidationException("password", MSG_LOCKED);
