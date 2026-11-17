@@ -1,7 +1,8 @@
 package com.fashionweb.constant;
 
 public enum PaymentMethod {
-    COD("Thanh toán khi nhận hàng");
+    COD("Thanh toán khi nhận hàng"),
+    BANK_TRANSFER("Chuyển khoản ngân hàng (payOS)");
 
     private final String label;
 

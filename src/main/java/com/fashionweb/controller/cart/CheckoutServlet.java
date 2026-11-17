@@ -9,10 +9,12 @@ import com.fashionweb.model.Order;
 import com.fashionweb.model.User;
 import com.fashionweb.model.Voucher;
 import com.fashionweb.service.account.AccountService;
+import com.fashionweb.constant.PaymentMethod;
 import com.fashionweb.service.auth.AuthService;
 import com.fashionweb.service.cart.CartService;
 import com.fashionweb.service.cart.VoucherService;
 import com.fashionweb.service.order.OrderService;
+import com.fashionweb.util.PaymentConfig;
 import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -97,7 +99,7 @@ public class CheckoutServlet extends HttpServlet {
             Order order;
             if (user != null) {
                 Address address = shippingAddress(req, user.getId());
-                order = orderService.placeOrder(user.getId(), address, code, req.getParameter("note"));
+                order = orderService.placeOrder(user.getId(), address, code, req.getParameter("note"), paymentMethod(req));
                 saveNewAddress(req, user.getId(), address);
             } else {
                 order = placeGuestOrder(req, cart, code);
@@ -106,7 +108,9 @@ public class CheckoutServlet extends HttpServlet {
             }
             req.getSession().setAttribute(AppConstant.SESSION_CART_COUNT, 0);
             req.getSession().removeAttribute(AppConstant.SESSION_CART_NOTE);
-            resp.sendRedirect(req.getContextPath() + "/order-success?code=" + URLEncoder.encode(order.getOrderCode(), StandardCharsets.UTF_8));
+            // Chuyển khoản: sang thẳng trang thanh toán payOS (OrderPayServlet tạo link rồi chuyển tiếp); còn lại: trang thành công
+            String page = order.getPaymentMethod() == PaymentMethod.BANK_TRANSFER ? "/order-pay" : "/order-success";
+            resp.sendRedirect(req.getContextPath() + page + "?code=" + URLEncoder.encode(order.getOrderCode(), StandardCharsets.UTF_8));
         } catch (ValidationException e) {
             Map<String, String> errors = new LinkedHashMap<>(e.getErrors());
             if (errors.isEmpty()) {
@@ -166,7 +170,7 @@ public class CheckoutServlet extends HttpServlet {
             throw new ValidationException(errors);
         }
         User owner = authService.findOrCreateCustomer(email, address.getReceiverName(), address.getPhone());
-        return orderService.placeGuestOrder(owner.getId(), cart, address, code, req.getParameter("note"));
+        return orderService.placeGuestOrder(owner.getId(), cart, address, code, req.getParameter("note"), paymentMethod(req));
     }
 
     /** Địa chỉ giao: chọn từ sổ địa chỉ (addressId) hoặc nhập địa chỉ khác (addressId = "new"). */
@@ -246,8 +250,23 @@ public class CheckoutServlet extends HttpServlet {
         req.setAttribute("total", subtotal - discount + shippingFee);
         req.setAttribute("appliedVoucher", applied);
         req.setAttribute("hintVouchers", voucherService.findActive());
+        req.setAttribute("bankTransferEnabled", PaymentConfig.get().isEnabled());
         req.setAttribute("voucherCode", code);
         req.getRequestDispatcher("/WEB-INF/views/cart/checkout.jsp").forward(req, resp);
+    }
+
+    /**
+     * Hình thức thanh toán khách chọn. COD là mặc định; chuyển khoản chỉ nhận khi đã cấu hình tài khoản nhận tiền
+     * (payment.properties), kể cả khi ai đó tự gửi tham số lên.
+     */
+    private static PaymentMethod paymentMethod(HttpServletRequest req) {
+        if ("BANK_TRANSFER".equals(req.getParameter("paymentMethod"))) {
+            if (!PaymentConfig.get().isEnabled()) {
+                throw new ValidationException("paymentMethod", "Hiện chưa hỗ trợ chuyển khoản. Vui lòng chọn thanh toán khi nhận hàng.");
+            }
+            return PaymentMethod.BANK_TRANSFER;
+        }
+        return PaymentMethod.COD;
     }
 
     private static String normalize(String code) {

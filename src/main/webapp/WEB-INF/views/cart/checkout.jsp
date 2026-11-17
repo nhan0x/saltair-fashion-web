@@ -27,8 +27,8 @@
     POST /checkout action=removeVoucher : các field trên
 --%>
 <t:layout title="Thanh toán" nav="shop" chrome="checkout" bodyClass="co-page">
-  <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/shopping.css?v=5"></jsp:attribute>
-  <jsp:attribute name="scripts"><script src="${ctx}/assets/js/pages/shopping.js?v=9" defer></script></jsp:attribute>
+  <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/shopping.css?v=7"></jsp:attribute>
+  <jsp:attribute name="scripts"><script src="${ctx}/assets/js/pages/shopping.js?v=4" defer></script></jsp:attribute>
   <jsp:body>
     <c:set var="posted" value="${not empty param.action}"/>
     <c:set var="pickNew" value="${guest or param.addressId == 'new' or empty addresses}"/>
@@ -36,7 +36,6 @@
     <c:set var="me" value="${sessionScope.currentUser}"/>
 
     <form class="co" id="checkout-form" method="post" action="${ctx}/checkout" data-checkout-form data-success-url="${ctx}/order-success">
-      <input type="hidden" name="paymentMethod" value="COD">
       <c:if test="${not empty appliedVoucher}"><input type="hidden" name="voucherCode" value="${fn:escapeXml(appliedVoucher.code)}"></c:if>
 
       <%-- Điện thoại: nút gập mở tóm tắt đơn nằm trên cùng, tóm tắt mở ra ngay bên dưới --%>
@@ -162,15 +161,26 @@
           <%-- Thanh toán --%>
           <section class="co-section" aria-labelledby="co-payment">
             <div class="co-section__head"><h2 class="co-h" id="co-payment">Thanh toán</h2></div>
-            <p class="co-muted co-section__lead">Bạn chỉ thanh toán khi nhận hàng.</p>
-            <div class="co-pay">
-              <label class="co-choice co-choice--on">
-                <input type="radio" name="paymentMethodView" value="COD" checked>
+            <c:set var="pickedBank" value="${param.paymentMethod eq 'BANK_TRANSFER' and bankTransferEnabled}"/>
+            <div class="co-choices" data-pay-choices>
+              <label class="co-choice">
+                <input type="radio" name="paymentMethod" value="COD"${pickedBank ? '' : ' checked'}>
                 <span class="co-choice__body"><span class="co-choice__title">Thanh toán khi nhận hàng (COD)</span></span>
                 <t:icon name="banknote"/>
               </label>
-              <div class="co-pay__detail">Bạn trả tiền mặt cho nhân viên giao hàng khi nhận đơn. Hiện Saltair chỉ hỗ trợ hình thức này.</div>
+              <c:if test="${bankTransferEnabled}">
+                <label class="co-choice">
+                  <input type="radio" name="paymentMethod" value="BANK_TRANSFER"${pickedBank ? ' checked' : ''}>
+                  <span class="co-choice__body"><span class="co-choice__title">Chuyển khoản ngân hàng</span></span>
+                  <t:icon name="credit-card"/>
+                </label>
+              </c:if>
             </div>
+            <div class="co-pay__detail" data-pay-detail="COD"${pickedBank ? ' hidden' : ''}>Bạn trả tiền mặt cho nhân viên giao hàng khi nhận đơn.</div>
+            <c:if test="${bankTransferEnabled}">
+              <div class="co-pay__detail" data-pay-detail="BANK_TRANSFER"${pickedBank ? '' : ' hidden'}>Sau khi đặt hàng, bạn được chuyển sang trang thanh toán payOS để quét mã QR bằng app ngân hàng. Đơn tự chuyển sang "Đã thanh toán" khi tiền về.</div>
+            </c:if>
+            <c:if test="${not empty errors.paymentMethod}"><p class="co-error"><c:out value="${errors.paymentMethod}"/></p></c:if>
 
             <h3 class="co-h co-h--sub">Ghi chú</h3>
             <div class="co-field co-field--area${empty errors.note ? '' : ' is-invalid'}">

@@ -55,19 +55,20 @@ public class OrderService {
      * MỘT transaction: kiểm tra giỏ không rỗng, kiểm tra voucher, tạo order và order_details (lưu snapshot tên, giá, màu, size, ảnh), trừ tồn kho từng biến thể, tăng lượt dùng voucher, xóa giỏ.
      * shippingFee = AppConstant.SHIPPING_FEE, bằng 0 khi có voucher hợp lệ. total = subtotal - discount + shippingFee. Tạo orderCode dạng SAyyyyMMddNNN.
      */
-    public Order placeOrder(int userId, Address shippingAddress, String voucherCode, String note) {
-        return placeOrder(userId, cartService.getCart(userId), true, shippingAddress, voucherCode, note);
+    public Order placeOrder(int userId, Address shippingAddress, String voucherCode, String note, PaymentMethod method) {
+        return placeOrder(userId, cartService.getCart(userId), true, shippingAddress, voucherCode, note, method);
     }
 
     /**
      * Đặt hàng cho khách chưa đăng nhập: giỏ lấy từ session (CartService.getGuestCart), đơn gắn vào tài khoản userId
      * (tài khoản của email khách nhập). Không đụng tới giỏ trong DB của tài khoản đó.
      */
-    public Order placeGuestOrder(int userId, Cart guestCart, Address shippingAddress, String voucherCode, String note) {
-        return placeOrder(userId, guestCart, false, shippingAddress, voucherCode, note);
+    public Order placeGuestOrder(int userId, Cart guestCart, Address shippingAddress, String voucherCode, String note, PaymentMethod method) {
+        return placeOrder(userId, guestCart, false, shippingAddress, voucherCode, note, method);
     }
 
-    private Order placeOrder(int userId, Cart cart, boolean clearDbCart, Address shippingAddress, String voucherCode, String note) {
+    private Order placeOrder(int userId, Cart cart, boolean clearDbCart, Address shippingAddress, String voucherCode, String note,
+                             PaymentMethod method) {
         if (cart.getItems().isEmpty()) {
             throw new ValidationException(null, "Giỏ hàng đang trống, không thể đặt hàng.");
         }
@@ -95,7 +96,7 @@ public class OrderService {
         o.setReceiverPhone(shippingAddress.getPhone());
         o.setShippingAddress(shippingAddress.getFullAddress());
         o.setNote(note == null || note.isBlank() ? null : note.trim());
-        o.setPaymentMethod(PaymentMethod.COD);
+        o.setPaymentMethod(method == null ? PaymentMethod.COD : method);
         o.setPaymentStatus(PaymentStatus.UNPAID);
         o.setStatus(OrderStatus.PENDING);
         o.setSubtotal(subtotal);
@@ -243,6 +244,9 @@ public class OrderService {
                 Order o = lockOrder(con, code, ownerId);
                 if (!allowed.contains(o.getStatus())) {
                     throw new ValidationException(null, notAllowedMessage);
+                }
+                if (by == CancelledBy.CUSTOMER && o.getPaymentStatus() == PaymentStatus.PAID) {
+                    throw new ValidationException(null, "Đơn đã thanh toán chuyển khoản. Vui lòng liên hệ Saltair để được hỗ trợ hoàn tiền.");
                 }
                 for (OrderDetail d : orderDetailDAO.findByOrder(o.getId())) {
                     productDAO.increaseStock(con, d.getVariantId(), d.getQuantity());

@@ -314,3 +314,13 @@ a.thumb:hover { opacity: .85; }
 @media (max-width: 479px) {
   .co-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Chuyển khoản payOS: khối chờ thanh toán ở trang đặt hàng thành công ---------- */
+.sh-pay { width: 100%; padding: 28px 32px; border: 1px solid #dedede; border-radius: 12px; background: var(--white); text-align: left; }
+.sh-pay__waiting { display: grid; gap: 14px; justify-items: center; text-align: center; }
+.sh-pay__waiting .h-2 { text-align: center; }
+.sh-pay__done { display: none; flex-direction: column; align-items: center; gap: 8px; padding: 16px 0; text-align: center; color: var(--success); }
+.sh-pay__done .icon { width: 36px; height: 36px; stroke-width: 1.5; }
+.sh-pay[data-paid="true"] .sh-pay__waiting { display: none; }
+.sh-pay[data-paid="true"] .sh-pay__done { display: flex; }
+@media (max-width: 749px) { .sh-pay { padding: 20px; } }
