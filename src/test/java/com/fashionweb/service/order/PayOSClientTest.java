@@ -67,7 +67,9 @@ class PayOSClientTest {
     @Test
     @DisplayName("Tạo link: gọi POST /v2/payment-requests, gửi header khóa, ký đúng, đọc được checkoutUrl")
     void createPaymentLink() throws Exception {
-        reply = "{\"code\":\"00\",\"desc\":\"success\",\"data\":{\"checkoutUrl\":\"https://pay.payos.vn/web/abc\",\"paymentLinkId\":\"abc\"}}";
+        reply = "{\"code\":\"00\",\"desc\":\"success\",\"data\":{\"checkoutUrl\":\"https://pay.payos.vn/web/abc\",\"paymentLinkId\":\"abc\","
+                + "\"qrCode\":\"00020101021238570010A000000727\",\"bin\":\"970422\",\"accountNumber\":\"VQRQ123\","
+                + "\"accountName\":\"NGUYEN THIEN NHAN\",\"amount\":549000,\"description\":\"SA20261117001\",\"expiredAt\":1900000000}}";
         PayOSClient.PaymentLink link = client.createPaymentLink(120261117001L, 549000, "SA20261117001", "http://x/r", "http://x/c");
 
         assertEquals("POST", method.get());
@@ -76,6 +78,13 @@ class PayOSClientTest {
         assertEquals("api-test", apiKeyHeader.get());
         assertEquals("https://pay.payos.vn/web/abc", link.checkoutUrl());
         assertEquals("abc", link.paymentLinkId());
+        assertEquals("00020101021238570010A000000727", link.qrCode());
+        assertEquals("970422", link.bin());
+        assertEquals("VQRQ123", link.accountNumber());
+        assertEquals("NGUYEN THIEN NHAN", link.accountName());
+        assertEquals(549000, link.amount());
+        assertEquals("SA20261117001", link.description());
+        assertEquals(1900000000L, link.expiredAt());
 
         JsonNode sent = new ObjectMapper().readTree(body.get());
         assertEquals(120261117001L, sent.get("orderCode").asLong());
@@ -83,6 +92,9 @@ class PayOSClientTest {
         assertEquals("SA20261117001", sent.get("description").asText());
         assertEquals("http://x/r", sent.get("returnUrl").asText());
         assertEquals("http://x/c", sent.get("cancelUrl").asText());
+        long expiresIn = sent.get("expiredAt").asLong() - System.currentTimeMillis() / 1000;
+        assertTrue(expiresIn > PayOSClient.LINK_LIFETIME_SECONDS - 30 && expiresIn <= PayOSClient.LINK_LIFETIME_SECONDS,
+                "link phải hết hạn sau khoảng 15 phút, thực tế " + expiresIn + " giây");
         assertEquals(PayOSSignature.signPaymentRequest(549000, "http://x/c", "SA20261117001", 120261117001L, "http://x/r", "checksum-test"),
                 sent.get("signature").asText());
     }
@@ -101,6 +113,31 @@ class PayOSClientTest {
     void createPaymentLinkWithoutUrl() {
         reply = "{\"code\":\"00\",\"desc\":\"success\",\"data\":{}}";
         assertThrows(PayOSException.class, () -> client.createPaymentLink(1, 1000, "x", "http://x/r", "http://x/c"));
+    }
+
+    @Test
+    @DisplayName("Phản hồi thiếu mã QR: ném PayOSException (trang thanh toán không có gì để vẽ)")
+    void createPaymentLinkWithoutQr() {
+        reply = "{\"code\":\"00\",\"desc\":\"success\",\"data\":{\"checkoutUrl\":\"https://pay.payos.vn/web/abc\",\"paymentLinkId\":\"abc\"}}";
+        assertThrows(PayOSException.class, () -> client.createPaymentLink(1, 1000, "x", "http://x/r", "http://x/c"));
+    }
+
+    @Test
+    @DisplayName("Hủy link: POST /v2/payment-requests/{orderCode}/cancel kèm lý do")
+    void cancelPaymentLink() throws Exception {
+        reply = "{\"code\":\"00\",\"desc\":\"success\",\"data\":{\"status\":\"CANCELLED\"}}";
+        client.cancelPaymentLink(120261117001L, "Khách hủy thanh toán");
+
+        assertEquals("POST", method.get());
+        assertEquals("/v2/payment-requests/120261117001/cancel", path.get());
+        assertEquals("Khách hủy thanh toán", new ObjectMapper().readTree(body.get()).get("cancellationReason").asText());
+    }
+
+    @Test
+    @DisplayName("Hủy link bị payOS từ chối (đã trả tiền hoặc đã hủy): ném PayOSException")
+    void cancelPaymentLinkRejected() {
+        reply = "{\"code\":\"101\",\"desc\":\"Link đã thanh toán\",\"data\":null}";
+        assertThrows(PayOSException.class, () -> client.cancelPaymentLink(1, "x"));
     }
 
     @Test

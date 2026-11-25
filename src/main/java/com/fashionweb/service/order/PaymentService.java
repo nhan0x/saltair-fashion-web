@@ -142,12 +142,13 @@ public class PaymentService {
     }
 
     /**
-     * Tạo link thanh toán payOS cho đơn và trả địa chỉ trang thanh toán để chuyển khách tới. Mỗi lần gọi là một link mới.
+     * Tạo link thanh toán payOS cho đơn, trả về dữ liệu để trang Saltair tự hiện mã QR và thông tin tài khoản nhận tiền.
+     * Mỗi lần gọi là một link mới.
      *
      * @throws ValidationException nếu đơn không phải chuyển khoản, đã hủy hoặc đã thanh toán
      * @throws PayOSClient.PayOSException nếu payOS lỗi hoặc không kết nối được
      */
-    public String startPayment(Order order, String returnUrl, String cancelUrl) {
+    public PayOSClient.PaymentLink startPayment(Order order, String returnUrl, String cancelUrl) {
         if (order.getPaymentMethod() != PaymentMethod.BANK_TRANSFER || order.getStatus() == OrderStatus.CANCELLED
                 || order.getPaymentStatus() == PaymentStatus.PAID) {
             throw new ValidationException(null, "Đơn này không cần thanh toán chuyển khoản.");
@@ -159,7 +160,25 @@ public class PaymentService {
             throw new DataAccessException("Lỗi tạo link thanh toán", e);
         }
         return payOS.createPaymentLink(toPayOSCode(order.getOrderCode(), attempt), order.getTotalAmount(),
-                order.getOrderCode(), returnUrl, cancelUrl).checkoutUrl();
+                order.getOrderCode(), returnUrl, cancelUrl);
+    }
+
+    /**
+     * Hủy link thanh toán gần nhất của đơn ở payOS để mã QR cũ không còn dùng được. Đơn vẫn giữ nguyên (chưa thanh toán),
+     * khách có thể tạo link mới. Lỗi mạng hoặc payOS (link đã hủy, đã hết hạn, đã trả tiền) thì bỏ qua.
+     *
+     * @return true nếu payOS xác nhận đã hủy
+     */
+    public boolean cancelPayment(Order order) {
+        if (order.getPaymentAttempts() == 0) {
+            return false;
+        }
+        try {
+            payOS.cancelPaymentLink(toPayOSCode(order.getOrderCode(), order.getPaymentAttempts()), "Khách hủy thanh toán");
+            return true;
+        } catch (PayOSClient.PayOSException e) {
+            return false;
+        }
     }
 
     /**

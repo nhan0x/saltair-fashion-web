@@ -93,6 +93,39 @@
     timer = setInterval(() => { if (!document.hidden) check(); }, 4000);
   }
 
+  /* ---------- Trang thanh toán chuyển khoản: đồng hồ đếm ngược hạn mã QR, hỏi server mỗi 4 giây xem tiền về chưa ---------- */
+  const payPage = $('[data-pay-page]');
+  if (payPage) {
+    const timerEl = $('[data-pay-timer]', payPage);
+    const expiredBox = $('[data-pay-expired]', payPage);
+    // Server báo số giây còn lại (không dùng giờ máy khách vì có thể lệch)
+    const endsAt = Date.now() + Number(payPage.dataset.remaining || 0) * 1000;
+    let tick = 0;
+    let poll = 0;
+    const stop = () => { clearInterval(tick); clearInterval(poll); };
+    const render = () => {
+      const left = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+      timerEl.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+      if (left <= 0) {
+        stop();
+        payPage.classList.add('is-expired');
+        expiredBox.hidden = false;
+      }
+    };
+    const check = async () => {
+      try {
+        const res = await fetch(payPage.dataset.status, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (res.ok && (await res.json()).paid) {
+          stop();
+          window.location.href = payPage.dataset.done;
+        }
+      } catch (err) { /* mất mạng tạm thời: lần sau hỏi lại */ }
+    };
+    tick = setInterval(render, 1000);
+    poll = setInterval(() => { if (!document.hidden) check(); }, 4000);
+    render();
+  }
+
   /* ---------- Thanh toán: đổi lời giải thích theo hình thức đang chọn ---------- */
   const payChoices = $('[data-pay-choices]');
   if (payChoices) {

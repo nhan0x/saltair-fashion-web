@@ -170,6 +170,34 @@ a.thumb:hover { opacity: .85; }
 .sh-items { border-top: 1px solid var(--line); }
 .sh-items .line-item:last-child { border-bottom: 0; }
 
+/* ---------- Trang thanh toán chuyển khoản (mã QR + thông tin tài khoản) và trang đã hủy thanh toán ---------- */
+.sh-pp { max-width: 960px; margin-inline: auto; padding: 56px var(--gutter) 96px; display: grid; gap: 32px; }
+.sh-pp__head { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.sh-pp__lead { max-width: 520px; color: var(--navy-60); }
+.sh-pp__grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; align-items: start; padding: 32px; border: 1px solid #dedede; border-radius: 12px; background: var(--white); }
+.sh-pp__qr { display: grid; justify-items: center; gap: 16px; text-align: center; }
+.sh-pp__code { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; background: var(--white); }
+.sh-pp__code > svg { width: 100%; height: 100%; transition: filter .3s var(--ease), opacity .3s var(--ease); }
+.sh-pp__expired { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgba(255, 255, 255, .85); }
+.sh-pp__expired[hidden] { display: none; }
+.sh-pp.is-expired .sh-pp__code > svg { filter: blur(6px); opacity: .5; }
+.sh-pp.is-expired .sh-pp__timer, .sh-pp.is-expired .sh-pp__wait { display: none; }
+.sh-pp__timer, .sh-pp__wait { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--navy-60); }
+.sh-pp__timer strong { color: var(--navy); font-variant-numeric: tabular-nums; }
+.sh-pp__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: sh-pulse 1.4s var(--ease) infinite; }
+@keyframes sh-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.sh-pp__info { display: grid; align-content: start; gap: 20px; }
+.sh-pp__card { display: grid; gap: 14px; padding: 24px 28px; background: #f5f5f5; border: 1px solid #dedede; border-radius: 12px; }
+.sh-pp__order { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.sh-success__icon--off { color: var(--navy-60); background: var(--bg); }
+.sh-success__icon--off::after { border-color: var(--line-2); }
+@media (max-width: 880px) {
+  .sh-pp { padding-top: 32px; }
+  .sh-pp__grid { grid-template-columns: 1fr; gap: 28px; padding: 20px; }
+  .sh-pp__card { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .sh-pp__dot { animation: none; } }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 990px) {
   .sh-head { padding-top: 32px; }

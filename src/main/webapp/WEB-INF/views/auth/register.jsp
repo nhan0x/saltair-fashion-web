@@ -9,6 +9,7 @@
     errors    : Map<String,String>   - (tùy chọn) lỗi theo ô: email, fullName, password, confirm
   Tham số URL: redirect (trang quay lại sau khi đăng ký)
   Form fields: email, fullName, password, confirm, redirect
+  app.js: data-pw-toggle (nút hiện/ẩn mật khẩu)
 --%>
 <t:layout title="Đăng ký" description="Tạo tài khoản Saltair.">
   <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=5"></jsp:attribute>
@@ -43,8 +44,11 @@
 
               <div class="field">
                 <label class="field__label" for="reg-password">Mật khẩu</label>
-                <input class="input${not empty errors.password ? ' is-invalid' : ''}" id="reg-password" type="password" name="password"
-                       autocomplete="new-password" minlength="8" maxlength="64" required>
+                <div class="input-group">
+                  <input class="input${not empty errors.password ? ' is-invalid' : ''}" id="reg-password" type="password" name="password"
+                         autocomplete="new-password" minlength="8" maxlength="64" required>
+                  <button type="button" class="icon-btn input-group__btn" data-pw-toggle aria-label="Hiện mật khẩu" aria-pressed="false"><t:icon name="eye"/></button>
+                </div>
                 <c:choose>
                   <c:when test="${not empty errors.password}"><span class="field__error"><c:out value="${errors.password}"/></span></c:when>
                   <c:otherwise><span class="field__hint">Tối thiểu 8 ký tự.</span></c:otherwise>
@@ -53,8 +57,11 @@
 
               <div class="field">
                 <label class="field__label" for="reg-confirm">Nhập lại mật khẩu</label>
-                <input class="input${not empty errors.confirm ? ' is-invalid' : ''}" id="reg-confirm" type="password" name="confirm"
-                       autocomplete="new-password" maxlength="64" required>
+                <div class="input-group">
+                  <input class="input${not empty errors.confirm ? ' is-invalid' : ''}" id="reg-confirm" type="password" name="confirm"
+                         autocomplete="new-password" maxlength="64" required>
+                  <button type="button" class="icon-btn input-group__btn" data-pw-toggle aria-label="Hiện mật khẩu nhập lại" aria-pressed="false"><t:icon name="eye"/></button>
+                </div>
                 <c:if test="${not empty errors.confirm}"><span class="field__error"><c:out value="${errors.confirm}"/></span></c:if>
               </div>
 

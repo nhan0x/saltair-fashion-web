@@ -23,6 +23,8 @@ import java.io.IOException;
  * chỉ xem được đơn vừa đặt trong phiên này (mã lưu ở session, AppConstant.SESSION_GUEST_ORDER).
  * JSP: /WEB-INF/views/order/order-success.jsp. Thuộc tính request: order (Order), payable (true khi đơn chuyển khoản còn
  * chờ thanh toán: trang hiện nút "Thanh toán" sang payOS và tự cập nhật khi tiền về).
+ * GET /order-success?code=...&amp;cancel=true : đơn chuyển khoản chưa trả mà khách đã hủy thanh toán: trang
+ * order-pay-cancelled.jsp (thuộc tính order). Địa chỉ payOS chuyển về (code=00&amp;orderCode=...) cũng được hiểu.
  * GET /order-success?code=...&amp;status=1 : trả JSON {"paid":true|false}. Chưa thanh toán thì hỏi payOS luôn
  * (webhook có thể chưa tới được, ví dụ chạy trên máy cá nhân).
  * Mã sai hoặc đơn của người khác thì 404.
@@ -39,6 +41,12 @@ public class OrderSuccessServlet extends HttpServlet {
      */
     static Order findVisibleOrder(HttpServletRequest req, OrderService orderService) {
         String code = req.getParameter("code");
+        // payOS thêm code=00 (ghi đè mã đơn của ta) và orderCode=<mã số payOS> vào địa chỉ khi chuyển khách về:
+        // có orderCode thì đổi ngược về mã đơn Saltair
+        String payOSCode = req.getParameter("orderCode");
+        if (payOSCode != null && payOSCode.matches("\\d{1,18}")) {
+            code = PaymentService.fromPayOSCode(Long.parseLong(payOSCode));
+        }
         User user = WebUtil.currentUser(req);
         if (user != null) {
             return orderService.findByCodeAndUser(code, user.getId());
@@ -71,6 +79,13 @@ public class OrderSuccessServlet extends HttpServlet {
             return;
         }
         req.setAttribute("order", order);
+        // Khách hủy thanh toán (nút Hủy ở trang thanh toán, hoặc payOS chuyển về với cancel=true) mà đơn chưa trả: trang riêng
+        boolean unpaidTransfer = order.getPaymentMethod() == PaymentMethod.BANK_TRANSFER
+                && order.getPaymentStatus() == PaymentStatus.UNPAID && order.getStatus() != OrderStatus.CANCELLED;
+        if (unpaidTransfer && "true".equals(req.getParameter("cancel"))) {
+            req.getRequestDispatcher("/WEB-INF/views/order/order-pay-cancelled.jsp").forward(req, resp);
+            return;
+        }
         req.setAttribute("payable", order.getPaymentMethod() == PaymentMethod.BANK_TRANSFER
                 && order.getPaymentStatus() == PaymentStatus.UNPAID && order.getStatus() != OrderStatus.CANCELLED
                 && PaymentConfig.get().isEnabled());

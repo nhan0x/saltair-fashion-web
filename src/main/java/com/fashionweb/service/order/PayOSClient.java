@@ -23,8 +23,13 @@ import java.time.Duration;
  */
 public class PayOSClient {
 
-    /** Kết quả tạo link: địa chỉ trang thanh toán payOS (có mã QR) để chuyển khách tới. */
-    public record PaymentLink(String checkoutUrl, String paymentLinkId) {
+    /**
+     * Kết quả tạo link. Trang thanh toán của Saltair tự vẽ mã QR từ qrCode và hiện thông tin tài khoản nhận tiền;
+     * checkoutUrl (trang của payOS) chỉ giữ lại để đối chiếu. expiredAt là giây kể từ 1/1/1970, 0 nếu payOS không trả.
+     * Lưu được vào session nên là Serializable.
+     */
+    public record PaymentLink(String checkoutUrl, String paymentLinkId, String qrCode, String bin, String accountNumber,
+                              String accountName, long amount, String description, long expiredAt) implements java.io.Serializable {
     }
 
     /** Trạng thái một link: PENDING, PAID, CANCELLED, EXPIRED, PROCESSING, UNDERPAID. */
@@ -55,17 +60,22 @@ public class PayOSClient {
         this.config = config;
     }
 
+    /** Link thanh toán tự hết hạn sau từng này giây kể từ lúc tạo (khách thấy đồng hồ đếm ngược trên trang). */
+    public static final long LINK_LIFETIME_SECONDS = 15 * 60;
+
     /**
-     * POST /v2/payment-requests. description tối đa 25 ký tự (payOS giới hạn). Khách bấm hủy hoặc thanh toán xong sẽ được
-     * payOS chuyển về cancelUrl hoặc returnUrl.
+     * POST /v2/payment-requests. description tối đa 25 ký tự (payOS giới hạn). returnUrl, cancelUrl là nơi payOS chuyển
+     * khách về nếu họ dùng trang của payOS; Saltair tự hiện mã QR nên hai địa chỉ này chủ yếu để đủ tham số bắt buộc.
      */
     public PaymentLink createPaymentLink(long orderCode, long amount, String description, String returnUrl, String cancelUrl) {
+        long expiredAt = System.currentTimeMillis() / 1000 + LINK_LIFETIME_SECONDS;
         ObjectNode body = JSON.createObjectNode();
         body.put("orderCode", orderCode);
         body.put("amount", amount);
         body.put("description", description);
         body.put("cancelUrl", cancelUrl);
         body.put("returnUrl", returnUrl);
+        body.put("expiredAt", expiredAt);
         body.put("signature", PayOSSignature.signPaymentRequest(amount, cancelUrl, description, orderCode, returnUrl,
                 config.getChecksumKey()));
         JsonNode data = call(HttpRequest.newBuilder(URI.create(config.getBaseUrl() + "/v2/payment-requests"))
@@ -74,7 +84,24 @@ public class PayOSClient {
         if (url.isEmpty()) {
             throw new PayOSException("Không tạo được link thanh toán, vui lòng thử lại sau.");
         }
-        return new PaymentLink(url, data.path("paymentLinkId").asText(""));
+        String qr = data.path("qrCode").asText("");
+        if (qr.isEmpty()) {
+            throw new PayOSException("payOS không trả mã QR, vui lòng thử lại sau.");
+        }
+        return new PaymentLink(url, data.path("paymentLinkId").asText(""), qr, data.path("bin").asText(""),
+                data.path("accountNumber").asText(""), data.path("accountName").asText(""), data.path("amount").asLong(amount),
+                data.path("description").asText(description), data.path("expiredAt").asLong(expiredAt));
+    }
+
+    /**
+     * POST /v2/payment-requests/{orderCode}/cancel: hủy link chưa thanh toán để mã QR cũ không còn dùng được.
+     * payOS từ chối (link đã trả tiền hoặc đã hủy sẵn) thì ném PayOSException.
+     */
+    public void cancelPaymentLink(long orderCode, String reason) {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("cancellationReason", reason);
+        call(HttpRequest.newBuilder(URI.create(config.getBaseUrl() + "/v2/payment-requests/" + orderCode + "/cancel"))
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)));
     }
 
     /** GET /v2/payment-requests/{orderCode}: trạng thái thanh toán hiện tại của link. */

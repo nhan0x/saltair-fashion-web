@@ -105,7 +105,7 @@
       <button type="button" class="header__icon header__d-only" data-account-open aria-haspopup="dialog" aria-expanded="false" aria-controls="account-pop"
               aria-label="${empty sessionScope.currentUser ? 'Đăng nhập' : 'Tài khoản'}"><t:icon name="user"/></button>
       <button type="button" class="header__icon header__d-only" data-search-open aria-label="Tìm kiếm" aria-expanded="false" aria-controls="search-drawer"><t:icon name="search"/></button>
-      <a class="header__icon" href="${ctx}/cart" aria-label="Giỏ hàng" data-cart-open aria-haspopup="dialog" aria-expanded="false" aria-controls="cart-drawer"><t:icon name="bag"/><span class="cart-badge"${cartCount > 0 ? '' : ' hidden'}>${cartCount}</span></a>
+      <a class="header__icon" href="${ctx}/cart" aria-label="Giỏ hàng"><t:icon name="bag"/><span class="cart-badge"${cartCount > 0 ? '' : ' hidden'}>${cartCount}</span></a>
     </div>
   </div>
 
@@ -145,17 +145,6 @@
   <div class="search-drawer__body">
     <div class="search-drawer__results" data-search-results aria-live="polite"></div>
   </div>
-</aside>
-<%-- Khung giỏ hàng trượt từ phải (#84): ruột nạp bằng fetch từ /cart?fragment=drawer mỗi lần mở và sau mỗi thay đổi --%>
-<aside class="cart-drawer" id="cart-drawer" role="dialog" aria-modal="true" aria-label="Giỏ hàng" aria-hidden="true" data-cart-url="${ctx}/cart">
-  <header class="cart-drawer__head">
-    <button type="button" class="cart-drawer__close" data-panel-close aria-label="Đóng giỏ hàng"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none"><path stroke="currentColor" d="m1 1 8 8m0-8L1 9"/></svg></button>
-    <div class="cart-drawer__title">
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path stroke="currentColor" d="m1.5 14.5 1-12h11l1 12h-13Z"/><path stroke="currentColor" d="M5.5 5c.238.833 1.071 2.5 2.5 2.5s2.262-1.667 2.5-2.5"/></svg>
-      <h2>Giỏ hàng (<span data-cart-count>${cartCount}</span>)</h2>
-    </div>
-  </header>
-  <div class="cart-drawer__slot" data-cart-content aria-live="polite"></div>
 </aside>
 <%-- Khung tài khoản (#75): trồi lên dưới góc phải header, không làm mờ nền --%>
 <c:set var="me" value="${sessionScope.currentUser}"/>
@@ -240,7 +229,7 @@
   </footer>
 </c:if>
 
-<script src="${ctx}/assets/js/app.js?v=9" defer></script>
+<script src="${ctx}/assets/js/app.js?v=10" defer></script>
 <jsp:invoke fragment="scripts"/>
 </body>
 </html>

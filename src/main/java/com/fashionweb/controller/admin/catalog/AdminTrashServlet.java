@@ -1,4 +1,4 @@
-package com.fashionweb.controller.admin;
+package com.fashionweb.controller.admin.catalog;
 
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.listener.AppStartupListener;

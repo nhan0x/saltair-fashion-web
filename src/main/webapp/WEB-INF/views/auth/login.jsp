@@ -9,6 +9,7 @@
     errors : Map<String,String> - (tùy chọn) lỗi theo ô: email, password
   Tham số URL: redirect (trang quay lại sau khi đăng nhập), email (điền sẵn)
   Form fields: email, password, redirect
+  app.js: data-pw-toggle (nút hiện/ẩn mật khẩu)
 --%>
 <t:layout title="Đăng nhập" description="Đăng nhập tài khoản Saltair.">
   <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=5"></jsp:attribute>
@@ -36,8 +37,11 @@
 
               <div class="field">
                 <label class="field__label" for="login-password">Mật khẩu</label>
-                <input class="input${not empty errors.password ? ' is-invalid' : ''}" id="login-password" type="password" name="password"
-                       autocomplete="current-password" maxlength="64" required>
+                <div class="input-group">
+                  <input class="input${not empty errors.password ? ' is-invalid' : ''}" id="login-password" type="password" name="password"
+                         autocomplete="current-password" maxlength="64" required>
+                  <button type="button" class="icon-btn input-group__btn" data-pw-toggle aria-label="Hiện mật khẩu" aria-pressed="false"><t:icon name="eye"/></button>
+                </div>
                 <c:if test="${not empty errors.password}"><span class="field__error"><c:out value="${errors.password}"/></span></c:if>
               </div>
 
