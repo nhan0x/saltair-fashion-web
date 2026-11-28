@@ -39,6 +39,7 @@
                 <input class="input${not empty errors.password ? ' is-invalid' : ''}" id="login-password" type="password" name="password"
                        autocomplete="current-password" maxlength="64" required>
                 <c:if test="${not empty errors.password}"><span class="field__error"><c:out value="${errors.password}"/></span></c:if>
+                <span class="field__hint"><a class="link-underline" href="${ctx}/forgot-password">Quên mật khẩu?</a></span>
               </div>
 
               <button class="btn btn--primary btn--block" type="submit">Đăng nhập</button>

@@ -139,7 +139,7 @@ public class AuthService {
         userDAO.updatePasswordHash(userId, PasswordUtil.hash(password));
     }
 
-    private static void checkNewPassword(String password, String confirm, Map<String, String> errors) {
+    static void checkNewPassword(String password, String confirm, Map<String, String> errors) {
         if (password == null || password.length() < PASSWORD_MIN) {
             errors.put("password", "Mật khẩu tối thiểu " + PASSWORD_MIN + " ký tự.");
         } else if (password.length() > PASSWORD_MAX) {
