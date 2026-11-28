@@ -30,7 +30,7 @@
               <div class="field">
                 <label class="field__label" for="login-email">Email</label>
                 <input class="input${not empty errors.email ? ' is-invalid' : ''}" id="login-email" type="email" name="email"
-                       value="${fn:escapeXml(param.email)}" placeholder="ban@email.com" autocomplete="username" maxlength="150" required autofocus>
+                       value="${fn:escapeXml(param.email)}" placeholder="ban@gmail.com" autocomplete="username" maxlength="150" required autofocus>
                 <c:if test="${not empty errors.email}"><span class="field__error"><c:out value="${errors.email}"/></span></c:if>
               </div>
 

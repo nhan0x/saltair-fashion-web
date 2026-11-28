@@ -102,7 +102,8 @@ Cột `role` trong bảng user chỉ lưu `CUSTOMER` hoặc `ADMIN`.
 - Tìm kiếm theo tên
 - Xem chi tiết sản phẩm: ảnh, mô tả, giá, màu, size, tồn kho, đánh giá
 - Xem blog
-- Đăng nhập hoặc tạo tài khoản bằng email + mã 6 số gửi qua email (không dùng mật khẩu)
+- Đăng ký và đăng nhập bằng tài khoản Gmail (`@gmail.com`) + mật khẩu
+- Quên mật khẩu: nhập email để nhận link đặt lại mật khẩu qua mail, link hết hạn sau 30 phút và chỉ dùng được một lần
 - Bấm "Thêm vào giỏ" hoặc "Mua" khi chưa đăng nhập: chuyển sang trang đăng nhập
 
 ### 2. CUSTOMER
@@ -209,7 +210,8 @@ Role Staff và Marketing, thanh toán online (VNPay, MoMo, QR), đăng nhập Go
 - Font Manrope (Google Fonts), bộ icon đường nét kiểu Lucide (sprite SVG nội bộ)
 - Git + GitHub
 
-- Đăng nhập bằng mã (#74): gửi mã 6 số qua **email thật (SMTP Gmail)** bằng `util/MailUtil`. Chỉ lưu băm SHA-256 của mã; khách hết hạn 15 phút, sai 5 lần thì hủy; admin đăng nhập ở `/admin/login`, hết hạn 5 phút, sai 3 lần thì hủy. Cấu hình ở `mail.properties` (không commit). Tài khoản mẫu là email giả: bật `auth.devCode=true` để mã hiện trên trang nhập mã và trong log Tomcat.
+- Đăng nhập bằng Gmail + mật khẩu (không dùng mã 6 số). Đăng ký bắt buộc email `@gmail.com`; đăng nhập không kiểm tra đuôi email, nên tài khoản mẫu như admin vẫn vào được.
+- Quên mật khẩu: link đặt lại gửi qua **email thật (SMTP Gmail)** bằng `util/MailUtil`. Token ngẫu nhiên, DB chỉ lưu băm SHA-256, bảng `password_reset_tokens` (V5). Cấu hình ở `mail.properties` (không commit). `auth.devCode=true` thì không gửi mail, link ghi vào log Tomcat.
 
 ## Design pattern áp dụng
 
@@ -278,9 +280,9 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 
 - Servlet đặt tên kết thúc bằng `Servlet`, DAO bằng `DAO`, Service bằng `Service`.
 - JSP viết thường, nối bằng gạch ngang (`product-list.jsp`).
-- URL: `/home`, `/products`, `/product?slug=`, `/cart`, `/checkout`, `/orders`, `/order?code=`, `/login`, `/login/code`, `/admin/login`, `/admin/*`.
+- URL: `/home`, `/products`, `/product?slug=`, `/cart`, `/checkout`, `/orders`, `/order?code=`, `/login`, `/forgot-password`, `/reset-password`, `/admin/login`, `/admin/*`.
 - Mọi câu SQL dùng `PreparedStatement`.
-- Không dùng mật khẩu: đăng nhập bằng mã 6 số, DB chỉ lưu băm SHA-256 của mã.
+- Mật khẩu lưu dạng băm PBKDF2-SHA256. Đăng nhập bằng Gmail + mật khẩu, không dùng mã đăng nhập 6 số.
 - Thông tin đăng nhập và role lưu trong `HttpSession`.
 
 ## Còn cần chốt
