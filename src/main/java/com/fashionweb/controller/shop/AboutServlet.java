@@ -18,6 +18,7 @@ import java.io.IOException;
 @WebServlet("/about")
 public class AboutServlet extends HttpServlet {
 
+    /** Hiện trang giới thiệu (nội dung tĩnh trong JSP). */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("aboutCover", "assets/images/banners/hero-02.jpg");

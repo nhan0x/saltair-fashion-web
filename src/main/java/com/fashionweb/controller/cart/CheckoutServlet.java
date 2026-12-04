@@ -16,6 +16,7 @@ import com.fashionweb.service.cart.VoucherService;
 import com.fashionweb.service.order.OrderMailService;
 import com.fashionweb.service.order.OrderService;
 import com.fashionweb.util.PaymentConfig;
+import com.fashionweb.util.TextUtil;
 import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -37,12 +38,14 @@ import java.util.regex.Pattern;
  * Khách chưa đăng nhập (thuộc tính guest = true): giỏ lấy từ session, bắt buộc nhập email và địa chỉ; đơn gắn vào tài khoản
  * của email đó (chưa có thì tạo), không tự đăng nhập, mã đơn lưu vào session để mở trang đặt hàng thành công.
  * JSP: /WEB-INF/views/cart/checkout.jsp. Tham số voucher: mã đang áp dụng (kiểm tra lại mỗi lần mở trang).
- * Thuộc tính: cart, addresses, defaultAddress, subtotal, shippingFee, discountAmount, total, appliedVoucher,
- * hintVouchers, voucherCode, voucherError, errors.
+ * Thuộc tính: guest, cart, addresses, defaultAddress, subtotal, shippingFee, discountAmount, total, appliedVoucher,
+ * hintVouchers, bankTransferEnabled, voucherCode, voucherError, errors; lỗi chung (hết hàng...) ở message, messageType.
  * <p>POST action=applyVoucher (voucherInput) hoặc removeVoucher: hiện lại trang với mã mới (hoặc bỏ mã), giữ nguyên dữ liệu
  * khách đã nhập ở form; mã sai thì hiện voucherError.
- * <p>POST action=placeOrder (addressId hoặc "new" + receiverName, receiverPhone, addressLine, ward, district, city;
- * saveAddress, voucherCode, note): OrderService.placeOrder trong một transaction, xong redirect /order-success?code=...
+ * <p>POST action=placeOrder (email khi là khách vãng lai; addressId hoặc "new" + receiverName, receiverPhone, addressLine,
+ * ward, district, city; saveAddress, voucherCode, note, paymentMethod COD | BANK_TRANSFER): OrderService.placeOrder trong một
+ * transaction. COD: gửi mail cảm ơn rồi redirect /order-success?code=...; chuyển khoản: redirect /order-pay?code=... (payOS).
+ * BANK_TRANSFER khi chưa cấu hình payOS thì báo lỗi ở ô paymentMethod.
  */
 @WebServlet("/checkout")
 public class CheckoutServlet extends HttpServlet {
@@ -56,6 +59,7 @@ public class CheckoutServlet extends HttpServlet {
     private final AuthService authService = new AuthService();
     private final OrderMailService orderMailService = new OrderMailService();
 
+    /** Hiện trang thanh toán (cả khi chưa đăng nhập); giỏ trống thì về /cart. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Cart cart = currentCart(req);
@@ -67,6 +71,10 @@ public class CheckoutServlet extends HttpServlet {
         show(req, resp, cart, req.getParameter("voucher"));
     }
 
+    /**
+     * Áp mã giảm giá hoặc đặt hàng: đọc địa chỉ, gọi OrderService, gửi mail cảm ơn đơn COD, chuyển sang trang thành
+     * công hoặc trang trả tiền.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User user = WebUtil.currentUser(req);
@@ -190,12 +198,12 @@ public class CheckoutServlet extends HttpServlet {
             return a;
         }
         Address a = new Address();
-        a.setReceiverName(trim(req.getParameter("receiverName")));
-        a.setPhone(trim(req.getParameter("receiverPhone")));
-        a.setAddressLine(trim(req.getParameter("addressLine")));
-        a.setWard(trim(req.getParameter("ward")));
-        a.setDistrict(trim(req.getParameter("district")));
-        a.setCity(trim(req.getParameter("city")));
+        a.setReceiverName(TextUtil.trim(req.getParameter("receiverName")));
+        a.setPhone(TextUtil.trim(req.getParameter("receiverPhone")));
+        a.setAddressLine(TextUtil.trim(req.getParameter("addressLine")));
+        a.setWard(TextUtil.trim(req.getParameter("ward")));
+        a.setDistrict(TextUtil.trim(req.getParameter("district")));
+        a.setCity(TextUtil.trim(req.getParameter("city")));
         Map<String, String> errors = new LinkedHashMap<>();
         if (a.getReceiverName().length() < 2 || a.getReceiverName().length() > 100) {
             errors.put("receiverName", "Tên người nhận từ 2 đến 100 ký tự.");
@@ -226,6 +234,10 @@ public class CheckoutServlet extends HttpServlet {
         return a;
     }
 
+    /**
+     * Tính tạm tính, giảm giá, phí ship với mã đang áp rồi forward sang checkout.jsp; dùng chung cho GET và POST có
+     * lỗi.
+     */
     private void show(HttpServletRequest req, HttpServletResponse resp, Cart cart, String voucherParam)
             throws ServletException, IOException {
         User user = WebUtil.currentUser(req);
@@ -275,11 +287,9 @@ public class CheckoutServlet extends HttpServlet {
         return PaymentMethod.COD;
     }
 
+    /** Mã giảm giá viết hoa, bỏ khoảng trắng, để "sale10 " và "SALE10" là cùng một mã. */
     private static String normalize(String code) {
-        return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+        return TextUtil.trim(code).toUpperCase(Locale.ROOT);
     }
 
-    private static String trim(String s) {
-        return s == null ? "" : s.trim();
-    }
 }

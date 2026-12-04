@@ -1,8 +1,8 @@
 package com.fashionweb.controller.admin.system;
 
-import com.fashionweb.controller.admin.AdminOpsParams;
 import com.fashionweb.model.Blog;
 import com.fashionweb.service.shop.BlogService;
+import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -24,12 +24,13 @@ public class AdminBlogFormServlet extends HttpServlet {
 
     private final BlogService blogService = new BlogService();
 
+    /** Hiện form thêm (không có id) hoặc sửa (có id) bài viết; id không tồn tại thì báo lỗi và về danh sách. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String rawId = AdminOpsParams.text(req, "id");
+        String rawId = WebUtil.text(req, "id");
         Blog blog = null;
         if (!rawId.isEmpty()) {
-            Integer id = AdminOpsParams.positiveInt(rawId);
+            Integer id = WebUtil.positiveInt(rawId);
             blog = id == null ? null : blogService.findById(id);
             if (blog == null) {
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND);

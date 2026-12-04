@@ -1,0 +1,12 @@
+# Caddy: reverse proxy HTTPS cho Saltair (dùng trong docker-compose.prod.yml).
+# Caddy tự xin chứng chỉ Let's Encrypt cho {$DOMAIN} và tự chuyển http -> https.
+# Yêu cầu: bản ghi DNS A của tên miền trỏ về IP máy chủ, cổng 80 và 443 đang mở.
+{$DOMAIN} {
+	encode gzip
+
+	# Mở tên miền là vào thẳng cửa hàng
+	redir / /saltair/ 302
+
+	# Chuyển tiếp vào Tomcat; Caddy tự gửi X-Forwarded-Proto, X-Forwarded-For (Tomcat đọc bằng RemoteIpValve)
+	reverse_proxy app:8080
+}

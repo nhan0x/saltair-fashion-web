@@ -14,6 +14,7 @@ public class DashboardStats {
         private final String label;
         private final long value;
 
+        /** Một cột của biểu đồ doanh thu theo ngày: nhãn ngày và số tiền. */
         public DailyRevenue(String label, long value) {
             this.label = label;
             this.value = value;

@@ -3,7 +3,7 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <%--
-  QUÊN MẬT KHẨU, BƯỚC 2: đặt mật khẩu mới bằng link trong mail
+  ĐẶT MẬT KHẨU bằng link trong mail: dùng cho Quên mật khẩu và cho tài khoản vừa đăng ký
     GET/POST /reset-password -> ResetPasswordServlet
   Request attributes:
     errors       : Map<String,String> - (tùy chọn) lỗi theo ô: password, confirm, token
@@ -12,7 +12,7 @@
   Form fields: token, password, confirm
   app.js: data-pw-toggle (nút hiện/ẩn mật khẩu)
 --%>
-<t:layout title="Đặt lại mật khẩu" description="Đặt mật khẩu mới cho tài khoản Saltair.">
+<t:layout title="Đặt mật khẩu" description="Đặt mật khẩu cho tài khoản Saltair.">
   <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=5"></jsp:attribute>
   <jsp:body>
     <div class="auth">
@@ -20,7 +20,7 @@
         <div class="auth__box">
           <div class="auth__intro acc-enter">
             <span class="t-label t-muted">Tài khoản</span>
-            <h1 class="h-1">Đặt lại mật khẩu</h1>
+            <h1 class="h-1">Đặt mật khẩu</h1>
           </div>
 
           <div class="acc-enter" style="--d:1">

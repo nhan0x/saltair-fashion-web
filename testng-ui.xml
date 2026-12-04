@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+    Bộ Selenium UI của Saltair. Cần Saltair và Mailpit đang chạy (lệnh khởi động ghi ở đầu file docker-compose.test.yml).
+    Chạy toàn bộ:     mvn test -Pui
+    Chỉ nhóm smoke:   mvn test -Pui -Dgroups=smoke
+-->
+<suite name="Saltair UI Suite" verbose="1" parallel="none">
+    <listeners>
+        <listener class-name="com.fashionweb.ui.listeners.ScreenshotListener"/>
+    </listeners>
+
+    <test name="Saltair UI - smoke + regression" preserve-order="true">
+        <groups>
+            <run>
+                <include name="smoke"/>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.fashionweb.ui.tests.SmokeTest"/>
+            <class name="com.fashionweb.ui.tests.LoginTest"/>
+            <class name="com.fashionweb.ui.tests.RegisterTest"/>
+            <class name="com.fashionweb.ui.tests.GuestOrderSecurityTest"/>
+        </classes>
+    </test>
+</suite>

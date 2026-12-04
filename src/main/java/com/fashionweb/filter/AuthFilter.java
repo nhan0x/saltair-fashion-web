@@ -1,6 +1,6 @@
 package com.fashionweb.filter;
 
-import com.fashionweb.constant.AppConstant;
+import com.fashionweb.util.WebUtil;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -8,7 +8,6 @@ import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
 import java.net.URI;
@@ -24,13 +23,13 @@ import java.nio.charset.StandardCharsets;
  */
 public class AuthFilter implements Filter {
 
+    /** Chặn trang của khách khi chưa đăng nhập: chuyển sang /login kèm đường quay lại sau khi đăng nhập. */
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse resp = (HttpServletResponse) response;
-        HttpSession session = req.getSession(false);
-        if (session != null && session.getAttribute(AppConstant.SESSION_USER) != null) {
+        if (WebUtil.currentUser(req) != null) {
             chain.doFilter(request, response);
             return;
         }

@@ -15,7 +15,7 @@ Viết bằng Java Servlet/JSP thuần, đồ án môn Java 1 (JAV102) tại FPT
 [![CI](https://github.com/nhan0x/saltair-fashion-web/actions/workflows/ci.yml/badge.svg)](https://github.com/nhan0x/saltair-fashion-web/actions/workflows/ci.yml)
 ![Java 17](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
 ![Tomcat 11](https://img.shields.io/badge/Tomcat-11-F8DC75?logo=apachetomcat&logoColor=black)
-![MySQL 8](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
 </div>
@@ -64,7 +64,7 @@ Quy tắc chi tiết (voucher, phí ship, trạng thái đơn, thanh toán) nằ
 |---|---|
 | Ngôn ngữ, nền tảng | Java 17, Jakarta EE (Servlet 6.1, JSP 4, JSTL 3), Apache Tomcat 11 |
 | Kiến trúc | MVC + DAO + Service, render phía server, một codebase duy nhất (không Spring) |
-| Dữ liệu | MySQL 8, JDBC thuần với `PreparedStatement`, Flyway 10 (migration) |
+| Dữ liệu | PostgreSQL 16, JDBC thuần với `PreparedStatement`, script tạo bảng `sql/saltair.sql` |
 | Giao diện | HTML5, CSS3, JavaScript thuần (không framework), font Manrope |
 | Dịch vụ ngoài | payOS (chuyển khoản), SMTP Gmail (email), Cloudinary (ảnh tải lên) |
 | Thư viện | Angus Mail, Jackson, ZXing (vẽ mã QR) |
@@ -74,7 +74,7 @@ Quy tắc chi tiết (voucher, phí ship, trạng thái đơn, thanh toán) nằ
 ## Kiến trúc
 
 ```
-Trình duyệt ─► Filter ─► Servlet (controller) ─► Service ─► DAO ─► MySQL
+Trình duyệt ─► Filter ─► Servlet (controller) ─► Service ─► DAO ─► PostgreSQL
                               │
                               └─► JSP + JSTL (view)
 ```
@@ -89,14 +89,14 @@ src/main/java/com/fashionweb/
   listener/     Nạp menu và thanh thông báo khi khởi động
   constant/     Hằng số và enum (trạng thái đơn, phương thức thanh toán...)
   util/         Kết nối DB, mail, mật khẩu, QR, upload ảnh...
-src/main/resources/db/migration/   Flyway: V1 tạo bảng, V2 dữ liệu mẫu, V3 đến V5 các tính năng sau
+sql/saltair.sql                    tạo 15 bảng PostgreSQL và nạp dữ liệu mẫu
 src/main/webapp/                   JSP, CSS, JavaScript, ảnh
 src/test/java/                     Kiểm thử JUnit 5
 ```
 
 ## Bắt đầu nhanh
 
-### Cách 1: Docker (khuyên dùng, không cần cài MySQL)
+### Cách 1: Docker (khuyên dùng, không cần cài PostgreSQL)
 
 Yêu cầu: [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
@@ -106,7 +106,7 @@ cd saltair-fashion-web
 docker compose up --build
 ```
 
-Mở **http://localhost:8080/saltair**. Lần đầu MySQL còn trống, Flyway tự tạo bảng và nạp dữ liệu mẫu.
+Mở **http://localhost:8080/saltair**. Lần đầu volume CSDL còn trống, PostgreSQL tự chạy `sql/saltair.sql` (tạo bảng và nạp dữ liệu mẫu).
 
 - Cổng 8080 bận: `APP_PORT=8081 docker compose up --build`
 - Có code mới: `git pull` rồi `docker compose up --build` (thiếu `--build` sẽ chạy lại image cũ)
@@ -114,13 +114,13 @@ Mở **http://localhost:8080/saltair**. Lần đầu MySQL còn trống, Flyway 
 
 ### Cách 2: Chạy trực tiếp (IntelliJ + Tomcat)
 
-Yêu cầu: JDK 17, Maven, Apache Tomcat 11, MySQL 8.
+Yêu cầu: JDK 17, Maven, Apache Tomcat 11, PostgreSQL 16.
 
-1. Sao chép `src/main/resources/db.properties.example` thành `db.properties` (cùng thư mục) và điền thông tin MySQL của máy bạn. File này nằm trong `.gitignore`.
+1. Sao chép `src/main/resources/db.properties.example` thành `db.properties` (cùng thư mục) và điền thông tin PostgreSQL của máy bạn. File này nằm trong `.gitignore`.
 2. Build: `mvn package`. Sẽ ra file `target/saltair.war`.
 3. Triển khai WAR lên Tomcat 11 với context path `/saltair`, rồi mở **http://localhost:8080/saltair**.
 
-Không cần tạo database trước: lần khởi động đầu Flyway tự tạo database `saltair`, các bảng và dữ liệu mẫu.
+Tạo database `saltair` (pgAdmin hoặc `CREATE DATABASE saltair ENCODING 'UTF8';`) rồi chạy toàn bộ `sql/saltair.sql` để tạo bảng và dữ liệu mẫu.
 
 ## Tài khoản demo
 
@@ -149,9 +149,33 @@ Khi chạy bằng Docker, đặt các file này vào thư mục `docker/config/`
 mvn test      # JUnit 5, không cần database
 ```
 
+Kiểm thử giao diện bằng Selenium (Page Object Model + TestNG, mã nguồn trong `src/test/java/com/fashionweb/ui`):
+
+```bash
+# 1. Dựng Saltair kèm Mailpit (hộp thư giả, xem mail tại http://localhost:8025)
+docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --build
+# 2. Chạy bộ Selenium (cần Chrome). Thêm -Dheadless=true để chạy ẩn, -Dgroups=smoke để chỉ chạy nhóm smoke
+mvn test -Pui
+```
+
+Bộ test gồm 19 lượt chạy (file [`testng-ui.xml`](testng-ui.xml)): smoke (trang chủ, phân trang, tìm kiếm, chặn /admin),
+đăng nhập đúng và sai (DataProvider), đăng ký qua link trong mail, và luồng khách vãng lai đặt hàng → Admin giao hàng kèm
+kiểm thử hồi quy BUG-S01. Ca nào thất bại thì ảnh chụp màn hình nằm ở `target/screenshots/`.
+
 Workflow [`ci.yml`](.github/workflows/ci.yml) chạy khi push lên `develop`, `main` và khi mở Pull Request:
 1. `mvn verify`: biên dịch, chạy test, đóng gói WAR.
 2. Dựng bằng `docker compose` và kiểm tra trang chủ, trang sản phẩm trả về HTTP 200.
+3. Dựng Saltair + Mailpit rồi chạy bộ Selenium bằng Chrome headless; báo cáo TestNG và ảnh lỗi lưu ở tab Artifacts (`selenium-report`).
+4. **CD**: chỉ khi push lên `main` và 3 job trên xanh, SSH vào máy chủ chạy [`deploy/deploy.sh`](deploy/deploy.sh).
+
+## Triển khai lên máy chủ (CD)
+
+Máy chủ chạy [`docker-compose.prod.yml`](docker-compose.prod.yml) chồng lên `docker-compose.yml`: Caddy làm reverse proxy,
+tự xin và gia hạn chứng chỉ HTTPS cho tên miền; Tomcat chỉ nghe ở `127.0.0.1`; mật khẩu và cấu hình nằm trên máy chủ (file `.env`
+và thư mục `CONFIG_DIR`), không nằm trong repo. Mỗi lần merge vào `main`, job `deploy` gọi `deploy/deploy.sh`: lấy đúng commit,
+dựng lại, chờ web trả 200; web không lên thì tự quay về bản trước. Sao lưu CSDL hằng ngày bằng [`deploy/backup.sh`](deploy/backup.sh).
+
+Cài máy chủ lần đầu, trỏ tên miền và khai báo secrets trên GitHub: xem [`deploy/README.md`](deploy/README.md).
 
 ## Quy trình làm việc nhóm
 
@@ -161,11 +185,10 @@ Workflow [`ci.yml`](.github/workflows/ci.yml) chạy khi push lên `develop`, `m
 
 ## Hạn chế đã biết
 
-- Đặt hàng không cần đăng nhập nhưng chưa xác thực email. Ai biết email cũng có thể đăng ký bằng email đó để xem đơn cũ.
 - Đơn chuyển khoản đã hủy hoặc chuyển dư tiền phải hoàn tiền thủ công.
 - Trang Admin cập nhật trạng thái đơn không kiểm tra đơn chuyển khoản đã trả tiền hay chưa.
-- Webhook payOS cần địa chỉ công khai. Khi chạy trên máy cá nhân, trang đặt hàng tự hỏi payOS mỗi vài giây để biết đã thanh toán chưa.
-- Chưa có CD (tự triển khai lên máy chủ).
+- Webhook payOS cần địa chỉ công khai: trên máy chủ dùng `https://<tên miền>/saltair/api/payment/payos`. Khi chạy trên máy cá nhân, trang đặt hàng tự hỏi payOS mỗi vài giây để biết đã thanh toán chưa.
+- Mỗi lần triển khai web gián đoạn khoảng một phút trong lúc Tomcat khởi động lại (chưa làm triển khai không gián đoạn).
 
 ## Tài liệu và ghi chú
 

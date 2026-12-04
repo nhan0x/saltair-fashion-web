@@ -1,5 +1,9 @@
 package com.fashionweb.model;
 
+/**
+ * Một dòng của bảng order_details: bản chụp tên, màu, size, ảnh, đơn giá tại lúc đặt, để đơn cũ không đổi
+ * khi sản phẩm bị sửa hoặc xóa mềm.
+ */
 public class OrderDetail {
 
     // ----- Cột trong bảng CSDL -----
@@ -18,9 +22,6 @@ public class OrderDetail {
     // ----- Chỉ dùng để hiển thị trên giao diện, KHÔNG có cột trong CSDL -----
     private String productSlug;
     private boolean reviewed;
-
-    public OrderDetail() {
-    }
 
     public int getId() {
         return id;

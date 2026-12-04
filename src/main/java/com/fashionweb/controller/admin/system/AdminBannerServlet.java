@@ -36,12 +36,14 @@ public class AdminBannerServlet extends HttpServlet {
 
     private final BannerService bannerService = new BannerService();
 
+    /** Hiện bảng banner của Admin (cả banner đang tắt). */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("banners", bannerService.findAll());
         req.getRequestDispatcher("/WEB-INF/views/admin/system/banners.jsp").forward(req, resp);
     }
 
+    /** Thêm, sửa, bật tắt hoặc xóa banner theo tham số action. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String action;
@@ -79,6 +81,9 @@ public class AdminBannerServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/admin/banners");
     }
 
+    /**
+     * Đọc form banner (kèm ảnh upload, giữ ảnh cũ nếu không chọn ảnh mới) rồi giao BannerService kiểm tra và lưu.
+     */
     private void save(HttpServletRequest req, HttpServletResponse resp, int id) throws ServletException, IOException {
         Banner existing = id > 0 ? bannerService.findById(id) : null;
         Banner b = new Banner();

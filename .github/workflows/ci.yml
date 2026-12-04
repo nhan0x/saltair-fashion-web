@@ -1,7 +1,9 @@
 # CI: mỗi lần push lên develop/main hoặc mở Pull Request thì tự kiểm tra project.
 #   1. test-and-build: chạy toàn bộ test JUnit và build file WAR (không cần database, không cần file cấu hình).
-#   2. docker-smoke-test: dựng thật bằng docker compose (Tomcat + MySQL) rồi kiểm tra trang web lên được.
-name: CI
+#   2. docker-smoke-test: dựng thật bằng docker compose (Tomcat + PostgreSQL) rồi kiểm tra trang web lên được.
+#   3. ui-test: dựng Tomcat + PostgreSQL + Mailpit rồi chạy bộ Selenium (Page Object Model + TestNG) bằng Chrome headless.
+#   4. deploy (CD): chỉ khi push lên main và cả 3 job trên xanh; SSH vào máy chủ chạy deploy/deploy.sh (xem deploy/README.md).
+name: CI/CD
 
 on:
   push:
@@ -9,10 +11,11 @@ on:
   pull_request:
     branches: [develop, main]
 
-# Push mới lên cùng nhánh thì hủy lần chạy cũ, đỡ tốn thời gian
+# Push mới lên cùng nhánh thì hủy lần chạy cũ, đỡ tốn thời gian.
+# Riêng main không hủy, để job deploy không bị cắt ngang khi đang triển khai trên máy chủ.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test-and-build:
@@ -46,10 +49,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Dựng Tomcat và MySQL
+      - name: Dựng Tomcat và PostgreSQL
         run: docker compose up -d --build
 
-      - name: Chờ web lên (Flyway tạo bảng lần đầu nên mất khoảng một phút)
+      - name: Chờ web lên (PostgreSQL chạy sql/saltair.sql lần đầu rồi Tomcat mới khởi động)
         run: |
           for i in $(seq 1 60); do
             code=$(curl -s -L -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/ || true)
@@ -64,7 +67,7 @@ jobs:
           docker compose logs app
           exit 1
 
-      - name: Kiểm tra trang sản phẩm đọc được dữ liệu mẫu từ MySQL
+      - name: Kiểm tra trang sản phẩm đọc được dữ liệu mẫu từ PostgreSQL
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/products)
           test "$code" = "200"
@@ -76,3 +79,117 @@ jobs:
       - name: Dọn dẹp
         if: always()
         run: docker compose down -v
+
+  ui-test:
+    name: Kiểm thử giao diện Selenium (Chrome headless)
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f docker-compose.yml -f docker-compose.test.yml
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      # docker-compose.test.yml thêm Mailpit (hộp thư giả): test đọc link đặt mật khẩu trong mail qua API của Mailpit
+      - name: Dựng Tomcat, PostgreSQL và Mailpit
+        run: $COMPOSE up -d --build
+
+      - name: Chờ web lên
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/home || true)
+            if [ "$code" = "200" ]; then
+              echo "Web lên sau $((i * 3)) giây"
+              exit 0
+            fi
+            sleep 3
+          done
+          $COMPOSE logs app
+          exit 1
+
+      # Biến CI=true có sẵn trên GitHub Actions nên Chrome tự chạy ẩn (headless). Selenium Manager tự tải ChromeDriver.
+      - name: Chạy bộ Selenium (POM + TestNG)
+        run: mvn -B -ntp test -Pui
+
+      - name: Lưu báo cáo TestNG và ảnh chụp khi lỗi
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-report
+          path: |
+            target/surefire-reports/
+            target/screenshots/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Log của app khi lỗi
+        if: failure()
+        run: $COMPOSE logs app
+
+      - name: Dọn dẹp
+        if: always()
+        run: $COMPOSE down -v
+
+  # CD: chỉ chạy khi push lên main, cả 3 job CI xanh và environment "production" đã có biến DEPLOY_DOMAIN.
+  # Chưa cấu hình máy chủ thì job được bỏ qua (không làm CI đỏ). Cách cấu hình: deploy/README.md.
+  deploy:
+    name: Triển khai lên máy chủ (CD)
+    needs: [test-and-build, docker-smoke-test, ui-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_DOMAIN != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.DEPLOY_DOMAIN }}/saltair/
+    # Mỗi lúc chỉ một lần triển khai; lần sau chờ lần trước xong chứ không hủy giữa chừng
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+      DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/saltair' }}
+    steps:
+      - name: Nạp khóa SSH dành riêng cho CD
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "::error::Thiếu secret DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY hoặc DEPLOY_KNOWN_HOSTS (xem deploy/README.md)"
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Chỉ tin đúng khóa của máy chủ đã khai báo, không tự chấp nhận máy lạ
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Chạy deploy.sh trên máy chủ
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" "bash '$DEPLOY_PATH/deploy/deploy.sh' '$GITHUB_SHA'"
+
+      - name: Kiểm tra web qua HTTPS từ Internet
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DEPLOY_DOMAIN/saltair/home" || true)
+            if [ "$code" = "200" ]; then
+              echo "https://$DEPLOY_DOMAIN/saltair/home trả về 200"
+              exit 0
+            fi
+            echo "Lần $i: mã $code, chờ thêm..."
+            sleep 5
+          done
+          exit 1
+
+      - name: Xóa khóa SSH
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

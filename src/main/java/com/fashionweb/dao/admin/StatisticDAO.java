@@ -144,11 +144,13 @@ public class StatisticDAO {
         return scalarInt("SELECT COUNT(*) FROM users WHERE role = 'CUSTOMER'");
     }
 
+    /** Gắn khoảng ngày [from, to] vào câu thống kê: to cộng 1 ngày để lấy trọn ngày cuối. */
     private static void bindRange(PreparedStatement ps, LocalDate from, LocalDate to) throws SQLException {
         ps.setDate(1, Date.valueOf(from));
         ps.setDate(2, Date.valueOf(to.plusDays(1)));
     }
 
+    /** Chạy câu SELECT trả một số không tham số (đếm khách, đếm đơn chờ). */
     private static int scalarInt(String sql) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);

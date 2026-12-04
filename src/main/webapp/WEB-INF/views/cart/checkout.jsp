@@ -20,9 +20,12 @@
     voucherCode     : String          - mã khách vừa nhập (giữ lại trong ô nhập khi báo lỗi)
     voucherError    : String | absent - lý do mã không hợp lệ
     errors          : Map<String,String> | absent - lỗi từng field khi đặt hàng thất bại
+    bankTransferEnabled : boolean     - true khi có payment.properties (payOS): hiện thêm lựa chọn chuyển khoản
+    message / messageType             - (tùy chọn) lỗi chung khi đặt hàng (ví dụ hết hàng), xem flash.jspf
   Form (một form duy nhất, nút nào bấm thì gửi action của nút đó; áp mã hay gỡ mã đều giữ nguyên dữ liệu đã nhập):
     POST /checkout action=placeOrder    : email (chỉ khi guest), addressId ("new" = địa chỉ khác), receiverName, receiverPhone,
-                                          addressLine, ward, district, city, saveAddress (tùy chọn), voucherCode, note
+                                          addressLine, ward, district, city, saveAddress (tùy chọn), voucherCode, note,
+                                          paymentMethod (COD | BANK_TRANSFER; BANK_TRANSFER chỉ có khi bankTransferEnabled)
     POST /checkout action=applyVoucher  : voucherInput (mã mới nhập) + các field trên
     POST /checkout action=removeVoucher : các field trên
 --%>

@@ -8,7 +8,10 @@ import com.fashionweb.model.Size;
 import com.fashionweb.service.shop.AttributeService;
 import com.fashionweb.service.shop.CategoryService;
 import com.fashionweb.service.shop.ProductService;
+import com.fashionweb.util.MoneyUtil;
 import com.fashionweb.util.Page;
+import com.fashionweb.util.TextUtil;
+import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -46,15 +49,16 @@ public class ProductListServlet extends HttpServlet {
     private final CategoryService categoryService = new CategoryService();
     private final AttributeService attributeService = new AttributeService();
 
+    /** Hiện trang /products: đọc bộ lọc từ URL, tìm qua ProductService, dựng chip bộ lọc đang áp và phân trang. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         // 1. Đọc và làm sạch tham số
-        String q = clean(req.getParameter("q"));
+        String q = TextUtil.trim(req.getParameter("q"));
         if (q.length() > MAX_QUERY_LENGTH) {
             q = q.substring(0, MAX_QUERY_LENGTH);
         }
 
-        String categorySlug = clean(req.getParameter("category"));
+        String categorySlug = TextUtil.trim(req.getParameter("category"));
         Category currentCategory = categorySlug.isEmpty() ? null : categoryService.findBySlug(categorySlug);
         if (currentCategory == null) {
             categorySlug = "";
@@ -70,7 +74,7 @@ public class ProductListServlet extends HttpServlet {
             maxPrice = tmp;
         }
 
-        String colorCode = clean(req.getParameter("color"));
+        String colorCode = TextUtil.trim(req.getParameter("color"));
         Color selectedColorObj = null;
         for (Color c : colors) {
             if (c.getCode().equals(colorCode)) {
@@ -82,7 +86,7 @@ public class ProductListServlet extends HttpServlet {
             colorCode = "";
         }
 
-        String sizeName = clean(req.getParameter("size")).toUpperCase(Locale.ROOT);
+        String sizeName = TextUtil.trim(req.getParameter("size")).toUpperCase(Locale.ROOT);
         String validSize = "";
         for (Size s : sizes) {
             if (s.getName().equals(sizeName)) {
@@ -92,12 +96,12 @@ public class ProductListServlet extends HttpServlet {
         }
         sizeName = validSize;
 
-        String sort = clean(req.getParameter("sort"));
+        String sort = TextUtil.trim(req.getParameter("sort"));
         if (!SORTS.contains(sort)) {
             sort = "";
         }
 
-        int page = parsePage(req.getParameter("page"));
+        int page = WebUtil.page(req);
 
         // 2. Truy vấn
         String effectiveSort = sort.isEmpty() ? "newest" : sort;
@@ -140,11 +144,11 @@ public class ProductListServlet extends HttpServlet {
         if (minPrice != null || maxPrice != null) {
             String label;
             if (minPrice != null && maxPrice != null) {
-                label = money(minPrice) + " - " + money(maxPrice);
+                label = MoneyUtil.format(minPrice) + " - " + MoneyUtil.format(maxPrice);
             } else if (minPrice != null) {
-                label = "Từ " + money(minPrice);
+                label = "Từ " + MoneyUtil.format(minPrice);
             } else {
-                label = "Đến " + money(maxPrice);
+                label = "Đến " + MoneyUtil.format(maxPrice);
             }
             activeFilters.add(chip(label, params, "minPrice", "maxPrice"));
         }
@@ -181,6 +185,7 @@ public class ProductListServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/shop/product-list.jsp").forward(req, resp);
     }
 
+    /** Đổi ô lọc rỗng thành null (nghĩa là không lọc) trước khi gọi ProductService.search. */
     private Page<Product> search(String q, String categorySlug, Long minPrice, Long maxPrice,
                                  String colorCode, String sizeName, String sort, int page) {
         return productService.search(
@@ -192,13 +197,10 @@ public class ProductListServlet extends HttpServlet {
                 sort, page, AppConstant.PAGE_SIZE);
     }
 
-    private static String clean(String s) {
-        return s == null ? "" : s.trim();
-    }
 
     /** Trả về null nếu rỗng, không phải số, hoặc âm. */
     private static Long parsePrice(String s) {
-        String v = clean(s);
+        String v = TextUtil.trim(s);
         if (v.isEmpty()) {
             return null;
         }
@@ -210,18 +212,7 @@ public class ProductListServlet extends HttpServlet {
         }
     }
 
-    private static int parsePage(String s) {
-        try {
-            return Math.max(1, Integer.parseInt(clean(s)));
-        } catch (NumberFormatException e) {
-            return 1;
-        }
-    }
 
-    /** 300000 -> "300.000đ" */
-    private static String money(long n) {
-        return String.format(Locale.ROOT, "%,d", n).replace(',', '.') + "đ";
-    }
 
     /** Chip bộ lọc: nhãn và đường dẫn sau khi bỏ các tham số trong removeKeys (kèm context path chưa gắn, JSP tự thêm ${ctx}). */
     private static Map<String, String> chip(String label, Map<String, String> params, String... removeKeys) {

@@ -27,11 +27,13 @@ public class ProfileServlet extends HttpServlet {
     private final AccountService accountService = new AccountService();
     private final AuthService authService = new AuthService();
 
+    /** Hiện trang tài khoản: hồ sơ, đổi mật khẩu, địa chỉ mặc định. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         show(req, resp);
     }
 
+    /** Cập nhật hồ sơ hoặc đổi mật khẩu; lỗi thì hiện lại form kèm lỗi theo ô, đúng thì flash rồi redirect. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User user = WebUtil.currentUser(req);
@@ -58,6 +60,7 @@ public class ProfileServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/profile");
     }
 
+    /** Đọc User mới nhất và sổ địa chỉ rồi forward sang profile.jsp; dùng chung cho GET và POST có lỗi. */
     private void show(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         int userId = WebUtil.currentUser(req).getId();
         req.setAttribute("user", accountService.findUser(userId));

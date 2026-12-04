@@ -18,6 +18,7 @@ public final class QrSvg {
     /** Viền trắng quanh mã, tính theo số ô. Khung chứa trên trang còn có thêm lề trắng nên 2 ô là đủ cho máy quét. */
     private static final int QUIET_ZONE = 2;
 
+    // Lớp tiện ích chỉ có hàm static, không tạo đối tượng.
     private QrSvg() {
     }
 

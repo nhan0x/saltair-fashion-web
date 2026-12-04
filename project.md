@@ -1,6 +1,6 @@
 # Fashion Web - JAV102
 
-Website thương mại điện tử bán quần áo thời trang. Đồ án môn Java 1 (FPT Polytechnic), nhóm 6 người. Scale nhỏ, ưu tiên chạy ổn định.
+Website thương mại điện tử bán quần áo thời trang. Đồ án môn Java 1 (FPT Polytechnic), nhóm 3 người. Scale nhỏ, ưu tiên chạy ổn định.
 
 ## Kiến trúc
 
@@ -23,9 +23,9 @@ Website thương mại điện tử bán quần áo thời trang. Đồ án môn
 - **Màu** (6): trắng ngà, đen, xanh navy, xanh biển nhạt, xám, be cát.
 - **Size** (4): S, M, L, XL.
 - **Giá tham khảo**: áo thun 199.000 đến 349.000đ, hoodie và nỉ 399.000 đến 599.000đ, áo khoác 499.000 đến 899.000đ, quần 299.000 đến 549.000đ.
-- Mỗi sản phẩm có 2 đến 3 màu. Dữ liệu mẫu nằm ở migration `V2__du_lieu_mau.sql`, không nhập tay.
+- Mỗi sản phẩm có 2 đến 3 màu. Dữ liệu mẫu nằm ở `sql/saltair.sql`, không nhập tay.
 - Không có danh mục phụ kiện.
-- Danh sách đầy đủ 24 sản phẩm (giá, màu) nằm trong migration `V2__du_lieu_mau.sql`.
+- Danh sách đầy đủ 24 sản phẩm (giá, màu) nằm trong `sql/saltair.sql`.
 - Ảnh sản phẩm, banner, danh mục đã tạo và gắn logo Saltair xong, nằm ở `src/main/webapp/assets/images/` (`products/`, `banners/`, `categories/`).
 
 **Ảnh sản phẩm**
@@ -71,25 +71,26 @@ File CSS dùng chung: `webapp/assets/css/style.css` (khách hàng) và `admin.cs
 
 ## Trạng thái code
 
-- Mọi Servlet lấy dữ liệu thật qua Service -> DAO -> MySQL. Package `mock` và `DevPreviewFilter` đã xóa (#27).
+- Mọi Servlet lấy dữ liệu thật qua Service -> DAO -> PostgreSQL. Package `mock` và `DevPreviewFilter` đã xóa (#27).
 - Chế độ demo (`demoMode`, `data-demo`) và mã giả lập đã bỏ.
 - Trang nào cần dữ liệu gì: đọc comment đầu mỗi file JSP (route, thuộc tính request) và Javadoc của Servlet tương ứng (các `action` của form).
 - Ảnh do Admin tải lên (danh mục, sản phẩm, banner, ảnh bìa blog) đi qua `util/ImageUploadUtil`:
   - Có `src/main/resources/cloudinary.properties` (sao chép từ `cloudinary.properties.example`, điền `cloud_name`, `api_key`, `api_secret`; file này không commit): ảnh lên Cloudinary, DB lưu URL https đã kèm thu nhỏ và nén, ảnh thumb sản phẩm 600px.
   - Không có: ảnh lưu vào `assets/images/...` của bản đang chạy, deploy lại sạch thì mất ảnh đã tải lên.
-- Cách chạy: Java 17, Tomcat 11 (Jakarta), MySQL 8. Build bằng Maven (`mvn package`), deploy `target/saltair.war`, mở `/saltair/home`.
+- Cách chạy: Java 17, Tomcat 11 (Jakarta), PostgreSQL 16. Build bằng Maven (`mvn package`), deploy `target/saltair.war`, mở `/saltair/home`.
 - File cấu hình nằm ở `src/main/resources/`, sao chép từ file `.example` cùng tên. Không commit file thật.
 
 | File | Bắt buộc | Dùng cho | Khi thiếu |
 |---|---|---|---|
-| `db.properties` | Có | Kết nối MySQL | Không kết nối được database |
+| `db.properties` | Có | Kết nối PostgreSQL | Không kết nối được database |
 | `mail.properties` | Không | Mail: quên mật khẩu, báo đăng nhập trang quản trị, cảm ơn đặt hàng | Không gửi được mail, chỉ ghi log cảnh báo. `auth.devCode=true` thì chỉ ghi log, không gửi |
 | `cloudinary.properties` | Không | Lưu ảnh tải lên | Ảnh lưu trong bản web đang chạy |
 | `payment.properties` | Không | Chuyển khoản qua payOS | Khách chỉ thấy COD, webhook từ chối mọi yêu cầu |
 
-- Database: Flyway tự chạy các file trong `db/migration/` khi Tomcat khởi động: V1 tạo bảng, V2 dữ liệu mẫu, V3 chuyển khoản ngân hàng, V4 payOS, V5 quên mật khẩu. **Không sửa file đã chạy**, muốn đổi bảng thì thêm file mới (`V6__...`).
-- Tài khoản demo: xem phần chú thích đầu file `V2__du_lieu_mau.sql`.
-- Kiểm thử: `mvn test` (JUnit 5, trong `src/test/java`). Hiện có test cho phần thanh toán (payOS, chữ ký, cấu hình, mã QR) và nội dung mail cảm ơn đặt hàng.
+- Database: tạo database `saltair` rồi chạy `sql/saltair.sql` (tạo 15 bảng, nạp dữ liệu mẫu). Chạy bằng Docker thì PostgreSQL tự chạy script này ở lần đầu. Script xóa bảng cũ trước khi tạo, nên **chạy lại là mất dữ liệu**; máy chủ đang chạy thật thì đổi bảng bằng câu `ALTER` sau khi sao lưu.
+- Tài khoản demo: xem phần chú thích "DỮ LIỆU MẪU" trong `sql/saltair.sql`.
+- Kiểm thử: `mvn test` (JUnit 5, trong `src/test/java`, không cần database): thanh toán (payOS, chữ ký, cấu hình, mã QR), mail cảm ơn đặt hàng, tính giảm giá và phí ship, đăng ký (hồi quy BUG-S01), chuẩn hóa email và quy tắc mật khẩu, băm mật khẩu, slug, phân trang, trạng thái voucher, thống kê sao, đọc tham số an toàn, nhận diện lỗi trùng khóa.
+- Kiểm thử giao diện: `mvn test -Pui` (Selenium + TestNG, gói `src/test/java/com/fashionweb/ui`), cần Saltair và Mailpit chạy bằng `docker-compose.test.yml` (xem README).
 
 ## Phân quyền (Roles)
 
@@ -114,11 +115,11 @@ Cột `role` trong bảng user chỉ lưu `CUSTOMER` hoặc `ADMIN`.
 - Tìm kiếm theo tên, có khung tìm kiếm nhanh gợi ý sản phẩm và danh mục
 - Xem chi tiết sản phẩm: ảnh, mô tả, giá, màu, size, tồn kho, đánh giá
 - Xem blog và trang giới thiệu
-- Đăng ký bằng tài khoản Gmail (`@gmail.com`), họ tên, mật khẩu. Đăng nhập bằng email và mật khẩu
+- Đăng ký bằng họ tên và tài khoản Gmail (`@gmail.com`). Hệ thống gửi link tới email để khách tự đặt mật khẩu (link hết hạn sau 30 phút, dùng một lần); chưa đặt mật khẩu thì chưa đăng nhập được. Đăng nhập bằng email và mật khẩu
 - Quên mật khẩu: nhập email để nhận link đặt lại mật khẩu qua mail, link hết hạn sau 30 phút và chỉ dùng được một lần
 - Giỏ hàng lưu trong session, đăng nhập thì gộp vào giỏ của tài khoản
 - Đặt hàng không cần đăng nhập: bắt buộc nhập email và địa chỉ. Đơn gắn vào tài khoản của email đó (chưa có thì tạo tài khoản chưa có mật khẩu). Không dùng được email của Admin hoặc tài khoản bị khóa. Trang kết quả đơn chỉ mở được trong phiên vừa đặt
-- Muốn xem lại đơn: đăng ký bằng đúng email đã đặt hàng để đặt mật khẩu cho tài khoản đó. **Hạn chế đã biết:** chưa xác thực email, nên ai biết email cũng làm được việc này và xem được đơn cũ
+- Muốn xem lại đơn: đăng ký bằng đúng email đã đặt hàng, rồi đặt mật khẩu bằng link gửi tới email đó. Chỉ chủ hộp thư mới đặt được mật khẩu, nên người khác biết email cũng không xem được đơn (đã sửa BUG-S01)
 
 ### 2. CUSTOMER
 
@@ -230,35 +231,35 @@ Hai hình thức: `COD` (mặc định) và `BANK_TRANSFER` (chuyển khoản qu
 ## Tech stack
 
 Đã chốt:
-- **Java 17**, Servlet 6.1 / JSP 4 (**Jakarta EE, `jakarta.*`**), JSTL 3 (`jakarta.tags.core`, `jakarta.tags.fmt`, `jakarta.tags.functions`), EL (không viết Java trong JSP; ngoại lệ hiện có: `index.jsp` và 3 trang lỗi dùng một dòng scriptlet)
+- **Java 17**, Servlet 6.1 / JSP 4 (**Jakarta EE, `jakarta.*`**), JSTL 3 (`jakarta.tags.core`, `jakarta.tags.fmt`, `jakarta.tags.functions`), EL (không viết Java trong JSP: `web.xml` bật `scripting-invalid`, JSP có scriptlet sẽ không biên dịch)
 - JDBC thuần với `PreparedStatement`
-- Database: **MySQL 8**
+- Database: **PostgreSQL 16** (script `sql/saltair.sql`)
 - Maven (`pom.xml`, đóng gói WAR `saltair.war`), **Apache Tomcat 11**
 - HTML5, CSS3, JavaScript thuần (không framework, không Bootstrap)
 - Font Manrope (Google Fonts), bộ icon đường nét kiểu Lucide (sprite SVG nội bộ)
-- Flyway 10 (migration database)
 - Thư viện: Angus Mail (SMTP), Jackson (JSON của payOS), ZXing (mã QR)
 - Dịch vụ ngoài: SMTP Gmail, Cloudinary, payOS
 - JUnit 5 (kiểm thử)
 - Git + GitHub
-- Docker, Docker Compose (đóng gói và chạy thử)
-- GitHub Actions (CI)
+- Docker, Docker Compose (đóng gói, chạy thử và chạy trên máy chủ); Caddy (reverse proxy HTTPS trên máy chủ)
+- GitHub Actions (CI/CD)
 
 ## Chạy bằng Docker và CI
 
-Chạy Saltair (Tomcat 11 + MySQL 8) bằng một lệnh, không cần cài MySQL hay cấu hình database:
+Chạy Saltair (Tomcat 11 + PostgreSQL 16) bằng một lệnh, không cần cài PostgreSQL hay cấu hình database:
 
 ```
 docker compose up --build
 ```
 
-Mở `http://localhost:8080/saltair`. Cổng bận thì đổi: `APP_PORT=8081 docker compose up --build`. Lần đầu MySQL còn trống, Flyway tự tạo bảng và nạp dữ liệu mẫu. Dữ liệu giữ trong volume `db-data`; làm lại từ đầu bằng `docker compose down -v`.
+Mở `http://localhost:8080/saltair`. Cổng bận thì đổi: `APP_PORT=8081 docker compose up --build`. Lần đầu volume CSDL còn trống, PostgreSQL tự chạy `sql/saltair.sql` (tạo bảng và nạp dữ liệu mẫu). Dữ liệu giữ trong volume `pg-data`; làm lại từ đầu bằng `docker compose down -v`.
 
 - Có code mới: `git pull` rồi `docker compose up --build` (thiếu `--build` sẽ chạy lại image cũ).
 - `Dockerfile` build 2 tầng: Maven ra file WAR, rồi chạy trên Tomcat. Image **không chứa mật khẩu**: các file `*.properties` được mount từ `docker/config/` vào `/config` lúc chạy (Tomcat đọc qua `bin/setenv.sh`).
-- `docker/config/db.properties` đã điền sẵn cho compose (host `db`, MySQL không mở cổng ra ngoài) nên được commit.
+- `docker/config/db.properties` đã điền sẵn cho compose (host `db`, PostgreSQL không mở cổng ra ngoài) nên được commit.
 - Mail, payOS, Cloudinary: thêm `mail.properties`, `payment.properties`, `cloudinary.properties` vào `docker/config/` (sao chép từ file `.example` trong `src/main/resources/`). Ba file này nằm trong `.gitignore`, không bị đẩy lên GitHub và `git pull` không ghi đè. Không có file thì tính năng đó tắt, app vẫn chạy. Sửa xong chạy `docker compose restart app`.
-- CI (`.github/workflows/ci.yml`, GitHub Actions) chạy khi push lên `develop`/`main` và khi mở Pull Request: `mvn verify` (test và build WAR, không cần database), rồi dựng bằng `docker compose` và kiểm tra trang chủ, trang sản phẩm trả 200. Chưa có CD (tự deploy).
+- CI (`.github/workflows/ci.yml`, GitHub Actions) chạy khi push lên `develop`/`main` và khi mở Pull Request: `mvn verify` (test và build WAR, không cần database), rồi dựng bằng `docker compose` và kiểm tra trang chủ, trang sản phẩm trả 200; song song đó dựng Saltair + Mailpit (`docker-compose.test.yml`) và chạy bộ Selenium bằng Chrome headless, báo cáo và ảnh lỗi lưu ở Artifacts.
+- CD: khi push lên `main` và cả 3 job CI xanh, job `deploy` SSH vào máy chủ chạy `deploy/deploy.sh` (lấy đúng commit, `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`, chờ web trả 200, lỗi thì tự quay về bản trước). Máy chủ có Caddy làm reverse proxy HTTPS (chứng chỉ Let's Encrypt tự gia hạn), Tomcat chỉ nghe ở 127.0.0.1, đọc đúng https nhờ `RemoteIpValve` trong `META-INF/context.xml`. Cài đặt máy chủ, tên miền, secrets: `deploy/README.md`.
 
 ## Đăng nhập và bảo mật
 
@@ -284,11 +285,12 @@ Mở `http://localhost:8080/saltair`. Cổng bận thì đổi: `APP_PORT=8081 d
 
 Không dùng Front Controller: mỗi chức năng có Servlet riêng.
 
-**Luồng gọi bắt buộc:** `Servlet -> Service -> DAO -> MySQL`
+**Luồng gọi bắt buộc:** `Servlet -> Service -> DAO -> PostgreSQL`
 - Servlet không gọi thẳng DAO, không viết SQL.
-- Thao tác cần transaction (đặt hàng, đổi trạng thái đơn, thanh toán, lưu sản phẩm): Service mở `Connection`, commit hoặc rollback, và truyền `Connection` xuống DAO.
+- Thao tác cần transaction (đặt hàng, đổi trạng thái đơn, thanh toán, lưu sản phẩm): Service gọi `DBContext.inTransaction`, hàm này mở `Connection`, commit hoặc rollback; Service truyền `Connection` đó xuống DAO.
 - DAO chỉ chứa SQL, không chứa nghiệp vụ.
-- JSP chỉ hiển thị, không gọi DAO/Service.
+- JSP chỉ hiển thị, không gọi DAO/Service, không có scriptlet.
+- Hàm nhỏ dùng chung không chép lại trong từng lớp: tầng Controller dùng `WebUtil`, chuỗi nhập dùng `TextUtil`, tiền dùng `MoneyUtil`, gửi mail nền dùng `MailUtil.sendAsync`.
 
 ## Cấu trúc package (chia theo tầng, mỗi tầng chia tiếp theo chức năng)
 
@@ -306,21 +308,21 @@ src/main/java/com/fashionweb/
       catalog/           sản phẩm, danh mục, màu và size, thùng rác
       sales/             đơn hàng, voucher, bình luận
       system/            dashboard, người dùng, banner, blog
-      AdminOpsParams     hàm đọc tham số an toàn dùng chung cho Servlet admin
   service/               nghiệp vụ và transaction
     auth/  account/  shop/  cart/  order/  admin/
   dao/                   toàn bộ SQL (PreparedStatement)
     auth/  account/  shop/  cart/  order/  admin/
-  model/                 16 lớp ánh xạ bảng (User, Product, Order...), dùng chung
-  dto/                   đối tượng truyền dữ liệu (DashboardStats)
+  model/                 15 lớp ánh xạ bảng (User, Product, Order...), dùng chung
+  dto/                   đối tượng truyền dữ liệu (DashboardStats, RatingSummary)
   exception/             ValidationException, VoucherException, DataAccessException
   filter/                EncodingFilter, StaticCacheFilter, AuthFilter, AdminFilter
-  listener/              AppStartupListener (chạy migration, nạp menu và thanh thông báo)
+  listener/              AppStartupListener (nạp menu và thanh thông báo)
   constant/              AppConstant và các enum (Role, OrderStatus, PaymentMethod, PaymentStatus, CancelledBy, DiscountType)
-  util/                  DBContext, DBMigration, Page, WebUtil, SlugUtil, PasswordUtil, MailUtil, ImageUploadUtil, CloudinaryUtil, PaymentConfig, PayOSSignature, QrSvg
+  util/                  DBContext, WebUtil, TextUtil, MoneyUtil, Page, SlugUtil, PasswordUtil, MailUtil, ImageUploadUtil, CloudinaryUtil, PaymentConfig, PayOSSignature, QrSvg
 
-src/main/resources/      file cấu hình *.properties, db/migration/
-src/test/java/           kiểm thử JUnit
+src/main/resources/      mẫu file cấu hình *.properties.example
+src/test/java/           kiểm thử JUnit (util, service) và Selenium (ui)
+sql/saltair.sql          tạo bảng và dữ liệu mẫu PostgreSQL
 
 src/main/webapp/
   assets/            css (style.css, admin.css, pages/), js (app.js, pages/), images, brand
@@ -335,6 +337,139 @@ src/main/webapp/
 ```
 
 Ví dụ chức năng đăng nhập nằm ở `controller/auth/LoginServlet`, `service/auth/AuthService`, `dao/auth/UserDAO`, JSP `views/auth/login.jsp`. Servlet admin dùng lại Service và DAO của các chức năng khác (ví dụ `service/order/OrderService`, `service/cart/VoucherService`).
+
+## Bản đồ mã nguồn (nhiệm vụ từng file)
+
+Mỗi hàm trong code có một comment ngắn nói **vì sao có hàm đó**; bảng dưới nói mỗi file làm gì. Getter/setter của `model` không comment từng hàm (chỉ đọc/ghi trường), Javadoc của lớp đã nói lớp đó ánh xạ bảng nào.
+
+### Tầng Controller (`controller/`): nhận request, gọi Service, chọn JSP
+
+| File | Nhiệm vụ |
+|---|---|
+| `auth/LoginServlet` | `/login`: một form đăng nhập cho cả khách và Admin, chuyển trang theo vai trò, mail báo Admin đăng nhập |
+| `auth/RegisterServlet` | `/register`: đăng ký bằng họ tên + Gmail, gửi link đặt mật khẩu (không đăng nhập ngay, sửa BUG-S01) |
+| `auth/ForgotPasswordServlet` | `/forgot-password`: gửi link đặt lại mật khẩu, luôn báo cùng một câu để không lộ email |
+| `auth/ResetPasswordServlet` | `/reset-password`: mở link trong mail, đặt mật khẩu mới bằng token dùng một lần |
+| `auth/LogoutServlet` | `/logout`: hủy phiên |
+| `auth/LoginSupport` | Phần chung của đăng nhập: đổi session ID (chống session fixation), gộp giỏ khách vào giỏ DB, chặn redirect ra ngoài |
+| `account/ProfileServlet` | `/profile`: sửa hồ sơ, đổi mật khẩu |
+| `account/AddressServlet` | `/addresses`: sổ địa chỉ (thêm, sửa, xóa, đặt mặc định) |
+| `account/WishlistServlet` | `/wishlist`: xem, thêm, bỏ sản phẩm yêu thích |
+| `shop/HomeServlet` | `/home`: gom banner, sản phẩm mới, nổi bật, bán chạy, danh mục, đánh giá, blog cho trang chủ |
+| `shop/ProductListServlet` | `/products`: lọc (danh mục, giá, màu, size), sắp xếp, tìm kiếm, phân trang, chip bộ lọc |
+| `shop/ProductDetailServlet` | `/product`: chi tiết sản phẩm; POST gửi, sửa, xóa đánh giá |
+| `shop/QuickSearchServlet` | `/search/quick`: trả đoạn HTML gợi ý cho khung tìm kiếm nhanh |
+| `shop/BlogServlet`, `shop/BlogDetailServlet` | `/blog`, `/blog/detail`: danh sách và chi tiết bài viết đang đăng |
+| `shop/AboutServlet` | `/about`: trang giới thiệu tĩnh |
+| `cart/CartServlet` | `/cart`: giỏ hàng (giỏ DB khi đã đăng nhập, giỏ session khi chưa), thêm, sửa, xóa, ghi chú |
+| `cart/CheckoutServlet` | `/checkout`: trang thanh toán, áp voucher, đặt hàng (kể cả khách chưa đăng nhập) |
+| `order/OrderServlet` | `/orders`: đơn của khách theo tab trạng thái |
+| `order/OrderDetailServlet` | `/order`: chi tiết đơn của khách; hủy đơn, xác nhận đã nhận hàng |
+| `order/OrderSuccessServlet` | `/order-success`: trang đặt hàng thành công (chỉ chủ đơn xem được) |
+| `order/OrderPayServlet` | `/order-pay`: trang trả tiền chuyển khoản (mã QR payOS), tạo lại hoặc hủy link |
+| `order/PaymentWebhookServlet` | `/api/payment/payos`: nhận webhook payOS, kiểm chữ ký rồi ghi nhận tiền vào |
+| `admin/catalog/AdminProductServlet`, `AdminProductFormServlet` | `/admin/products`: danh sách, form thêm/sửa sản phẩm kèm lưới tồn kho màu x size, xóa mềm |
+| `admin/catalog/AdminCategoryServlet` | `/admin/categories`: thêm, sửa, xóa mềm danh mục |
+| `admin/catalog/AdminAttributeServlet` | `/admin/attributes`: quản lý màu và size |
+| `admin/catalog/AdminTrashServlet` | `/admin/trash`: khôi phục sản phẩm, danh mục, màu, size đã xóa mềm |
+| `admin/sales/AdminOrderServlet`, `AdminOrderDetailServlet` | `/admin/orders`, `/admin/order`: tìm, lọc đơn; chuyển trạng thái, hủy đơn |
+| `admin/sales/AdminVoucherServlet` | `/admin/vouchers`: thêm, sửa, bật tắt, xóa voucher |
+| `admin/sales/AdminReviewServlet` | `/admin/reviews`: ẩn, hiện bình luận |
+| `admin/system/AdminDashboardServlet` | `/admin`: số liệu, biểu đồ doanh thu, đơn gần đây, hàng sắp hết |
+| `admin/system/AdminUserServlet` | `/admin/users`: xem, tìm người dùng |
+| `admin/system/AdminBannerServlet` | `/admin/banners`: banner trang chủ |
+| `admin/system/AdminBlogServlet`, `AdminBlogFormServlet` | `/admin/blogs`: danh sách, form, đăng/ẩn, xóa bài viết |
+| `*/package-info.java` | Mô tả ngắn từng nhóm Servlet (Javadoc của package) |
+
+### Tầng Service (`service/`): nghiệp vụ, kiểm tra dữ liệu, transaction
+
+| File | Nhiệm vụ |
+|---|---|
+| `auth/AuthService` | Đăng nhập (chống dò email bằng thời gian băm), đăng ký (quyết định BUG-S01), đổi mật khẩu, tài khoản cho khách vãng lai |
+| `auth/PasswordResetService` | Tạo token đặt mật khẩu (chỉ lưu SHA-256), gửi link, đặt mật khẩu bằng token |
+| `auth/UserService` | Danh sách người dùng cho Admin |
+| `account/AccountService` | Hồ sơ, sổ địa chỉ (luôn đúng một địa chỉ mặc định), yêu thích; mọi thao tác kiểm tra đúng chủ dữ liệu |
+| `shop/ProductService` | Tìm sản phẩm, chi tiết kèm màu/size, thêm/sửa sản phẩm và biến thể trong một transaction, xóa mềm, khôi phục |
+| `shop/CategoryService` | Danh mục: lưu (tự sinh slug), chặn xóa danh mục còn hàng, khôi phục |
+| `shop/AttributeService` | Màu và size: lưu, chặn xóa khi còn biến thể dùng, khôi phục |
+| `shop/BannerService`, `shop/BlogService` | Banner (kiểm tra liên kết an toàn) và bài viết (slug duy nhất) |
+| `cart/CartService` | Giỏ DB và giỏ session dùng chung quy tắc số lượng, tồn kho; gộp giỏ khi đăng nhập |
+| `cart/VoucherService` | Kiểm tra voucher theo 7 bước, tính tiền giảm, phí ship, trạng thái voucher, quản lý của Admin |
+| `order/OrderService` | Đặt hàng (một transaction: tạo đơn, trừ kho, tăng lượt voucher, xóa giỏ), hủy, đổi trạng thái có khóa dòng |
+| `order/PaymentService` | payOS: tạo link, hủy link, hỏi trạng thái, ghi nhận tiền vào chống xử lý trùng |
+| `order/PayOSClient` | Gọi HTTP tới API payOS (tạo link, hủy, hỏi trạng thái) |
+| `order/OrderMailService` | Soạn và gửi mail cảm ơn đặt hàng |
+| `order/ReviewService` | Đánh giá: chỉ khách đã mua mới viết được, thống kê sao, ẩn/hiện của Admin |
+| `admin/StatisticService` | Gom số liệu dashboard |
+
+### Tầng DAO (`dao/`): toàn bộ SQL, chỉ dùng `PreparedStatement`
+
+| File | Bảng | Nhiệm vụ |
+|---|---|---|
+| `auth/UserDAO` | users | Tìm theo email/id, thêm, đổi mật khẩu, sửa hồ sơ, danh sách cho Admin |
+| `auth/PasswordResetDAO` | users (reset_token_hash) | Lưu, kiểm tra, dùng một lần token đặt mật khẩu |
+| `account/AddressDAO` | addresses | Sổ địa chỉ, đặt và bỏ mặc định |
+| `account/WishlistDAO` | wishlists | Thêm, bỏ, kiểm tra yêu thích; danh sách sản phẩm yêu thích |
+| `shop/ProductDAO` | products, product_variants | Tìm có lọc và thống kê, chi tiết, biến thể, trừ/cộng tồn kho trong transaction |
+| `shop/CategoryDAO`, `ColorDAO`, `SizeDAO` | categories, colors, sizes | Đọc, lưu, xóa mềm, đếm sản phẩm đang dùng |
+| `shop/BannerDAO`, `BlogDAO` | banners, blogs | Đọc và lưu banner, bài viết |
+| `cart/CartDAO` | cart_items | Giỏ của user, cộng dồn (upsert), tồn kho bán được |
+| `cart/VoucherDAO` | vouchers | Đọc, lưu, tăng/giảm lượt dùng trong transaction, đếm lượt của từng khách |
+| `order/OrderDAO` | orders | Sinh mã đơn, thêm, khóa dòng (FOR UPDATE), đổi trạng thái, đánh dấu đã trả, tìm và đếm |
+| `order/OrderDetailDAO` | order_details | Ghi và đọc chi tiết đơn, kiểm tra khách đã mua sản phẩm |
+| `order/ReviewDAO` | reviews | Đánh giá của khách, danh sách hiện, thống kê, ẩn/hiện |
+| `admin/StatisticDAO` | orders, order_details, users | Câu thống kê cho dashboard |
+
+### Các package còn lại
+
+| File | Nhiệm vụ |
+|---|---|
+| `model/*` (15 lớp) | Ánh xạ một dòng của từng bảng, kèm vài trường chỉ để hiển thị (Javadoc của lớp ghi rõ); `Cart` không có bảng riêng |
+| `dto/DashboardStats` | Số liệu dashboard gửi sang JSP |
+| `dto/RatingSummary` | Thống kê sao của một sản phẩm (số lượt mỗi mức, tổng, trung bình) |
+| `constant/AppConstant` | Phí ship, số dòng mỗi trang, tên thuộc tính session |
+| `constant/Role`, `OrderStatus`, `PaymentMethod`, `PaymentStatus`, `CancelledBy`, `DiscountType` | Enum kèm nhãn tiếng Việt (và lớp CSS cho trạng thái đơn) |
+| `exception/ValidationException` | Lỗi nhập liệu hoặc quy tắc nghiệp vụ, kèm lỗi theo từng ô form |
+| `exception/VoucherException` | Voucher không dùng được (câu báo cho khách) |
+| `exception/DataAccessException` | Bọc SQLException để Service, Servlet không phải khai báo `throws SQLException` |
+| `filter/EncodingFilter` | Đặt UTF-8 cho request |
+| `filter/StaticCacheFilter` | Header cache cho file tĩnh `/assets/*` |
+| `filter/AuthFilter` | Bắt đăng nhập cho trang của khách |
+| `filter/AdminFilter` | Chỉ ADMIN vào `/admin/*` |
+| `listener/AppStartupListener` | Lúc Tomcat khởi động: nạp danh mục cho menu và câu thông báo phí ship |
+| `util/DBContext` | Mở kết nối PostgreSQL, `inTransaction` (commit/rollback dùng chung), nhận diện lỗi trùng khóa |
+| `util/WebUtil` | Người dùng trong session, giỏ session, flash, đọc tham số an toàn (số, trang, enum) |
+| `util/TextUtil` | Chuẩn hóa chuỗi nhập (trim, rỗng thành null) |
+| `util/MoneyUtil` | Định dạng tiền VNĐ (`1.250.000đ`) cho mail và thông báo |
+| `util/MailUtil` | Gửi mail SMTP, `sendAsync` gửi nền, chế độ `auth.devCode` ghi log thay vì gửi |
+| `util/PasswordUtil` | Băm và kiểm tra mật khẩu (PBKDF2-SHA256, 600.000 vòng) |
+| `util/SlugUtil` | Tạo slug không dấu cho URL |
+| `util/Page` | Một trang kết quả kèm tổng số dòng, tổng số trang |
+| `util/ImageUploadUtil` | Nhận ảnh upload (kiểm tra đuôi, dung lượng, chữ ký file), lưu lên Cloudinary hoặc thư mục web |
+| `util/CloudinaryUtil` | Gọi API Cloudinary (ký SHA-1) |
+| `util/PaymentConfig` | Đọc cấu hình payOS một lần (Singleton) |
+| `util/PayOSSignature` | Ký và kiểm chữ ký HMAC-SHA256 của payOS |
+| `util/QrSvg` | Vẽ mã QR thành SVG để trang tự hiện QR chuyển khoản |
+
+### Giao diện, cấu hình, CSDL, kiểm thử
+
+| Đường dẫn | Nhiệm vụ |
+|---|---|
+| `webapp/WEB-INF/views/<chức năng>/*.jsp` | Trang JSP, tên thư mục trùng tên chức năng; comment đầu file ghi route và thuộc tính request. File `_*.jsp(f)` là mảnh dùng chung (hộp thoại, giỏ trượt, gợi ý tìm kiếm) |
+| `webapp/WEB-INF/views/error/` | Trang lỗi 403, 404, 500 (khai báo trong `web.xml`) |
+| `webapp/WEB-INF/tags/*.tag` | Khung trang (`layout`, `admin-layout`, `account-layout`) và thành phần lặp lại (thẻ sản phẩm, giá, sao, phân trang, icon, ảnh) |
+| `webapp/WEB-INF/web.xml` | Thứ tự filter, trang lỗi, cấm scriptlet trong JSP (`scripting-invalid`), thời hạn phiên |
+| `webapp/META-INF/context.xml` | `RemoteIpValve`: Tomcat sau Caddy vẫn biết request gốc là https |
+| `webapp/assets/` | CSS, JS (chung và theo trang), ảnh sản phẩm, banner, danh mục, logo |
+| `webapp/index.jsp` | Trang gốc, chuyển sang `/home` |
+| `resources/*.properties.example` | Mẫu cấu hình DB, mail, payOS, Cloudinary (file thật không commit) |
+| `sql/saltair.sql` | Tạo 15 bảng PostgreSQL và nạp dữ liệu mẫu; Docker tự chạy khi volume CSDL còn trống |
+| `test/java/.../util`, `.../service` | JUnit 5: tiện ích, tính tiền, voucher, thanh toán, đăng ký, mail (không cần database) |
+| `test/java/.../ui` | Selenium + TestNG theo Page Object Model: `pages/` mô tả trang, `tests/` kịch bản, `support/Mailpit` đọc mail thử |
+| `Dockerfile`, `docker-compose*.yml`, `docker/` | Đóng gói và chạy bằng Docker (chạy thử, môi trường test có Mailpit, production có Caddy) |
+| `deploy/` | Caddyfile, `deploy.sh` (triển khai, tự rollback), `backup.sh` (sao lưu `pg_dump`), hướng dẫn máy chủ |
+| `.github/workflows/ci.yml` | CI/CD: test và build, dựng Docker, Selenium, deploy |
+| `docs/` | Ảnh chụp màn hình cho README, logo gốc (`docs/brand/`) |
 
 Mỗi package Servlet có `package-info.java` ghi: chức năng, Servlet đã có khung, thư mục JSP tương ứng.
 
@@ -352,11 +487,11 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 
 ## Còn cần chốt
 
-- [x] Logo Saltair: đã có, lưu ở `src/main/webapp/assets/brand/` (`saltair-logo.png`, `saltair-logo-white.png`, bản gốc `saltair-logo-original.webp`)
+- [x] Logo Saltair: web dùng `src/main/webapp/assets/brand/saltair-logo.png`; bản trắng và bản gốc (chưa trang nào dùng) để ở `docs/brand/`
 - [x] Gắn logo vào ảnh sản phẩm (đã xong, ảnh ở `src/main/webapp/assets/images/`)
 - [x] Màu nhấn cobalt, font Manrope, responsive điện thoại (điểm ngắt 990px và 750px)
 - [x] Giao diện JSP của toàn bộ trang và khung file (Servlet, Service, DAO, Filter)
-- [x] Database: Flyway tự tạo bảng khi Tomcat khởi động, từ các file `src/main/resources/db/migration/V*.sql`
+- [x] Database: PostgreSQL, tạo bảng và dữ liệu mẫu bằng `sql/saltair.sql`
 - [ ] Code convention đầy đủ
 - [x] Quy trình GitHub: nhánh tách từ `develop`, mở PR vào `develop`
-- [ ] Phân công 6 thành viên
+- [x] Phân công 3 thành viên: theo người được giao trên các issue GitHub (nhãn `phase-1` đến `phase-3`)

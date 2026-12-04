@@ -8,7 +8,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,7 +60,7 @@ public class AddressDAO {
         String sql = "INSERT INTO addresses (receiver_name, phone, address_line, ward, district, city, is_default, user_id) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             bind(ps, a);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -97,19 +96,20 @@ public class AddressDAO {
     }
 
     /**
-     * UPDATE is_default = 0 cho mọi địa chỉ của user.
+     * UPDATE is_default = FALSE cho mọi địa chỉ của user.
      */
     public void clearDefault(int userId) {
-        execute("UPDATE addresses SET is_default = 0 WHERE user_id = ?", userId, "Lỗi bỏ địa chỉ mặc định");
+        execute("UPDATE addresses SET is_default = FALSE WHERE user_id = ?", userId, "Lỗi bỏ địa chỉ mặc định");
     }
 
     /**
-     * UPDATE is_default = 1.
+     * UPDATE is_default = TRUE.
      */
     public void setDefault(int id) {
-        execute("UPDATE addresses SET is_default = 1 WHERE id = ?", id, "Lỗi đặt địa chỉ mặc định");
+        execute("UPDATE addresses SET is_default = TRUE WHERE id = ?", id, "Lỗi đặt địa chỉ mặc định");
     }
 
+    /** Chạy một câu UPDATE/DELETE theo id; gom try-with-resources và bọc lỗi để các hàm sửa không lặp lại. */
     private void execute(String sql, int id, String error) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -120,6 +120,7 @@ public class AddressDAO {
         }
     }
 
+    /** Gắn các cột của địa chỉ vào câu INSERT/UPDATE theo cùng một thứ tự, dùng chung cho insert và update. */
     private void bind(PreparedStatement ps, Address a) throws SQLException {
         ps.setString(1, a.getReceiverName());
         ps.setString(2, a.getPhone());
@@ -131,6 +132,7 @@ public class AddressDAO {
         ps.setInt(8, a.getUserId());
     }
 
+    /** Chuyển một dòng kết quả thành Address; gom một chỗ để mọi câu SELECT đọc cột giống nhau. */
     private Address map(ResultSet rs) throws SQLException {
         Address a = new Address();
         a.setId(rs.getInt("id"));

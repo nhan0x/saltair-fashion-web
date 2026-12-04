@@ -1,7 +1,6 @@
 package com.fashionweb.controller.admin.system;
 
 import com.fashionweb.constant.AppConstant;
-import com.fashionweb.controller.admin.AdminOpsParams;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Blog;
 import com.fashionweb.service.shop.BlogService;
@@ -37,14 +36,16 @@ public class AdminBlogServlet extends HttpServlet {
 
     private final BlogService blogService = new BlogService();
 
+    /** Hiện bảng bài viết của Admin, tìm theo tiêu đề, phân trang. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String q = AdminOpsParams.text(req, "q");
-        req.setAttribute("blogPage", blogService.search(q, AdminOpsParams.page(req), AppConstant.ADMIN_PAGE_SIZE));
+        String q = WebUtil.text(req, "q");
+        req.setAttribute("blogPage", blogService.search(q, WebUtil.page(req), AppConstant.ADMIN_PAGE_SIZE));
         req.setAttribute("q", q);
         req.getRequestDispatcher("/WEB-INF/views/admin/system/blogs.jsp").forward(req, resp);
     }
 
+    /** Lưu bài viết từ form, đảo đăng/ẩn hoặc xóa bài theo tham số action. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String action;
@@ -79,6 +80,9 @@ public class AdminBlogServlet extends HttpServlet {
         redirect(req, resp);
     }
 
+    /**
+     * Đọc form bài viết (kèm ảnh bìa upload, giữ tác giả và ảnh cũ khi sửa) rồi giao BlogService kiểm tra và lưu.
+     */
     private void save(HttpServletRequest req, HttpServletResponse resp, int id) throws ServletException, IOException {
         Blog existing = id > 0 ? blogService.findById(id) : null;
         if (id > 0 && existing == null) {
@@ -116,6 +120,7 @@ public class AdminBlogServlet extends HttpServlet {
         }
     }
 
+    /** Về danh sách bài viết sau mỗi thao tác (PRG). */
     private static void redirect(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.sendRedirect(req.getContextPath() + "/admin/blogs");
     }

@@ -10,6 +10,7 @@ public enum OrderStatus {
     private final String label;
     private final String cssClass;
 
+    /** Mỗi trạng thái kèm nhãn tiếng Việt và lớp CSS của nhãn màu, để mọi trang hiện trạng thái giống nhau. */
     OrderStatus(String label, String cssClass) {
         this.label = label;
         this.cssClass = cssClass;

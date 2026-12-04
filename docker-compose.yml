@@ -2,26 +2,31 @@
 # Mở http://localhost:8080/saltair  (đổi cổng: APP_PORT=8081 docker compose up --build)
 # Tài khoản mẫu: admin@saltair.vn / Admin@123, khach@saltair.vn / Khach@123
 #
-# Lần đầu MySQL còn trống, Flyway trong app tự tạo bảng và nạp dữ liệu mẫu. Dữ liệu giữ trong volume db-data;
-# muốn làm lại từ đầu:  docker compose down -v
+# Lần đầu volume pg-data còn trống, PostgreSQL tự chạy sql/saltair.sql (tạo 15 bảng và nạp dữ liệu mẫu).
+# Dữ liệu giữ trong volume pg-data (tên khác volume db-data của bản MySQL cũ để không đè lên nhau); muốn làm lại từ đầu:  docker compose down -v
 services:
   db:
-    image: mysql:8.0
+    image: postgres:16-alpine
     environment:
-      # Mật khẩu chỉ dùng cho môi trường chạy thử trên máy: MySQL không mở cổng ra ngoài, chỉ app trong compose truy cập được.
+      # Mật khẩu chỉ dùng cho môi trường chạy thử trên máy: PostgreSQL không mở cổng ra ngoài, chỉ app trong compose truy cập được.
       # Phải trùng db.password trong docker/config/db.properties.
-      MYSQL_ROOT_PASSWORD: saltair
-      MYSQL_DATABASE: saltair
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: saltair
+      POSTGRES_DB: saltair
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
       TZ: Asia/Ho_Chi_Minh
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+      PGTZ: Asia/Ho_Chi_Minh
     volumes:
-      - db-data:/var/lib/mysql
+      - pg-data:/var/lib/postgresql/data
+      # Script trong thư mục này chỉ chạy một lần, khi volume pg-data còn trống
+      - ./sql/saltair.sql:/docker-entrypoint-initdb.d/01-saltair.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      # -h 127.0.0.1: lúc đang chạy script khởi tạo, PostgreSQL chỉ nghe qua socket nội bộ, nên app chờ tới khi nạp xong dữ liệu
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d saltair"]
       interval: 5s
       timeout: 5s
       retries: 30
-      start_period: 20s
+      start_period: 10s
 
   app:
     build: .
@@ -37,4 +42,4 @@ services:
       TZ: Asia/Ho_Chi_Minh
 
 volumes:
-  db-data:
+  pg-data:

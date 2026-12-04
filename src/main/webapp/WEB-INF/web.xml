@@ -48,6 +48,8 @@
             <url-pattern>*.jspf</url-pattern>
             <url-pattern>*.tag</url-pattern>
             <page-encoding>UTF-8</page-encoding>
+            <!-- Cấm scriptlet (<% %>) trong JSP: JSP chỉ hiển thị bằng EL và JSTL, mọi xử lý nằm ở Servlet và Service -->
+            <scripting-invalid>true</scripting-invalid>
         </jsp-property-group>
     </jsp-config>
 

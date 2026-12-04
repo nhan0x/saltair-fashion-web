@@ -1,6 +1,6 @@
-# Sao chép file này thành db.properties (cùng thư mục) rồi điền thông tin MySQL của máy bạn.
-# Không cần tạo database trước: createDatabaseIfNotExist tạo database, Flyway tạo bảng khi Tomcat khởi động.
+# Sao chép file này thành db.properties (cùng thư mục) rồi điền thông tin PostgreSQL của máy bạn.
+# Trước khi chạy ứng dụng, tạo database "saltair" trong PostgreSQL rồi chạy script sql/saltair.sql.
 # File db.properties đã nằm trong .gitignore nên sẽ không bị đẩy lên GitHub.
-db.url=jdbc:mysql://localhost:3306/saltair?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
-db.username=root
+db.url=jdbc:postgresql://localhost:5432/saltair
+db.username=postgres
 db.password=

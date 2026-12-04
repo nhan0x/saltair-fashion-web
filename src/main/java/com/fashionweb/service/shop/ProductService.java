@@ -2,7 +2,6 @@ package com.fashionweb.service.shop;
 
 import com.fashionweb.dao.shop.CategoryDAO;
 import com.fashionweb.dao.shop.ProductDAO;
-import com.fashionweb.exception.DataAccessException;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Category;
 import com.fashionweb.model.Color;
@@ -12,8 +11,8 @@ import com.fashionweb.model.Size;
 import com.fashionweb.util.DBContext;
 import com.fashionweb.util.Page;
 import com.fashionweb.util.SlugUtil;
-import java.sql.Connection;
-import java.sql.SQLException;
+import com.fashionweb.util.TextUtil;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -25,8 +24,9 @@ import java.util.TreeMap;
 /**
  * Sản phẩm phía khách và dùng lại ở trang Admin.
  *
- * <p>Đã làm: phía khách (#7, #8); Admin thêm, sửa, xóa mềm (#24). findAllForFilter (#21), lowestStock (#26).
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
+ * <p>Khách chỉ thấy sản phẩm chưa xóa mềm. Admin thêm, sửa sản phẩm cùng các biến thể màu x size trong một transaction;
+ * xóa là xóa mềm (vào Thùng rác) vì đơn cũ vẫn tham chiếu tới sản phẩm.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
  */
 public class ProductService {
 
@@ -47,7 +47,8 @@ public class ProductService {
     }
 
     /**
-     * Tối đa {@code limit} tên sản phẩm đang bán có chứa {@code q} (cho khung tìm kiếm nhanh).
+     * Tối đa {@code limit} tên sản phẩm đang bán có chứa {@code q} (cho khung tìm kiếm nhanh). Dưới 2 ký tự thì trả
+     * rỗng, tránh truy vấn LIKE quét cả bảng mỗi lần gõ phím.
      */
     public List<String> suggestNames(String q, int limit) {
         if (q == null || q.trim().length() < 2 || limit <= 0) {
@@ -67,7 +68,7 @@ public class ProductService {
         if (p == null) {
             return null;
         }
-        // Màu và size lấy từ các biến thể. DAO trả biến thể theo sort_order của size,
+        // Màu và size lấy từ các biến thể (chỉ hiện lựa chọn thật sự có hàng). DAO trả biến thể theo sort_order của size,
         // nên size giữ thứ tự xuất hiện; màu sắp theo id.
         List<ProductVariant> variants = productDAO.findVariants(p.getId());
         Map<Integer, Color> colors = new TreeMap<>();
@@ -93,21 +94,16 @@ public class ProductService {
         return p;
     }
 
-    /** Số ô ảnh tối đa của khung ảnh trang chi tiết: 2 ảnh sản phẩm, 2 ảnh người mẫu mặc. */
-    public static final int GALLERY_SIZE = 4;
-
     /**
-     * Ảnh cho khung ảnh trang chi tiết, tối đa GALLERY_SIZE. Chưa có ảnh phụ thì trả ảnh chính (0 hoặc 1 phần tử).
+     * Ảnh cho khung ảnh trang chi tiết. Hiện chỉ có ảnh chính; tách thành hàm để sau này thêm ảnh phụ (người mẫu mặc)
+     * thì chỉ sửa ở đây, JSP đã hiện được nhiều ảnh.
      */
     public List<String> galleryImages(Product p) {
-        List<String> images = productDAO.findImages(p.getId());
-        if (images.isEmpty()) {
-            if (p.getImage() != null && !p.getImage().isBlank()) {
-                images.add(p.getImage());
-            }
-            return images;
+        List<String> images = new ArrayList<>();
+        if (p.getImage() != null && !p.getImage().isBlank()) {
+            images.add(p.getImage());
         }
-        return images.size() > GALLERY_SIZE ? new ArrayList<>(images.subList(0, GALLERY_SIZE)) : images;
+        return images;
     }
 
     /**
@@ -143,7 +139,7 @@ public class ProductService {
     }
 
     /**
-     * n sản phẩm cùng danh mục (trừ chính nó).
+     * n sản phẩm cùng danh mục (trừ chính nó) cho khối "Có thể bạn cũng thích" ở trang chi tiết.
      */
     public List<Product> related(Product p, int n) {
         return productDAO.findRelated(p.getCategoryId(), p.getId(), n);
@@ -164,7 +160,7 @@ public class ProductService {
     }
 
     /**
-     * n sản phẩm có tổng tồn kho thấp nhất (dashboard).
+     * n sản phẩm có tổng tồn kho thấp nhất, để dashboard nhắc Admin nhập thêm hàng.
      */
     public List<Product> lowestStock(int n) {
         return productDAO.findLowestStock(n);
@@ -192,7 +188,8 @@ public class ProductService {
     }
 
     /**
-     * is_deleted = 1, deleted_at = NOW(). Đơn cũ giữ nguyên (order_details lưu sẵn tên, giá, ảnh).
+     * Xóa mềm (is_deleted = TRUE, deleted_at = NOW()): sản phẩm biến mất khỏi cửa hàng nhưng khôi phục được, và đơn cũ
+     * giữ nguyên (order_details lưu sẵn tên, giá, ảnh).
      */
     public void softDelete(int id) {
         if (!productDAO.setDeleted(id, true)) {
@@ -223,30 +220,23 @@ public class ProductService {
 
     // ----- Hàm phụ -----
 
+    /** Ghi sản phẩm và biến thể trong MỘT transaction, để không bao giờ có sản phẩm mà thiếu biến thể (không mua được). */
     private void save(Product p, List<ProductVariant> variants) {
-        try (Connection con = DBContext.getConnection()) {
-            con.setAutoCommit(false);
-            try {
-                if (p.getId() == 0) {
-                    p.setId(productDAO.insert(con, p));
-                } else {
-                    productDAO.update(con, p);
-                }
-                productDAO.upsertVariants(con, p.getId(), variants);
-                con.commit();
-            } catch (SQLException | RuntimeException e) {
-                con.rollback();
-                throw e;
+        DBContext.inTransaction("Lỗi lưu sản phẩm", con -> {
+            if (p.getId() == 0) {
+                p.setId(productDAO.insert(con, p));
+            } else {
+                productDAO.update(con, p);
             }
-        } catch (SQLException e) {
-            throw new DataAccessException("Lỗi lưu sản phẩm", e);
-        }
+            productDAO.upsertVariants(con, p.getId(), variants);
+            return null;
+        });
     }
 
     /** Kiểm tra dữ liệu form; gom mọi lỗi theo tên trường rồi ném ValidationException. Chuẩn hóa name, slug, description. */
     private void validate(Product p, List<ProductVariant> variants) {
         Map<String, String> errors = new LinkedHashMap<>();
-        String name = p.getName() == null ? "" : p.getName().trim();
+        String name = TextUtil.trim(p.getName());
         p.setName(name);
         if (name.length() < 2 || name.length() > 150) {
             errors.put("name", "Tên sản phẩm cần từ 2 đến 150 ký tự.");
@@ -265,12 +255,9 @@ public class ProductService {
         if (p.getPrice() < MIN_PRICE || p.getPrice() > MAX_PRICE) {
             errors.put("price", "Giá bán từ 1.000đ đến 99.999.999đ.");
         }
-        if (p.getDescription() != null) {
-            String d = p.getDescription().trim();
-            p.setDescription(d.isEmpty() ? null : d);
-            if (d.length() > 2000) {
-                errors.put("description", "Mô tả tối đa 2000 ký tự.");
-            }
+        p.setDescription(TextUtil.trimToNull(p.getDescription()));
+        if (p.getDescription() != null && p.getDescription().length() > 2000) {
+            errors.put("description", "Mô tả tối đa 2000 ký tự.");
         }
         if (variants == null || variants.isEmpty()) {
             errors.put("colorIds", "Chọn ít nhất một màu.");

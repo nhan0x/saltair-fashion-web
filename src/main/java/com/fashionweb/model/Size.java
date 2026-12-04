@@ -2,6 +2,7 @@ package com.fashionweb.model;
 
 import java.util.Date;
 
+/** Một dòng của bảng sizes; sortOrder giữ thứ tự S, M, L, XL khi hiển thị. */
 public class Size {
 
     // ----- Cột trong bảng CSDL -----
@@ -10,9 +11,6 @@ public class Size {
     private int sortOrder;
     private boolean deleted;
     private Date deletedAt;
-
-    public Size() {
-    }
 
     public int getId() {
         return id;

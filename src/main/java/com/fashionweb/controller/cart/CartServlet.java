@@ -5,6 +5,7 @@ import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.User;
 import com.fashionweb.service.cart.CartService;
 import com.fashionweb.service.shop.ProductService;
+import com.fashionweb.util.TextUtil;
 import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -37,9 +38,10 @@ public class CartServlet extends HttpServlet {
     private final CartService cartService = new CartService();
     private final ProductService productService = new ProductService();
 
+    /** Hiện giỏ hàng (giỏ DB hoặc giỏ session) và cập nhật số trên icon giỏ. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        User user = (User) req.getSession().getAttribute(AppConstant.SESSION_USER);
+        User user = WebUtil.currentUser(req);
         var cart = user != null ? cartService.getCart(user.getId()) : cartService.getGuestCart(WebUtil.guestCart(req));
         req.getSession().setAttribute(AppConstant.SESSION_CART_COUNT, cart.getItemCount());
         req.setAttribute("cart", cart);
@@ -48,10 +50,11 @@ public class CartServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/cart/cart.jsp").forward(req, resp);
     }
 
+    /** Thêm, sửa số lượng, xóa dòng hoặc lưu ghi chú giỏ; xong thì redirect (PRG) kèm thông báo. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         HttpSession session = req.getSession();
-        User user = (User) session.getAttribute(AppConstant.SESSION_USER);
+        User user = WebUtil.currentUser(req);
         String action = req.getParameter("action");
         String back = "/cart";
         String message = null;
@@ -60,11 +63,11 @@ public class CartServlet extends HttpServlet {
             switch (action == null ? "" : action) {
                 case "add" -> {
                     back = refererPath(req);
-                    int variantId = parseInt(req.getParameter("variantId"), 0);
+                    int variantId = WebUtil.parseInt(req.getParameter("variantId"), 0);
                     if (variantId <= 0) {
                         throw new ValidationException(null, "Vui lòng chọn màu và size.");
                     }
-                    int quantity = parseInt(req.getParameter("quantity"), 1);
+                    int quantity = WebUtil.parseInt(req.getParameter("quantity"), 1);
                     if (user != null) {
                         cartService.addItem(user.getId(), variantId, quantity);
                     } else {
@@ -74,8 +77,8 @@ public class CartServlet extends HttpServlet {
                     back = "/cart";
                 }
                 case "update" -> {
-                    int itemId = parseInt(req.getParameter("itemId"), 0);
-                    int quantity = parseInt(req.getParameter("quantity"), 1);
+                    int itemId = WebUtil.parseInt(req.getParameter("itemId"), 0);
+                    int quantity = WebUtil.parseInt(req.getParameter("quantity"), 1);
                     if (user != null) {
                         cartService.updateQuantity(user.getId(), itemId, quantity);
                     } else {
@@ -83,7 +86,7 @@ public class CartServlet extends HttpServlet {
                     }
                 }
                 case "remove" -> {
-                    int itemId = parseInt(req.getParameter("itemId"), 0);
+                    int itemId = WebUtil.parseInt(req.getParameter("itemId"), 0);
                     if (user != null) {
                         cartService.removeItem(user.getId(), itemId);
                     } else {
@@ -92,8 +95,7 @@ public class CartServlet extends HttpServlet {
                     message = "Đã xóa sản phẩm khỏi giỏ hàng.";
                 }
                 case "note" -> {
-                    String note = req.getParameter("note");
-                    note = note == null ? "" : note.trim();
+                    String note = TextUtil.trim(req.getParameter("note"));
                     session.setAttribute(AppConstant.SESSION_CART_NOTE, note.length() > 500 ? note.substring(0, 500) : note);
                     message = "Đã lưu ghi chú.";
                 }
@@ -109,7 +111,7 @@ public class CartServlet extends HttpServlet {
         int count = user != null ? cartService.countItems(user.getId()) : WebUtil.guestCart(req).size();
         session.setAttribute(AppConstant.SESSION_CART_COUNT, count);
         if (message != null) {
-            flash(session, message, ok ? "success" : "error");
+            WebUtil.flash(req, message, ok ? "success" : "error");
         }
         resp.sendRedirect(req.getContextPath() + back);
     }
@@ -133,16 +135,4 @@ public class CartServlet extends HttpServlet {
         return "/cart";
     }
 
-    private static int parseInt(String s, int fallback) {
-        try {
-            return s == null || s.isBlank() ? fallback : Integer.parseInt(s.trim());
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
-    }
-
-    private static void flash(HttpSession session, String message, String type) {
-        session.setAttribute("flashMessage", message);
-        session.setAttribute("flashType", type);
-    }
 }

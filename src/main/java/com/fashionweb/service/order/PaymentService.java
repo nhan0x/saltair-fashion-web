@@ -4,7 +4,6 @@ import com.fashionweb.constant.OrderStatus;
 import com.fashionweb.constant.PaymentMethod;
 import com.fashionweb.constant.PaymentStatus;
 import com.fashionweb.dao.order.OrderDAO;
-import com.fashionweb.dao.order.PaymentTransactionDAO;
 import com.fashionweb.exception.DataAccessException;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Order;
@@ -19,12 +18,12 @@ import java.util.regex.Pattern;
  * Thanh toán chuyển khoản qua payOS: tạo link thanh toán cho đơn, và đối chiếu tiền về (webhook hoặc hỏi trạng thái)
  * với đơn hàng.
  *
- * <p>Luồng: Servlet -> PaymentService -> PayOSClient / DAO -> MySQL. Phần quyết định (decide) và đổi mã (toPayOSCode,
+ * <p>Luồng: Servlet -> PaymentService -> PayOSClient / DAO -> PostgreSQL. Phần quyết định (decide) và đổi mã (toPayOSCode,
  * fromPayOSCode) là hàm thuần, không cần database nên test được trực tiếp.
  */
 public class PaymentService {
 
-    /** Kết quả xử lý một giao dịch tiền vào. Tên trùng với cột payment_transactions.result. */
+    /** Kết quả xử lý một giao dịch tiền vào, ghi vào log Tomcat để Admin đối soát các khoản cần hoàn tiền thủ công. */
     public enum Outcome {
         /** Khớp đơn, đủ tiền: đơn được đánh dấu đã thanh toán. */
         PAID,
@@ -40,8 +39,6 @@ public class PaymentService {
         AMOUNT_TOO_LOW
     }
 
-    public static final String PROVIDER_PAYOS = "PAYOS";
-
     /** Khoảng cách giữa các lần tạo link của cùng một đơn (xem toPayOSCode). Lớn hơn mọi số trong mã đơn (11 chữ số). */
     static final long ATTEMPT_STEP = 100_000_000_000L;
 
@@ -49,14 +46,15 @@ public class PaymentService {
     private static final Pattern ORDER_CODE = Pattern.compile("SA\\d{11}");
 
     private final OrderDAO orderDAO = new OrderDAO();
-    private final PaymentTransactionDAO txDAO = new PaymentTransactionDAO();
     private final PayOSClient payOS;
     private final OrderMailService orderMail = new OrderMailService();
 
+    /** Dùng khi chạy thật: gọi payOS bằng cấu hình trong payment.properties. */
     public PaymentService() {
         this(new PayOSClient());
     }
 
+    // Nhận PayOSClient từ ngoài để test thay bằng bản giả, không gọi payOS thật.
     public PaymentService(PayOSClient payOS) {
         this.payOS = payOS;
     }
@@ -97,51 +95,41 @@ public class PaymentService {
 
     /**
      * Ghi nhận một giao dịch tiền vào và (nếu khớp) đánh dấu đơn đã thanh toán, trong một transaction.
-     * Cùng một giao dịch (provider + txId) gửi lại nhiều lần chỉ xử lý một lần: các lần sau trả lại kết quả đã lưu.
+     * payOS có thể gửi lại cùng một giao dịch nhiều lần, và webhook với "hỏi trạng thái" có thể đến cùng lúc: txId được
+     * lưu vào orders.payment_tx_id (UNIQUE), nên mỗi giao dịch chỉ đánh dấu đơn và gửi mail cảm ơn một lần.
      *
      * @param txId mã giao dịch dùng để chống xử lý trùng (với payOS: paymentLinkId, webhook và hỏi trạng thái dùng chung)
      * @param orderCode mã đơn Saltair (null nếu không biết)
      * @param amount số tiền VND
-     * @param content ghi chú lưu cùng giao dịch (mô tả từ payOS)
      */
-    public Outcome recordTransfer(String provider, String txId, String orderCode, long amount, String content) {
+    public Outcome recordTransfer(String txId, String orderCode, long amount) {
         try (Connection con = DBContext.getConnection()) {
             con.setAutoCommit(false);
             try {
-                String seen = txDAO.findResult(con, provider, txId);
-                if (seen != null) {
+                Order order = orderCode == null ? null : orderDAO.lockByCode(con, orderCode);
+                if (order != null && txId != null && txId.equals(order.getPaymentTxId())) {
                     con.rollback();
-                    return Outcome.valueOf(seen);
+                    return Outcome.PAID;
                 }
-                String code = orderCode;
-                Order order = code == null ? null : orderDAO.lockByCode(con, code);
                 Outcome outcome = decide(order, amount);
                 if (outcome == Outcome.PAID) {
-                    orderDAO.markPaid(con, order.getId());
+                    orderDAO.markPaid(con, order.getId(), txId);
                 }
-                txDAO.insert(con, provider, txId, order == null ? null : order.getId(), code, amount, content, outcome.name());
                 con.commit();
                 if (outcome == Outcome.PAID) {
-                    // Chỉ lần đầu ghi nhận giao dịch mới tới đây (lần gửi lại trả kết quả đã lưu ở trên), nên mail chỉ gửi một lần
-                    orderMail.sendThankYouAsync(code);
+                    // Chỉ lần đầu đánh dấu đã thanh toán mới tới đây (lần gửi lại cùng txId đã thoát ở trên), nên mail chỉ gửi một lần
+                    orderMail.sendThankYouAsync(orderCode);
                 }
                 return outcome;
             } catch (SQLException | RuntimeException e) {
                 con.rollback();
                 throw e;
             }
-        } catch (java.sql.SQLIntegrityConstraintViolationException dup) {
-            // Hai yêu cầu cùng giao dịch đến đúng lúc: yêu cầu kia đã ghi xong, đọc lại kết quả của nó
-            try (Connection con = DBContext.getConnection()) {
-                String seen = txDAO.findResult(con, provider, txId);
-                if (seen != null) {
-                    return Outcome.valueOf(seen);
-                }
-            } catch (SQLException e) {
-                throw new DataAccessException("Lỗi đọc giao dịch thanh toán", e);
-            }
-            throw new DataAccessException("Lỗi ghi giao dịch thanh toán", dup);
         } catch (SQLException e) {
+            if (DBContext.isUniqueViolation(e)) {
+                // Hai yêu cầu cùng giao dịch đến đúng lúc: yêu cầu kia đã ghi payment_tx_id xong
+                return Outcome.PAID;
+            }
             throw new DataAccessException("Lỗi ghi giao dịch thanh toán", e);
         }
     }
@@ -202,8 +190,7 @@ public class PaymentService {
                 PayOSClient.PaymentStatusInfo info = payOS.getPaymentStatus(toPayOSCode(order.getOrderCode(), attempt));
                 if ("PAID".equals(info.status())) {
                     String txId = info.paymentLinkId().isEmpty() ? "order-" + order.getOrderCode() + "-" + attempt : info.paymentLinkId();
-                    return recordTransfer(PROVIDER_PAYOS, txId, order.getOrderCode(), info.amountPaid(), "hỏi trạng thái payOS")
-                            == Outcome.PAID;
+                    return recordTransfer(txId, order.getOrderCode(), info.amountPaid()) == Outcome.PAID;
                 }
             } catch (PayOSClient.PayOSException e) {
                 // payOS chưa biết link này hoặc đang lỗi: thử link khác hoặc lần sau

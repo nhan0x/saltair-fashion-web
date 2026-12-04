@@ -4,15 +4,17 @@ import com.fashionweb.dao.shop.CategoryDAO;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Category;
 import com.fashionweb.util.SlugUtil;
+import com.fashionweb.util.TextUtil;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * Danh mục sản phẩm.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
  * <p>Quy ước của nhóm: KHÔNG cho xóa mềm danh mục còn sản phẩm đang bán (báo rõ số sản phẩm),
  * để trang cửa hàng không có sản phẩm "mồ côi" danh mục.
  */
@@ -21,7 +23,7 @@ public class CategoryService {
     private final CategoryDAO categoryDAO = new CategoryDAO();
 
     /**
-     * Danh mục chưa xóa mềm kèm productCount.
+     * Danh mục chưa xóa mềm kèm productCount, cho menu, trang /products và bảng của Admin.
      */
     public List<Category> findAll() {
         return categoryDAO.findAll();
@@ -38,7 +40,7 @@ public class CategoryService {
     }
 
     /**
-     * Một danh mục chưa xóa mềm theo slug. null nếu không có.
+     * Một danh mục chưa xóa mềm theo slug (đường dẫn đẹp /products?category=ao-thun). null nếu không có.
      */
     public Category findBySlug(String slug) {
         if (slug == null || slug.isBlank()) {
@@ -48,7 +50,7 @@ public class CategoryService {
     }
 
     /**
-     * Một danh mục theo id, kể cả đã xóa mềm. null nếu không có.
+     * Một danh mục theo id, kể cả đã xóa mềm (form sửa của Admin). null nếu không có.
      */
     public Category findById(int id) {
         return categoryDAO.findById(id);
@@ -60,8 +62,8 @@ public class CategoryService {
      */
     public void save(Category c) {
         Map<String, String> errors = new LinkedHashMap<>();
-        String name = c.getName() == null ? "" : c.getName().trim();
-        String slug = c.getSlug() == null ? "" : c.getSlug().trim().toLowerCase();
+        String name = TextUtil.trim(c.getName());
+        String slug = TextUtil.trim(c.getSlug()).toLowerCase(Locale.ROOT);
         if (slug.isEmpty()) {
             slug = SlugUtil.toSlug(name);
         }

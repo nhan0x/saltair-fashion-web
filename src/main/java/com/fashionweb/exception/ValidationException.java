@@ -15,6 +15,7 @@ public class ValidationException extends RuntimeException {
 
     private final Map<String, String> errors;
 
+    /** Nhiều lỗi theo từng ô của form (hiện cạnh từng ô). */
     public ValidationException(Map<String, String> errors) {
         super(errors.isEmpty() ? "Dữ liệu không hợp lệ" : errors.values().iterator().next());
         this.errors = Collections.unmodifiableMap(new LinkedHashMap<>(errors));

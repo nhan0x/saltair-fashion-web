@@ -3,6 +3,10 @@ package com.fashionweb.model;
 import java.util.Date;
 import com.fashionweb.constant.Role;
 
+/**
+ * Một dòng của bảng users. Cố ý không có trường mật khẩu: mật khẩu băm chỉ đọc riêng khi đăng nhập, không bao giờ
+ * nằm trong đối tượng lưu vào session hay đưa sang JSP.
+ */
 public class User {
 
     // ----- Cột trong bảng CSDL -----
@@ -11,16 +15,11 @@ public class User {
     private String fullName;
     private String phone;
     private Role role;
-    private boolean active;
     private Date createdAt;
     private Date updatedAt;
 
     // ----- Chỉ dùng để hiển thị trên giao diện, KHÔNG có cột trong CSDL -----
     private int orderCount;
-    private long totalSpent;
-
-    public User() {
-    }
 
     public int getId() {
         return id;
@@ -62,14 +61,6 @@ public class User {
         this.role = role;
     }
 
-    public boolean isActive() {
-        return active;
-    }
-
-    public void setActive(boolean active) {
-        this.active = active;
-    }
-
     public Date getCreatedAt() {
         return createdAt;
     }
@@ -92,13 +83,5 @@ public class User {
 
     public void setOrderCount(int orderCount) {
         this.orderCount = orderCount;
-    }
-
-    public long getTotalSpent() {
-        return totalSpent;
-    }
-
-    public void setTotalSpent(long totalSpent) {
-        this.totalSpent = totalSpent;
     }
 }

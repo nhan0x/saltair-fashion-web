@@ -7,6 +7,7 @@ import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Address;
 import com.fashionweb.model.Product;
 import com.fashionweb.model.User;
+import com.fashionweb.util.TextUtil;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,7 +17,7 @@ import java.util.regex.Pattern;
 /**
  * Hồ sơ, đổi mật khẩu, sổ địa chỉ, yêu thích của khách hàng.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL. Mọi thao tác đều kiểm tra dữ liệu thuộc đúng user đang đăng nhập.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL. Mọi thao tác đều kiểm tra dữ liệu thuộc đúng user đang đăng nhập.
  */
 public class AccountService {
 
@@ -33,8 +34,8 @@ public class AccountService {
      */
     public void updateProfile(int userId, String fullName, String phone) {
         Map<String, String> errors = new LinkedHashMap<>();
-        String name = fullName == null ? "" : fullName.trim();
-        String ph = phone == null ? "" : phone.trim();
+        String name = TextUtil.trim(fullName);
+        String ph = TextUtil.trim(phone);
         if (name.length() < 2 || name.length() > 100) {
             errors.put("fullName", "Họ và tên từ 2 đến 100 ký tự.");
         }
@@ -48,17 +49,10 @@ public class AccountService {
     }
 
     /**
-     * Thông tin user mới nhất từ DB.
+     * Thông tin user mới nhất từ DB: sau khi sửa hồ sơ, Servlet cập nhật lại User trong session bằng hàm này.
      */
     public User findUser(int userId) {
         return userDAO.findById(userId);
-    }
-
-    /**
-     * Số đơn hàng của user.
-     */
-    public int countOrders(int userId) {
-        return userDAO.countOrders(userId);
     }
 
     // ----- Sổ địa chỉ (#5) -----
@@ -83,12 +77,12 @@ public class AccountService {
      */
     public void saveAddress(Address a) {
         Map<String, String> errors = new LinkedHashMap<>();
-        a.setReceiverName(trim(a.getReceiverName()));
-        a.setPhone(trim(a.getPhone()));
-        a.setAddressLine(trim(a.getAddressLine()));
-        a.setWard(emptyToNull(a.getWard()));
-        a.setDistrict(emptyToNull(a.getDistrict()));
-        a.setCity(trim(a.getCity()));
+        a.setReceiverName(TextUtil.trim(a.getReceiverName()));
+        a.setPhone(TextUtil.trim(a.getPhone()));
+        a.setAddressLine(TextUtil.trim(a.getAddressLine()));
+        a.setWard(TextUtil.trimToNull(a.getWard()));
+        a.setDistrict(TextUtil.trimToNull(a.getDistrict()));
+        a.setCity(TextUtil.trim(a.getCity()));
         if (a.getReceiverName().length() < 2 || a.getReceiverName().length() > 100) {
             errors.put("receiverName", "Tên người nhận từ 2 đến 100 ký tự.");
         }
@@ -107,7 +101,8 @@ public class AccountService {
         if (a.getCity().isEmpty() || a.getCity().length() > 100) {
             errors.put("city", "Vui lòng nhập tỉnh/thành phố (tối đa 100 ký tự).");
         }
-        if (a.getId() > 0 && findAddress(a.getUserId(), a.getId()) == null) {
+        Address old = a.getId() > 0 ? findAddress(a.getUserId(), a.getId()) : null;
+        if (a.getId() > 0 && old == null) {
             throw new ValidationException(null, "Địa chỉ không tồn tại hoặc không thuộc tài khoản của bạn.");
         }
         if (!errors.isEmpty()) {
@@ -121,7 +116,7 @@ public class AccountService {
         }
         if (a.isDefaultAddress()) {
             addressDAO.clearDefault(a.getUserId());
-        } else if (a.getId() > 0 && findAddress(a.getUserId(), a.getId()).isDefaultAddress()) {
+        } else if (old != null && old.isDefaultAddress()) {
             a.setDefaultAddress(true); // không cho bỏ mặc định bằng cách bỏ tick; hãy đặt địa chỉ khác làm mặc định
         }
         if (a.getId() > 0) {
@@ -149,7 +144,7 @@ public class AccountService {
     }
 
     /**
-     * Đặt mặc định, bỏ mặc định các địa chỉ khác.
+     * Đặt mặc định (trang thanh toán điền sẵn địa chỉ này), bỏ mặc định các địa chỉ khác để luôn chỉ có một.
      */
     public void setDefaultAddress(int userId, int addressId) {
         if (findAddress(userId, addressId) == null) {
@@ -169,14 +164,14 @@ public class AccountService {
     }
 
     /**
-     * Đã yêu thích chưa.
+     * Đã yêu thích chưa, để trang chi tiết tô sẵn nút tim.
      */
     public boolean isInWishlist(int userId, int productId) {
         return wishlistDAO.exists(userId, productId);
     }
 
     /**
-     * Thêm vào yêu thích (bỏ qua nếu đã có).
+     * Thêm vào yêu thích; bấm hai lần không lỗi vì DAO bỏ qua khi đã có (khóa chính user_id, product_id).
      */
     public void addWishlist(int userId, int productId) {
         wishlistDAO.insert(userId, productId);
@@ -189,18 +184,4 @@ public class AccountService {
         wishlistDAO.delete(userId, productId);
     }
 
-    /**
-     * Số sản phẩm yêu thích.
-     */
-    public int countWishlist(int userId) {
-        return wishlistDAO.count(userId);
-    }
-
-    private static String trim(String s) {
-        return s == null ? "" : s.trim();
-    }
-
-    private static String emptyToNull(String s) {
-        return s == null || s.isBlank() ? null : s.trim();
-    }
 }

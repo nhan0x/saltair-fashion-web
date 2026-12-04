@@ -2,6 +2,7 @@ package com.fashionweb.model;
 
 import java.util.Date;
 
+/** Một dòng của bảng reviews, kèm tên người viết và tên sản phẩm (JOIN) để hiện ở trang sản phẩm và trang Admin. */
 public class Review {
 
     // ----- Cột trong bảng CSDL -----
@@ -19,9 +20,6 @@ public class Review {
     private String productName;
     private String productSlug;
     private String productImage;
-
-    public Review() {
-    }
 
     public int getId() {
         return id;

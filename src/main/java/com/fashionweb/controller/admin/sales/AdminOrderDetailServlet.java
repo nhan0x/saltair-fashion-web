@@ -1,6 +1,5 @@
 package com.fashionweb.controller.admin.sales;
 
-import com.fashionweb.controller.admin.AdminOpsParams;
 
 import com.fashionweb.constant.OrderStatus;
 import com.fashionweb.exception.ValidationException;
@@ -36,9 +35,10 @@ public class AdminOrderDetailServlet extends HttpServlet {
 
     private final OrderService orderService = new OrderService();
 
+    /** Hiện chi tiết một đơn cho Admin; mã đơn không có thì trả 404. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String code = AdminOpsParams.text(req, "code");
+        String code = WebUtil.text(req, "code");
         Order order = orderService.findByCode(code);
         if (order == null) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND);
@@ -48,13 +48,14 @@ public class AdminOrderDetailServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/admin/sales/order-detail.jsp").forward(req, resp);
     }
 
+    /** Chuyển trạng thái đơn (theo đúng thứ tự) hoặc hủy đơn kèm lý do, rồi quay lại trang chi tiết. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String code = AdminOpsParams.text(req, "orderCode");
+        String code = WebUtil.text(req, "orderCode");
         String action = req.getParameter("action");
         try {
             if ("updateStatus".equals(action)) {
-                OrderStatus next = AdminOpsParams.enumValue(OrderStatus.class, req.getParameter("status"));
+                OrderStatus next = WebUtil.enumValue(OrderStatus.class, req.getParameter("status"));
                 orderService.updateStatus(code, next);
                 WebUtil.flash(req, "Đã chuyển đơn " + code + " sang \"" + next.getLabel() + "\".", "success");
             } else if ("cancel".equals(action)) {

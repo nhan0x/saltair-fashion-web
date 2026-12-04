@@ -13,9 +13,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
 import java.util.Properties;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
- * Gửi email qua SMTP (dùng cho mail báo đăng nhập trang quản trị).
+ * Gửi email qua SMTP: link đặt mật khẩu (đăng ký, quên mật khẩu), mail cảm ơn đặt hàng, mail báo Admin đăng nhập.
  * Đọc thông tin từ src/main/resources/mail.properties (sao chép từ mail.properties.example).
  *
  * Không có mail.properties thì ứng dụng vẫn chạy bình thường; chỉ khi gọi {@link #send} mới báo lỗi.
@@ -23,6 +25,7 @@ import java.util.Properties;
  */
 public final class MailUtil {
 
+    private static final Logger LOG = Logger.getLogger(MailUtil.class.getName());
     private static final Properties PROPS = new Properties();
 
     static {
@@ -35,10 +38,11 @@ public final class MailUtil {
         }
     }
 
+    // Lớp tiện ích chỉ có hàm static, không tạo đối tượng.
     private MailUtil() {
     }
 
-    /** true khi mail.properties có auth.devCode=true (mặc định false). */
+    /** true khi mail.properties có auth.devCode=true (mặc định false): chạy thử trên máy không cần tài khoản SMTP. */
     public static boolean isDevCode() {
         return Boolean.parseBoolean(PROPS.getProperty("auth.devCode", "false").trim());
     }
@@ -67,6 +71,7 @@ public final class MailUtil {
         smtp.put("mail.smtp.timeout", "10000");
 
         Session session = Session.getInstance(smtp, new Authenticator() {
+            // Jakarta Mail gọi hàm này khi SMTP yêu cầu đăng nhập
             @Override
             protected PasswordAuthentication getPasswordAuthentication() {
                 return new PasswordAuthentication(username, password);
@@ -83,5 +88,25 @@ public final class MailUtil {
         message.setSubject(subject, "UTF-8");
         message.setText(body, "UTF-8");
         Transport.send(message);
+    }
+
+    /**
+     * Gửi mail trong luồng nền, lỗi chỉ ghi log. Có hàm này vì SMTP chậm vài giây hoặc lỗi không được làm chậm hay làm
+     * hỏng thao tác chính (đăng ký, đặt hàng, webhook payOS). auth.devCode bật thì ghi nội dung mail vào log thay vì gửi.
+     */
+    public static void sendAsync(String to, String subject, String body) {
+        if (isDevCode()) {
+            LOG.info("[DEV] Mail tới " + to + ": " + subject + "\n" + body);
+            return;
+        }
+        Thread t = new Thread(() -> {
+            try {
+                send(to, subject, body);
+            } catch (Exception e) {
+                LOG.log(Level.WARNING, "Không gửi được mail \"" + subject + "\" tới " + to, e);
+            }
+        }, "mail-sender");
+        t.setDaemon(true); // không giữ Tomcat lại khi tắt chỉ vì một mail đang gửi dở
+        t.start();
     }
 }

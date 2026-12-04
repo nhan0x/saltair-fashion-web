@@ -1,8 +1,8 @@
 package com.fashionweb.controller.shop;
 
-
 import com.fashionweb.constant.AppConstant;
 import com.fashionweb.constant.Role;
+import com.fashionweb.dto.RatingSummary;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Product;
 import com.fashionweb.model.Review;
@@ -20,7 +20,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,6 +48,7 @@ public class ProductDetailServlet extends HttpServlet {
     private final ReviewService reviewService = new ReviewService();
     private final AccountService accountService = new AccountService();
 
+    /** Đọc sản phẩm, đánh giá, quyền đánh giá, sản phẩm liên quan qua Service rồi hiện product-detail.jsp. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String slug = req.getParameter("slug");
@@ -58,18 +58,9 @@ public class ProductDetailServlet extends HttpServlet {
             return;
         }
 
-        // Đánh giá: mới nhất trước; đếm theo số sao (chỉ số 1..5, phần tử 0 không dùng)
+        // Đánh giá: mới nhất trước; thống kê sao do ReviewService tính từ chính danh sách này
         List<Review> reviews = reviewService.listVisibleByProduct(product.getId());
-        int[] breakdown = new int[6];
-        int total = 0;
-        int sum = 0;
-        for (Review r : reviews) {
-            int star = Math.min(5, Math.max(1, r.getRating()));
-            breakdown[star]++;
-            total++;
-            sum += star;
-        }
-        double avg = total == 0 ? 0 : Math.round(sum * 10.0 / total) / 10.0;
+        RatingSummary rating = ReviewService.summarize(reviews);
 
         // Khung ảnh: tối đa 4 ảnh (2 ảnh sản phẩm, 2 ảnh người mẫu mặc); chưa có ảnh phụ thì chỉ có ảnh chính
         List<String> galleryImages = productService.galleryImages(product);
@@ -88,13 +79,14 @@ public class ProductDetailServlet extends HttpServlet {
         req.setAttribute("canReview", canReview);
         req.setAttribute("myReview", myReview);
         req.setAttribute("inWishlist", inWishlist);
-        req.setAttribute("ratingBreakdown", breakdown);
-        req.setAttribute("reviewTotal", total);
-        req.setAttribute("reviewAvg", avg);
+        req.setAttribute("ratingBreakdown", rating.breakdown());
+        req.setAttribute("reviewTotal", rating.total());
+        req.setAttribute("reviewAvg", rating.average());
         req.setAttribute("shippingFee", AppConstant.SHIPPING_FEE);
         req.getRequestDispatcher("/WEB-INF/views/shop/product-detail.jsp").forward(req, resp);
     }
 
+    /** Khách gửi, sửa hoặc xóa đánh giá của mình; xong thì quay lại khối đánh giá (PRG để F5 không gửi lại). */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String slug = req.getParameter("slug");

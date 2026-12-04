@@ -5,11 +5,13 @@
 <%--
   ĐĂNG KÝ TÀI KHOẢN KHÁCH
     GET/POST /register -> RegisterServlet
+  Đăng ký chỉ cần họ tên và email. Hệ thống gửi link tới email để khách tự đặt mật khẩu (/reset-password), nên chỉ chủ
+  hộp thư mới dùng được tài khoản (sửa BUG-S01).
   Request attributes:
-    errors    : Map<String,String>   - (tùy chọn) lỗi theo ô: email, fullName, password, confirm
-  Tham số URL: redirect (trang quay lại sau khi đăng ký)
-  Form fields: email, fullName, password, confirm, redirect
-  app.js: data-pw-toggle (nút hiện/ẩn mật khẩu)
+    errors    : Map<String,String>   - (tùy chọn) lỗi theo ô: email, fullName
+    sent      : Boolean              - (tùy chọn) true khi đã gửi link đặt mật khẩu
+    sentEmail : String               - email đã gửi link
+  Form fields: email, fullName
 --%>
 <t:layout title="Đăng ký" description="Tạo tài khoản Saltair.">
   <jsp:attribute name="head"><link rel="stylesheet" href="${ctx}/assets/css/pages/account.css?v=5"></jsp:attribute>
@@ -20,53 +22,43 @@
           <div class="auth__intro acc-enter">
             <span class="t-label t-muted">Tài khoản</span>
             <h1 class="h-1">Tạo tài khoản</h1>
-            <p class="t-muted">Đã có tài khoản? <a class="link-underline" href="${ctx}/login${empty param.redirect ? '' : '?redirect='}${fn:escapeXml(param.redirect)}">Đăng nhập</a></p>
+            <p class="t-muted">Đã có tài khoản? <a class="link-underline" href="${ctx}/login">Đăng nhập</a></p>
           </div>
 
           <div class="acc-enter" style="--d:1">
             <%@ include file="/WEB-INF/views/common/flash.jspf" %>
-            <form class="auth-form" method="post" action="${ctx}/register">
-              <input type="hidden" name="redirect" value="${fn:escapeXml(param.redirect)}">
-
-              <div class="field">
-                <label class="field__label" for="reg-name">Họ tên</label>
-                <input class="input${not empty errors.fullName ? ' is-invalid' : ''}" id="reg-name" type="text" name="fullName"
-                       value="${fn:escapeXml(param.fullName)}" autocomplete="name" maxlength="100" required autofocus>
-                <c:if test="${not empty errors.fullName}"><span class="field__error"><c:out value="${errors.fullName}"/></span></c:if>
-              </div>
-
-              <div class="field">
-                <label class="field__label" for="reg-email">Email</label>
-                <input class="input${not empty errors.email ? ' is-invalid' : ''}" id="reg-email" type="email" name="email"
-                       value="${fn:escapeXml(param.email)}" placeholder="ban@gmail.com" autocomplete="username" maxlength="150" required>
-                <c:if test="${not empty errors.email}"><span class="field__error"><c:out value="${errors.email}"/></span></c:if>
-              </div>
-
-              <div class="field">
-                <label class="field__label" for="reg-password">Mật khẩu</label>
-                <div class="input-group">
-                  <input class="input${not empty errors.password ? ' is-invalid' : ''}" id="reg-password" type="password" name="password"
-                         autocomplete="new-password" minlength="8" maxlength="64" required>
-                  <button type="button" class="icon-btn input-group__btn" data-pw-toggle aria-label="Hiện mật khẩu" aria-pressed="false"><t:icon name="eye"/></button>
+            <c:choose>
+              <c:when test="${sent}">
+                <div class="alert alert--success mb-24" role="status" data-register-sent>
+                  <t:icon name="check-circle"/>
+                  <span>Đã gửi link đặt mật khẩu tới <strong><c:out value="${sentEmail}"/></strong>.</span>
                 </div>
-                <c:choose>
-                  <c:when test="${not empty errors.password}"><span class="field__error"><c:out value="${errors.password}"/></span></c:when>
-                  <c:otherwise><span class="field__hint">Tối thiểu 8 ký tự.</span></c:otherwise>
-                </c:choose>
-              </div>
+                <p class="t-muted">Mở email và bấm link để tự đặt mật khẩu, sau đó đăng nhập. Link có hiệu lực trong 30 phút và chỉ dùng được một lần. Chưa thấy mail? Hãy kiểm tra mục Spam.</p>
+                <p class="t-muted">Nếu email này đã từng đặt hàng, sau khi đặt mật khẩu bạn sẽ xem được các đơn cũ.</p>
+              </c:when>
+              <c:otherwise>
+                <form class="auth-form" method="post" action="${ctx}/register">
+                  <div class="field">
+                    <label class="field__label" for="reg-name">Họ tên</label>
+                    <input class="input${not empty errors.fullName ? ' is-invalid' : ''}" id="reg-name" type="text" name="fullName"
+                           value="${fn:escapeXml(param.fullName)}" autocomplete="name" maxlength="100" required autofocus>
+                    <c:if test="${not empty errors.fullName}"><span class="field__error"><c:out value="${errors.fullName}"/></span></c:if>
+                  </div>
 
-              <div class="field">
-                <label class="field__label" for="reg-confirm">Nhập lại mật khẩu</label>
-                <div class="input-group">
-                  <input class="input${not empty errors.confirm ? ' is-invalid' : ''}" id="reg-confirm" type="password" name="confirm"
-                         autocomplete="new-password" maxlength="64" required>
-                  <button type="button" class="icon-btn input-group__btn" data-pw-toggle aria-label="Hiện mật khẩu nhập lại" aria-pressed="false"><t:icon name="eye"/></button>
-                </div>
-                <c:if test="${not empty errors.confirm}"><span class="field__error"><c:out value="${errors.confirm}"/></span></c:if>
-              </div>
+                  <div class="field">
+                    <label class="field__label" for="reg-email">Email</label>
+                    <input class="input${not empty errors.email ? ' is-invalid' : ''}" id="reg-email" type="email" name="email"
+                           value="${fn:escapeXml(param.email)}" placeholder="ban@gmail.com" autocomplete="email" maxlength="150" required>
+                    <c:choose>
+                      <c:when test="${not empty errors.email}"><span class="field__error"><c:out value="${errors.email}"/></span></c:when>
+                      <c:otherwise><span class="field__hint">Chúng tôi gửi link tới email này để bạn tự đặt mật khẩu.</span></c:otherwise>
+                    </c:choose>
+                  </div>
 
-              <button class="btn btn--primary btn--block" type="submit">Tạo tài khoản</button>
-            </form>
+                  <button class="btn btn--primary btn--block" type="submit">Tạo tài khoản</button>
+                </form>
+              </c:otherwise>
+            </c:choose>
           </div>
         </div>
       </div>

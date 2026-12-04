@@ -18,6 +18,7 @@ import java.io.IOException;
  */
 public class StaticCacheFilter implements Filter {
 
+    /** Gắn header Cache-Control cho file tĩnh, để sửa CSS/JS xong tải lại trang là thấy ngay. */
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {

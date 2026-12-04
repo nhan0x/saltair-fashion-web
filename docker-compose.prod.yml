@@ -1,0 +1,44 @@
+# Môi trường production trên máy chủ: chạy chồng lên docker-compose.yml.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#   (job CD trong .github/workflows/ci.yml gọi lệnh này qua deploy/deploy.sh)
+#
+# Khác với chạy thử trên máy:
+#   - Caddy làm reverse proxy, tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt) cho tên miền; chỉ Caddy mở cổng 80, 443.
+#   - App chỉ nghe ở 127.0.0.1 (APP_PORT=127.0.0.1:8080 trong .env), Internet không gọi thẳng vào Tomcat được.
+#   - Mật khẩu PostgreSQL và thư mục cấu hình (db, mail, payOS, Cloudinary) lấy từ file .env trên máy chủ, không nằm trong repo.
+#   - Container tự khởi động lại khi máy chủ khởi động lại hoặc bị lỗi.
+#
+# Biến bắt buộc trong file .env (cạnh file này, đã nằm trong .gitignore), xem deploy/README.md:
+#   DOMAIN, POSTGRES_PASSWORD, CONFIG_DIR, APP_PORT=127.0.0.1:8080
+services:
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong .env}
+
+  app:
+    restart: unless-stopped
+    volumes:
+      # Thay cho ./docker/config: thư mục cấu hình thật trên máy chủ (db.properties với mật khẩu mạnh, mail, payment...)
+      - ${CONFIG_DIR:?Thiếu CONFIG_DIR trong .env}:/config:ro
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Thiếu DOMAIN trong .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # chứng chỉ HTTPS, giữ lại giữa các lần triển khai
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

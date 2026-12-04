@@ -9,12 +9,10 @@ import com.fashionweb.model.Order;
 import com.fashionweb.model.OrderDetail;
 import com.fashionweb.model.User;
 import com.fashionweb.util.MailUtil;
-import jakarta.mail.MessagingException;
+import com.fashionweb.util.MoneyUtil;
+import com.fashionweb.util.TextUtil;
 
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.text.SimpleDateFormat;
-import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -27,7 +25,7 @@ import java.util.logging.Logger;
  * <p>Gửi trong luồng nền, lỗi chỉ ghi log để không ảnh hưởng việc đặt hàng hay xử lý webhook. Mail gửi tới email của
  * tài khoản sở hữu đơn (khách vãng lai: email họ nhập lúc đặt). auth.devCode bật thì không gửi mà ghi nội dung vào log.
  *
- * <p>buildSubject, buildBody và money là hàm thuần, không cần database nên test được trực tiếp.
+ * <p>buildSubject, buildBody là hàm thuần, không cần database nên test được trực tiếp.
  */
 public class OrderMailService {
 
@@ -37,39 +35,25 @@ public class OrderMailService {
     private final OrderDetailDAO orderDetailDAO = new OrderDetailDAO();
     private final UserDAO userDAO = new UserDAO();
 
-    /** Gửi mail cảm ơn cho đơn orderCode trong luồng nền. Đọc đơn từ database nên gọi sau khi transaction đã commit. */
+    /**
+     * Gửi mail cảm ơn cho đơn orderCode (gửi nền qua MailUtil.sendAsync). Đọc lại đơn từ database nên gọi sau khi
+     * transaction đã commit. Lỗi chỉ ghi log: không được làm hỏng việc đặt hàng hay xử lý webhook đã thành công.
+     */
     public void sendThankYouAsync(String orderCode) {
-        Thread t = new Thread(() -> {
-            try {
-                sendThankYou(orderCode);
-            } catch (Exception e) {
-                LOG.log(Level.WARNING, "Không gửi được mail cảm ơn đặt hàng " + orderCode, e);
+        try {
+            Order order = orderDAO.findByCode(orderCode);
+            User customer = order == null ? null : userDAO.findById(order.getUserId());
+            if (customer == null || TextUtil.isBlank(customer.getEmail())) {
+                return;
             }
-        }, "order-thank-you-mail");
-        t.setDaemon(true);
-        t.start();
+            order.setItems(orderDetailDAO.findByOrder(order.getId()));
+            MailUtil.sendAsync(customer.getEmail(), buildSubject(order), buildBody(order));
+        } catch (RuntimeException e) {
+            LOG.log(Level.WARNING, "Không chuẩn bị được mail cảm ơn đặt hàng " + orderCode, e);
+        }
     }
 
-    void sendThankYou(String orderCode) throws MessagingException {
-        Order order = orderDAO.findByCode(orderCode);
-        if (order == null) {
-            return;
-        }
-        User customer = userDAO.findById(order.getUserId());
-        if (customer == null || customer.getEmail() == null || customer.getEmail().isBlank()) {
-            return;
-        }
-        order.setItems(orderDetailDAO.findByOrder(order.getId()));
-        String subject = buildSubject(order);
-        String body = buildBody(order);
-        if (MailUtil.isDevCode()) {
-            LOG.info("[DEV] Mail cảm ơn đặt hàng gửi tới " + customer.getEmail() + ":\n" + subject + "\n\n" + body);
-            return;
-        }
-        MailUtil.send(customer.getEmail(), subject, body);
-    }
-
-    /** Tiêu đề mail. */
+    /** Tiêu đề mail, có mã đơn để khách tìm lại trong hộp thư. */
     static String buildSubject(Order o) {
         return "Saltair cảm ơn bạn đã đặt hàng - đơn " + o.getOrderCode();
     }
@@ -136,10 +120,8 @@ public class OrderMailService {
         return sb.toString();
     }
 
-    /** Số tiền VND có dấu chấm ngăn cách hàng nghìn, ví dụ 1250000 -> "1.250.000đ". */
-    static String money(long amount) {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.ROOT);
-        symbols.setGroupingSeparator('.');
-        return new DecimalFormat("#,##0", symbols).format(amount) + "đ";
+    /** Gọi ngắn cho MoneyUtil.format, để các dòng tiền trong buildBody dễ đọc. */
+    private static String money(long amount) {
+        return MoneyUtil.format(amount);
     }
 }

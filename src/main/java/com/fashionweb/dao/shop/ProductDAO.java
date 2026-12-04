@@ -12,7 +12,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,17 +28,15 @@ public class ProductDAO {
 
     /** Cột sản phẩm kèm số liệu hiển thị: điểm và số đánh giá (bỏ đánh giá ẩn), số đã bán (đơn chưa hủy), tổng tồn. */
     private static final String SELECT_WITH_STATS = "SELECT p.*, c.name AS category_name, c.slug AS category_slug, "
-            + "COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.product_id = p.id AND r.is_hidden = 0), 0) AS avg_rating, "
-            + "(SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id AND r.is_hidden = 0) AS review_count, "
+            + "COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.product_id = p.id AND r.is_hidden = FALSE), 0) AS avg_rating, "
+            + "(SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id AND r.is_hidden = FALSE) AS review_count, "
             + "COALESCE((SELECT SUM(od.quantity) FROM order_details od JOIN orders o ON o.id = od.order_id "
             + "  WHERE od.product_id = p.id AND o.status <> 'CANCELLED'), 0) AS sold_count, "
-            + "COALESCE((SELECT SUM(v.stock) FROM product_variants v WHERE v.product_id = p.id), 0) AS stock_total, "
-            // Ảnh thứ hai trong khung ảnh (#82), thẻ sản phẩm hiện khi rê chuột (#89)
-            + "(SELECT pi.image FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order, pi.id LIMIT 1 OFFSET 1) AS hover_image "
+            + "COALESCE((SELECT SUM(v.stock) FROM product_variants v WHERE v.product_id = p.id), 0) AS stock_total "
             + "FROM products p JOIN categories c ON c.id = p.category_id ";
 
     /** Chỉ sản phẩm đang bán: chưa xóa mềm và danh mục chưa xóa mềm. */
-    private static final String VISIBLE = "WHERE p.is_deleted = 0 AND c.is_deleted = 0 ";
+    private static final String VISIBLE = "WHERE p.is_deleted = FALSE AND c.is_deleted = FALSE ";
 
     /**
      * SELECT có lọc, sắp xếp, phân trang (LIMIT/OFFSET) và đếm tổng.
@@ -50,7 +47,7 @@ public class ProductDAO {
         List<Object> params = new ArrayList<>();
         if (q != null && !q.isBlank()) {
             // utf8mb4_unicode_ci: không phân biệt hoa thường và dấu ("ao" khớp "Áo")
-            where.append("AND p.name LIKE ? ESCAPE '!' ");
+            where.append("AND p.name ILIKE ? ESCAPE '!' ");
             params.add("%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
         }
         if (categorySlug != null && !categorySlug.isBlank()) {
@@ -67,12 +64,12 @@ public class ProductDAO {
         }
         if (colorCode != null && !colorCode.isBlank()) {
             where.append("AND EXISTS (SELECT 1 FROM product_variants v JOIN colors co ON co.id = v.color_id "
-                    + "WHERE v.product_id = p.id AND co.code = ? AND co.is_deleted = 0) ");
+                    + "WHERE v.product_id = p.id AND co.code = ? AND co.is_deleted = FALSE) ");
             params.add(colorCode);
         }
         if (sizeName != null && !sizeName.isBlank()) {
             where.append("AND EXISTS (SELECT 1 FROM product_variants v JOIN sizes s ON s.id = v.size_id "
-                    + "WHERE v.product_id = p.id AND s.name = ? AND s.is_deleted = 0) ");
+                    + "WHERE v.product_id = p.id AND s.name = ? AND s.is_deleted = FALSE) ");
             params.add(sizeName);
         }
 
@@ -120,7 +117,7 @@ public class ProductDAO {
     public List<Product> findAllNames() {
         List<Product> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT id, name, slug FROM products WHERE is_deleted = 0 ORDER BY name");
+             PreparedStatement ps = con.prepareStatement("SELECT id, name, slug FROM products WHERE is_deleted = FALSE ORDER BY name");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Product p = new Product();
@@ -143,7 +140,7 @@ public class ProductDAO {
             return List.of();
         }
         String sql = "SELECT p.name FROM products p JOIN categories c ON c.id = p.category_id "
-                + VISIBLE + "AND p.name LIKE ? ESCAPE '!' ORDER BY p.created_at DESC, p.id DESC LIMIT ?";
+                + VISIBLE + "AND p.name ILIKE ? ESCAPE '!' ORDER BY p.created_at DESC, p.id DESC LIMIT ?";
         String pattern = "%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         List<String> names = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
@@ -166,7 +163,7 @@ public class ProductDAO {
      */
     public List<Product> findDeleted() {
         try (Connection con = DBContext.getConnection()) {
-            return queryList(con, SELECT_WITH_STATS + "WHERE p.is_deleted = 1 ORDER BY p.deleted_at DESC, p.id DESC", List.of());
+            return queryList(con, SELECT_WITH_STATS + "WHERE p.is_deleted = TRUE ORDER BY p.deleted_at DESC, p.id DESC", List.of());
         } catch (SQLException e) {
             throw new DataAccessException("Lỗi đọc sản phẩm đã xóa", e);
         }
@@ -178,7 +175,7 @@ public class ProductDAO {
     public Boolean isCategoryDeletedOfDeletedProduct(int productId) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT c.is_deleted FROM products p JOIN categories c ON c.id = p.category_id "
-                     + "WHERE p.id = ? AND p.is_deleted = 1")) {
+                     + "WHERE p.id = ? AND p.is_deleted = TRUE")) {
             ps.setInt(1, productId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getBoolean(1) : null;
@@ -193,18 +190,18 @@ public class ProductDAO {
      */
     public List<Product> findLowestStock(int n) {
         try (Connection con = DBContext.getConnection()) {
-            return queryList(con, SELECT_WITH_STATS + "WHERE p.is_deleted = 0 ORDER BY stock_total ASC, p.id LIMIT ?", List.of(n));
+            return queryList(con, SELECT_WITH_STATS + "WHERE p.is_deleted = FALSE ORDER BY stock_total ASC, p.id LIMIT ?", List.of(n));
         } catch (SQLException e) {
             throw new DataAccessException("Lỗi đọc sản phẩm sắp hết hàng", e);
         }
     }
 
     /**
-     * n sản phẩm nổi bật (is_featured = 1) đang bán, mới nhất trước.
+     * n sản phẩm nổi bật (is_featured = TRUE) đang bán, mới nhất trước.
      */
     public List<Product> findFeatured(int n) {
         try (Connection con = DBContext.getConnection()) {
-            List<Product> list = queryList(con, SELECT_WITH_STATS + VISIBLE + "AND p.is_featured = 1 " + orderBy("newest") + "LIMIT ?", List.of(n));
+            List<Product> list = queryList(con, SELECT_WITH_STATS + VISIBLE + "AND p.is_featured = TRUE " + orderBy("newest") + "LIMIT ?", List.of(n));
             loadColors(con, list);
             loadSizes(con, list);
             return list;
@@ -245,31 +242,11 @@ public class ProductDAO {
      */
     public Product findById(int id) {
         try (Connection con = DBContext.getConnection()) {
-            List<Product> list = queryList(con, SELECT_WITH_STATS + "WHERE p.is_deleted = 0 AND p.id = ?", List.of(id));
+            List<Product> list = queryList(con, SELECT_WITH_STATS + "WHERE p.is_deleted = FALSE AND p.id = ?", List.of(id));
             return list.isEmpty() ? null : list.get(0);
         } catch (SQLException e) {
             throw new DataAccessException("Lỗi đọc sản phẩm theo id", e);
         }
-    }
-
-    /**
-     * Ảnh của khung ảnh trang chi tiết (bảng product_images), theo sort_order. Rỗng nếu sản phẩm chưa có ảnh phụ.
-     */
-    public List<String> findImages(int productId) {
-        List<String> list = new ArrayList<>();
-        try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(
-                     "SELECT image FROM product_images WHERE product_id = ? ORDER BY sort_order, id")) {
-            ps.setInt(1, productId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    list.add(rs.getString("image"));
-                }
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("Lỗi đọc ảnh sản phẩm", e);
-        }
-        return list;
     }
 
     /**
@@ -278,7 +255,7 @@ public class ProductDAO {
     public List<ProductVariant> findVariants(int productId) {
         String sql = "SELECT v.*, co.name AS color_name, co.hex_code, s.name AS size_name "
                 + "FROM product_variants v JOIN colors co ON co.id = v.color_id JOIN sizes s ON s.id = v.size_id "
-                + "WHERE v.product_id = ? AND co.is_deleted = 0 AND s.is_deleted = 0 ORDER BY s.sort_order, s.id, co.id";
+                + "WHERE v.product_id = ? AND co.is_deleted = FALSE AND s.is_deleted = FALSE ORDER BY s.sort_order, s.id, co.id";
         List<ProductVariant> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -308,10 +285,10 @@ public class ProductDAO {
      * Trang vượt quá trang cuối thì lấy trang cuối.
      */
     public Page<Product> findPageForAdmin(String q, String categorySlug, int page, int pageSize) {
-        StringBuilder where = new StringBuilder("WHERE p.is_deleted = 0 ");
+        StringBuilder where = new StringBuilder("WHERE p.is_deleted = FALSE ");
         List<Object> params = new ArrayList<>();
         if (q != null && !q.isBlank()) {
-            where.append("AND p.name LIKE ? ESCAPE '!' ");
+            where.append("AND p.name ILIKE ? ESCAPE '!' ");
             params.add("%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
         }
         if (categorySlug != null && !categorySlug.isBlank()) {
@@ -362,7 +339,7 @@ public class ProductDAO {
     public int insert(Connection con, Product p) throws SQLException {
         String sql = "INSERT INTO products (category_id, name, slug, description, price, image, image_thumb, is_featured) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             bindProduct(ps, p);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -377,7 +354,7 @@ public class ProductDAO {
      */
     public void update(Connection con, Product p) throws SQLException {
         String sql = "UPDATE products SET category_id = ?, name = ?, slug = ?, description = ?, price = ?, image = ?, "
-                + "image_thumb = ?, is_featured = ? WHERE id = ? AND is_deleted = 0";
+                + "image_thumb = ?, is_featured = ?, updated_at = NOW() WHERE id = ? AND is_deleted = FALSE";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             bindProduct(ps, p);
             ps.setInt(9, p.getId());
@@ -386,14 +363,12 @@ public class ProductDAO {
     }
 
     /**
-     * INSERT ... ON DUPLICATE KEY UPDATE stock theo UNIQUE (product_id, color_id, size_id), nên mỗi cặp màu x size
-     * chỉ có một biến thể. Biến thể không còn trong danh sách gửi lên: xóa nếu chưa nằm trong đơn hay giỏ nào,
-     * ngược lại đặt tồn = 0 (giữ dòng để đơn cũ còn tham chiếu được).
+     * INSERT ... ON CONFLICT (product_id, color_id, size_id) DO UPDATE SET stock = EXCLUDED.stock.
      */
     public void upsertVariants(Connection con, int productId, List<ProductVariant> variants) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
                 "INSERT INTO product_variants (product_id, color_id, size_id, stock) VALUES (?, ?, ?, ?) "
-                        + "ON DUPLICATE KEY UPDATE stock = VALUES(stock)")) {
+                        + "ON CONFLICT (product_id, color_id, size_id) DO UPDATE SET stock = EXCLUDED.stock")) {
             for (ProductVariant v : variants) {
                 ps.setInt(1, productId);
                 ps.setInt(2, v.getColorId());
@@ -431,8 +406,8 @@ public class ProductDAO {
      */
     public boolean setDeleted(int id, boolean deleted) {
         String sql = deleted
-                ? "UPDATE products SET is_deleted = 1, deleted_at = NOW() WHERE id = ? AND is_deleted = 0"
-                : "UPDATE products SET is_deleted = 0, deleted_at = NULL WHERE id = ? AND is_deleted = 1";
+                ? "UPDATE products SET is_deleted = TRUE, deleted_at = NOW() WHERE id = ? AND is_deleted = FALSE"
+                : "UPDATE products SET is_deleted = FALSE, deleted_at = NULL WHERE id = ? AND is_deleted = TRUE";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -478,6 +453,7 @@ public class ProductDAO {
         };
     }
 
+    /** Gắn danh sách tham số dựng động (theo bộ lọc) vào PreparedStatement theo thứ tự. */
     private static void bind(PreparedStatement ps, List<Object> params) throws SQLException {
         for (int i = 0; i < params.size(); i++) {
             Object v = params.get(i);
@@ -491,6 +467,7 @@ public class ProductDAO {
         }
     }
 
+    /** Gắn các cột của sản phẩm vào câu INSERT/UPDATE theo cùng thứ tự, dùng chung cho hai câu. */
     private static void bindProduct(PreparedStatement ps, Product p) throws SQLException {
         ps.setInt(1, p.getCategoryId());
         ps.setString(2, p.getName());
@@ -502,6 +479,7 @@ public class ProductDAO {
         ps.setBoolean(8, p.isFeatured());
     }
 
+    /** Chạy câu SELECT trả danh sách Product kèm số liệu (sao, đã bán, tồn kho) trên Connection có sẵn. */
     private List<Product> queryList(Connection con, String sql, List<Object> params) throws SQLException {
         List<Product> list = new ArrayList<>();
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -528,7 +506,7 @@ public class ProductDAO {
             in.append(in.length() == 0 ? "?" : ", ?");
         }
         String sql = "SELECT v.product_id, s.id, s.name, s.sort_order FROM product_variants v JOIN sizes s ON s.id = v.size_id "
-                + "WHERE s.is_deleted = 0 AND v.stock > 0 AND v.product_id IN (" + in + ") "
+                + "WHERE s.is_deleted = FALSE AND v.stock > 0 AND v.product_id IN (" + in + ") "
                 + "GROUP BY v.product_id, s.id, s.name, s.sort_order ORDER BY v.product_id, s.sort_order, s.id";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             int i = 1;
@@ -560,7 +538,7 @@ public class ProductDAO {
             in.append(in.length() == 0 ? "?" : ", ?");
         }
         String sql = "SELECT DISTINCT v.product_id, co.* FROM product_variants v JOIN colors co ON co.id = v.color_id "
-                + "WHERE co.is_deleted = 0 AND v.product_id IN (" + in + ") ORDER BY v.product_id, co.id";
+                + "WHERE co.is_deleted = FALSE AND v.product_id IN (" + in + ") ORDER BY v.product_id, co.id";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             int i = 1;
             for (Integer id : byId.keySet()) {
@@ -579,6 +557,7 @@ public class ProductDAO {
         }
     }
 
+    /** Chuyển một dòng kết quả thành Product (chỉ cột của bảng products). */
     private Product map(ResultSet rs) throws SQLException {
         Product p = new Product();
         p.setId(rs.getInt("id"));
@@ -597,6 +576,7 @@ public class ProductDAO {
         return p;
     }
 
+    /** Như map, thêm các cột tính sẵn trong câu SELECT: điểm sao, số đánh giá, đã bán, tổng tồn kho. */
     private Product mapWithStats(ResultSet rs) throws SQLException {
         Product p = map(rs);
         p.setCategoryName(rs.getString("category_name"));
@@ -605,7 +585,6 @@ public class ProductDAO {
         p.setReviewCount(rs.getInt("review_count"));
         p.setSoldCount(rs.getInt("sold_count"));
         p.setStockTotal(rs.getInt("stock_total"));
-        p.setHoverImage(rs.getString("hover_image"));
         return p;
     }
 }

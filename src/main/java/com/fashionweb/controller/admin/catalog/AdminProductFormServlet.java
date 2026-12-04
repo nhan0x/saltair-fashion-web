@@ -32,6 +32,7 @@ public class AdminProductFormServlet extends HttpServlet {
 
     private final ProductService productService = new ProductService();
 
+    /** Hiện form thêm (không có id) hoặc sửa (có id) sản phẩm kèm bảng biến thể màu x size. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String idParam = req.getParameter("id");

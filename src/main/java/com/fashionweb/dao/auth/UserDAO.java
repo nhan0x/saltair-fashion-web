@@ -10,7 +10,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,7 +24,7 @@ public class UserDAO {
      * SELECT theo email.
      */
     public User findByEmail(String email) {
-        return findOne("SELECT * FROM users WHERE email = ?", email);
+        return findOne("SELECT * FROM users WHERE LOWER(email) = LOWER(?)", email);
     }
 
     /**
@@ -39,15 +38,14 @@ public class UserDAO {
      * INSERT, trả id. passwordHash = null khi tạo tài khoản cho đơn của khách chưa đăng nhập (chưa đăng nhập được).
      */
     public int insert(User u, String passwordHash) {
-        String sql = "INSERT INTO users (email, password_hash, full_name, phone, role, is_active) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO users (email, password_hash, full_name, phone, role) VALUES (?, ?, ?, ?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             ps.setString(1, u.getEmail());
             ps.setString(2, passwordHash);
             ps.setString(3, u.getFullName());
             ps.setString(4, u.getPhone());
             ps.setString(5, u.getRole().name());
-            ps.setBoolean(6, u.isActive());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 keys.next();
@@ -77,16 +75,11 @@ public class UserDAO {
      * UPDATE password_hash.
      */
     public void updatePasswordHash(int id, String passwordHash) {
-        executeUpdate("UPDATE users SET password_hash = ? WHERE id = ?", passwordHash, id);
+        executeUpdate("UPDATE users SET password_hash = ?, updated_at = NOW() WHERE id = ?", passwordHash, id);
     }
 
-    /**
-     * true nếu email đã có tài khoản (không phân biệt hoa thường).
-     */
-    public boolean existsByEmail(String email) {
-        return findByEmail(email) != null;
-    }
 
+    /** Chạy câu SELECT trả tối đa một User theo một tham số (id hoặc email). */
     private User findOne(String sql, Object param) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -103,6 +96,7 @@ public class UserDAO {
         }
     }
 
+    /** Chuyển một dòng kết quả thành User (không đọc password_hash, để mật khẩu băm không lọt ra JSP). */
     private User map(ResultSet rs) throws SQLException {
         User u = new User();
         u.setId(rs.getInt("id"));
@@ -110,7 +104,6 @@ public class UserDAO {
         u.setFullName(rs.getString("full_name"));
         u.setPhone(rs.getString("phone"));
         u.setRole(Role.valueOf(rs.getString("role")));
-        u.setActive(rs.getBoolean("is_active"));
         u.setCreatedAt(rs.getTimestamp("created_at"));
         u.setUpdatedAt(rs.getTimestamp("updated_at"));
         return u;
@@ -120,39 +113,11 @@ public class UserDAO {
      * UPDATE.
      */
     public void updateProfile(int id, String fullName, String phone) {
-        executeUpdate("UPDATE users SET full_name = ?, phone = ? WHERE id = ?", fullName, phone, id);
+        executeUpdate("UPDATE users SET full_name = ?, phone = ?, updated_at = NOW() WHERE id = ?", fullName, phone, id);
     }
 
-    /**
-     * UPDATE is_active.
-     */
-    public void setActive(int id, boolean active) {
-        executeUpdate("UPDATE users SET is_active = ? WHERE id = ?", active, id);
-    }
 
-    /**
-     * UPDATE role.
-     */
-    public void setRole(int id, Role role) {
-        executeUpdate("UPDATE users SET role = ? WHERE id = ?", role.name(), id);
-    }
-
-    /**
-     * Số đơn hàng của user (mọi trạng thái).
-     */
-    public int countOrders(int userId) {
-        try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM orders WHERE user_id = ?")) {
-            ps.setInt(1, userId);
-            try (ResultSet rs = ps.executeQuery()) {
-                rs.next();
-                return rs.getInt(1);
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("Lỗi đếm đơn hàng của người dùng", e);
-        }
-    }
-
+    /** Chạy câu UPDATE với tham số bất kỳ; gom try-with-resources và bọc lỗi. */
     private void executeUpdate(String sql, Object... params) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -173,7 +138,7 @@ public class UserDAO {
         List<Object> params = new ArrayList<>();
         if (q != null && !q.isBlank()) {
             String like = "%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-            where.append("AND (u.email LIKE ? ESCAPE '!' OR u.full_name LIKE ? ESCAPE '!') ");
+            where.append("AND (u.email ILIKE ? ESCAPE '!' OR u.full_name ILIKE ? ESCAPE '!') ");
             params.add(like);
             params.add(like);
         }

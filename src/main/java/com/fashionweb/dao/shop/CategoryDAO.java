@@ -8,7 +8,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,13 +20,13 @@ public class CategoryDAO {
 
     /** Số sản phẩm đang bán (chưa xóa mềm) của danh mục. */
     private static final String PRODUCT_COUNT =
-            "(SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_deleted = 0) AS product_count";
+            "(SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_deleted = FALSE) AS product_count";
 
     /**
-     * SELECT kèm COUNT sản phẩm, is_deleted = 0.
+     * SELECT kèm COUNT sản phẩm, is_deleted = FALSE.
      */
     public List<Category> findAll() {
-        String sql = "SELECT c.*, " + PRODUCT_COUNT + " FROM categories c WHERE c.is_deleted = 0 ORDER BY c.id";
+        String sql = "SELECT c.*, " + PRODUCT_COUNT + " FROM categories c WHERE c.is_deleted = FALSE ORDER BY c.id";
         return queryList(sql);
     }
 
@@ -39,7 +38,7 @@ public class CategoryDAO {
             return List.of();
         }
         String sql = "SELECT c.*, " + PRODUCT_COUNT
-                + " FROM categories c WHERE c.is_deleted = 0 AND c.name LIKE ? ESCAPE '!' ORDER BY c.id";
+                + " FROM categories c WHERE c.is_deleted = FALSE AND c.name ILIKE ? ESCAPE '!' ORDER BY c.id";
         String pattern = "%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         List<Category> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
@@ -60,7 +59,7 @@ public class CategoryDAO {
      * SELECT theo slug (chỉ danh mục chưa xóa mềm). null nếu không có.
      */
     public Category findBySlug(String slug) {
-        String sql = "SELECT c.*, " + PRODUCT_COUNT + " FROM categories c WHERE c.slug = ? AND c.is_deleted = 0";
+        String sql = "SELECT c.*, " + PRODUCT_COUNT + " FROM categories c WHERE c.slug = ? AND c.is_deleted = FALSE";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, slug);
@@ -78,7 +77,7 @@ public class CategoryDAO {
     public int insert(Category c) {
         String sql = "INSERT INTO categories (name, slug, image) VALUES (?, ?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             ps.setString(1, c.getName());
             ps.setString(2, c.getSlug());
             ps.setString(3, c.getImage());
@@ -114,8 +113,8 @@ public class CategoryDAO {
      */
     public void setDeleted(int id, boolean deleted) {
         String sql = deleted
-                ? "UPDATE categories SET is_deleted = 1, deleted_at = NOW() WHERE id = ?"
-                : "UPDATE categories SET is_deleted = 0, deleted_at = NULL WHERE id = ?";
+                ? "UPDATE categories SET is_deleted = TRUE, deleted_at = NOW() WHERE id = ?"
+                : "UPDATE categories SET is_deleted = FALSE, deleted_at = NULL WHERE id = ?";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -145,7 +144,7 @@ public class CategoryDAO {
      * Danh mục đã xóa mềm, mới xóa trước (cho Thùng rác).
      */
     public List<Category> findDeleted() {
-        String sql = "SELECT c.*, " + PRODUCT_COUNT + " FROM categories c WHERE c.is_deleted = 1 ORDER BY c.deleted_at DESC";
+        String sql = "SELECT c.*, " + PRODUCT_COUNT + " FROM categories c WHERE c.is_deleted = TRUE ORDER BY c.deleted_at DESC";
         return queryList(sql);
     }
 
@@ -167,6 +166,7 @@ public class CategoryDAO {
         }
     }
 
+    /** Chạy câu SELECT không tham số trả danh sách Category (kèm số sản phẩm đang bán). */
     private List<Category> queryList(String sql) {
         List<Category> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
@@ -181,6 +181,7 @@ public class CategoryDAO {
         return list;
     }
 
+    /** Chuyển một dòng kết quả thành Category. */
     private Category map(ResultSet rs) throws SQLException {
         Category c = new Category();
         c.setId(rs.getInt("id"));

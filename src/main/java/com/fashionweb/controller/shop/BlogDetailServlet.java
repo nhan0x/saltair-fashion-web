@@ -23,6 +23,7 @@ public class BlogDetailServlet extends HttpServlet {
 
     private final BlogService blogService = new BlogService();
 
+    /** Hiện một bài viết đang đăng kèm vài bài khác; slug sai hoặc bài đang ẩn thì trả 404. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Blog blog = blogService.findPublishedBySlug(req.getParameter("slug"));

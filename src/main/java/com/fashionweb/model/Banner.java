@@ -2,6 +2,7 @@ package com.fashionweb.model;
 
 import java.util.Date;
 
+/** Một dòng của bảng banners: ảnh lớn ở đầu trang chủ, Admin bật tắt và sắp thứ tự. */
 public class Banner {
 
     // ----- Cột trong bảng CSDL -----
@@ -12,9 +13,6 @@ public class Banner {
     private int sortOrder;
     private boolean active;
     private Date createdAt;
-
-    public Banner() {
-    }
 
     public int getId() {
         return id;

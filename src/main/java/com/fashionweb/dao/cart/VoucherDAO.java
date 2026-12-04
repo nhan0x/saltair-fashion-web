@@ -9,7 +9,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
@@ -98,7 +97,7 @@ public class VoucherDAO {
         String sql = "INSERT INTO vouchers (code, description, discount_type, discount_value, max_discount, min_order_amount, "
                 + "category_id, start_date, end_date, usage_limit, per_user_limit, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             ps.setString(1, v.getCode());
             int i = bindEditable(ps, v, 2);
             ps.setBoolean(i, v.isActive());
@@ -179,6 +178,7 @@ public class VoucherDAO {
         }
     }
 
+    /** Gắn các cột Admin được sửa vào câu INSERT/UPDATE theo cùng thứ tự, dùng chung cho hai câu. */
     private int bindEditable(PreparedStatement ps, Voucher v, int i) throws SQLException {
         ps.setString(i++, v.getDescription());
         ps.setString(i++, v.getDiscountType().name());
@@ -201,6 +201,7 @@ public class VoucherDAO {
         return i;
     }
 
+    /** Chạy câu SELECT trả tối đa một Voucher theo một tham số (id hoặc code). */
     private Voucher findOne(String sql, Object param) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -217,6 +218,7 @@ public class VoucherDAO {
         }
     }
 
+    /** Chuyển một dòng kết quả thành Voucher (kèm tên danh mục áp dụng nếu có). */
     private Voucher map(ResultSet rs) throws SQLException {
         Voucher v = new Voucher();
         v.setId(rs.getInt("id"));

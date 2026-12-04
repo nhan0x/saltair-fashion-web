@@ -2,6 +2,7 @@ package com.fashionweb.model;
 
 import java.util.Date;
 
+/** Một dòng của bảng colors: tên màu, mã (dùng trên URL bộ lọc) và mã hex để vẽ ô màu. */
 public class Color {
 
     // ----- Cột trong bảng CSDL -----
@@ -11,9 +12,6 @@ public class Color {
     private String hexCode;
     private boolean deleted;
     private Date deletedAt;
-
-    public Color() {
-    }
 
     public int getId() {
         return id;

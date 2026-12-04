@@ -13,9 +13,11 @@ public final class SlugUtil {
     private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
     private static final Pattern NON_ALNUM = Pattern.compile("[^a-z0-9]+");
 
+    // Lớp tiện ích chỉ có hàm static, không tạo đối tượng.
     private SlugUtil() {
     }
 
+    /** Tên tiếng Việt có dấu -> slug cho URL và mã màu; để trống slug trên form thì Service tự sinh bằng hàm này. */
     public static String toSlug(String text) {
         if (text == null) {
             return "";
@@ -29,6 +31,7 @@ public final class SlugUtil {
         return s;
     }
 
+    /** Slug người dùng tự nhập có đúng định dạng không (chặn khoảng trắng, chữ hoa, dấu, gạch ngang thừa). */
     public static boolean isValid(String slug) {
         return slug != null && SLUG_PATTERN.matcher(slug).matches();
     }

@@ -4,7 +4,7 @@ Thư mục này được mount vào container tại `/config`. Ứng dụng đ�
 
 | File | Có sẵn? | Tác dụng |
 |---|---|---|
-| `db.properties` | Có (đã điền sẵn cho compose) | Kết nối MySQL trong compose |
+| `db.properties` | Có (đã điền sẵn cho compose) | Kết nối PostgreSQL trong compose |
 | `mail.properties` | Không (chứa mật khẩu) | Bật gửi mail. Sao chép từ `src/main/resources/mail.properties.example` rồi điền |
 | `payment.properties` | Không (chứa khóa payOS) | Bật thanh toán chuyển khoản. Sao chép từ `payment.properties.example` |
 | `cloudinary.properties` | Không (chứa khóa) | Bật upload ảnh lên Cloudinary. Sao chép từ `cloudinary.properties.example` |
