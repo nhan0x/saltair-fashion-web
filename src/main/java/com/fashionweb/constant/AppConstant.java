@@ -1,7 +1,9 @@
 package com.fashionweb.constant;
 
+/** Hằng số dùng chung: phí ship, số dòng mỗi trang, tên thuộc tính session. Gom một chỗ để đổi một lần. */
 public final class AppConstant {
 
+    /** Chỉ chứa hằng số, không tạo đối tượng. */
     private AppConstant() {
     }
 

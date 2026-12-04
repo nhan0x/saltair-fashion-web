@@ -8,7 +8,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,7 +22,7 @@ public class BannerDAO {
      * SELECT ORDER BY sort_order. onlyActive = true chỉ lấy banner đang bật (trang chủ).
      */
     public List<Banner> findAll(boolean onlyActive) {
-        String sql = "SELECT * FROM banners " + (onlyActive ? "WHERE is_active = 1 " : "") + "ORDER BY sort_order, id";
+        String sql = "SELECT * FROM banners " + (onlyActive ? "WHERE is_active = TRUE " : "") + "ORDER BY sort_order, id";
         List<Banner> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -58,7 +57,7 @@ public class BannerDAO {
     public int insert(Banner b) {
         String sql = "INSERT INTO banners (title, image, link_url, sort_order, is_active) VALUES (?, ?, ?, ?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             ps.setString(1, b.getTitle());
             ps.setString(2, b.getImage());
             ps.setString(3, b.getLinkUrl());
@@ -95,6 +94,7 @@ public class BannerDAO {
         execute("DELETE FROM banners WHERE id = ?", id);
     }
 
+    /** Chạy câu UPDATE/DELETE với tham số bất kỳ; gom try-with-resources và bọc lỗi. */
     private void execute(String sql, Object... params) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -107,6 +107,7 @@ public class BannerDAO {
         }
     }
 
+    /** Chuyển một dòng kết quả thành Banner. */
     private static Banner map(ResultSet rs) throws SQLException {
         Banner b = new Banner();
         b.setId(rs.getInt("id"));

@@ -9,7 +9,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,19 +22,19 @@ public class BlogDAO {
     private static final String SELECT = "SELECT b.*, u.full_name AS author_name FROM blogs b JOIN users u ON u.id = b.author_id ";
 
     /**
-     * SELECT published = 1 ORDER BY created_at DESC, JOIN users lấy authorName. limit &lt;= 0 = tất cả.
+     * SELECT is_published = TRUE ORDER BY created_at DESC, JOIN users lấy authorName. limit &lt;= 0 = tất cả.
      */
     public List<Blog> findPublished(int limit) {
         return limit > 0
-                ? query(SELECT + "WHERE b.is_published = 1 ORDER BY b.created_at DESC, b.id DESC LIMIT ?", limit)
-                : query(SELECT + "WHERE b.is_published = 1 ORDER BY b.created_at DESC, b.id DESC");
+                ? query(SELECT + "WHERE b.is_published = TRUE ORDER BY b.created_at DESC, b.id DESC LIMIT ?", limit)
+                : query(SELECT + "WHERE b.is_published = TRUE ORDER BY b.created_at DESC, b.id DESC");
     }
 
     /**
      * n bài đã xuất bản khác bài excludeId, mới nhất trước.
      */
     public List<Blog> findPublishedExcept(int excludeId, int n) {
-        return query(SELECT + "WHERE b.is_published = 1 AND b.id <> ? ORDER BY b.created_at DESC, b.id DESC LIMIT ?", excludeId, n);
+        return query(SELECT + "WHERE b.is_published = TRUE AND b.id <> ? ORDER BY b.created_at DESC, b.id DESC LIMIT ?", excludeId, n);
     }
 
     /**
@@ -68,7 +67,7 @@ public class BlogDAO {
         String where = "";
         List<Object> params = new ArrayList<>();
         if (q != null && !q.isBlank()) {
-            where = "WHERE b.title LIKE ? ESCAPE '!' ";
+            where = "WHERE b.title ILIKE ? ESCAPE '!' ";
             params.add("%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
         }
         long total;
@@ -96,7 +95,7 @@ public class BlogDAO {
     public int insert(Blog b) {
         String sql = "INSERT INTO blogs (author_id, title, slug, summary, content, cover_image, is_published) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             bind(ps, b.getAuthorId(), b.getTitle(), b.getSlug(), b.getSummary(), b.getContent(), b.getCoverImage(), b.isPublished());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -111,7 +110,7 @@ public class BlogDAO {
      * UPDATE title, slug, summary, content, cover_image, is_published (giữ tác giả gốc).
      */
     public void update(Blog b) {
-        execute("UPDATE blogs SET title = ?, slug = ?, summary = ?, content = ?, cover_image = ?, is_published = ? WHERE id = ?",
+        execute("UPDATE blogs SET title = ?, slug = ?, summary = ?, content = ?, cover_image = ?, is_published = ?, updated_at = NOW() WHERE id = ?",
                 b.getTitle(), b.getSlug(), b.getSummary(), b.getContent(), b.getCoverImage(), b.isPublished(), b.getId());
     }
 
@@ -119,7 +118,7 @@ public class BlogDAO {
      * UPDATE published.
      */
     public void setPublished(int id, boolean published) {
-        execute("UPDATE blogs SET is_published = ? WHERE id = ?", published, id);
+        execute("UPDATE blogs SET is_published = ?, updated_at = NOW() WHERE id = ?", published, id);
     }
 
     /**
@@ -147,6 +146,7 @@ public class BlogDAO {
         return list;
     }
 
+    /** Chạy câu UPDATE/DELETE với tham số bất kỳ; gom try-with-resources và bọc lỗi. */
     private void execute(String sql, Object... params) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -157,12 +157,14 @@ public class BlogDAO {
         }
     }
 
+    /** Gắn tham số theo thứ tự vào PreparedStatement, dùng chung cho các câu SELECT có tham số. */
     private static void bind(PreparedStatement ps, Object... params) throws SQLException {
         for (int i = 0; i < params.length; i++) {
             ps.setObject(i + 1, params[i]);
         }
     }
 
+    /** Chuyển một dòng (blogs JOIN users) thành Blog kèm tên tác giả. */
     private static Blog map(ResultSet rs) throws SQLException {
         Blog b = new Blog();
         b.setId(rs.getInt("id"));

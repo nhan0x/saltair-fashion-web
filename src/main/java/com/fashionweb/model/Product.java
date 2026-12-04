@@ -3,6 +3,10 @@ package com.fashionweb.model;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Một dòng của bảng products, kèm số liệu tính sẵn để hiển thị (điểm sao, số đánh giá, đã bán, tồn kho)
+ * và các biến thể, màu, size cho trang chi tiết.
+ */
 public class Product {
 
     // ----- Cột trong bảng CSDL -----
@@ -32,9 +36,6 @@ public class Product {
     private List<Color> colors;
     private List<Size> sizes;
     private List<ProductVariant> variants;
-
-    public Product() {
-    }
 
     public int getId() {
         return id;

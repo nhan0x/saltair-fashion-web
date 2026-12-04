@@ -3,6 +3,10 @@ package com.fashionweb.model;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Giỏ hàng để hiển thị và đặt hàng (không phải bảng riêng: dựng từ các dòng cart_items hoặc từ giỏ trong session),
+ * kèm tổng tiền hàng và số dòng do CartService tính.
+ */
 public class Cart {
 
     // ----- Cột trong bảng CSDL -----
@@ -14,9 +18,6 @@ public class Cart {
     private List<CartItem> items;
     private long subtotal;
     private int itemCount;
-
-    public Cart() {
-    }
 
     public int getId() {
         return id;

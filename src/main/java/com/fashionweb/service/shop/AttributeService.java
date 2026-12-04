@@ -6,6 +6,7 @@ import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Color;
 import com.fashionweb.model.Size;
 import com.fashionweb.util.SlugUtil;
+import com.fashionweb.util.TextUtil;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,7 +17,7 @@ import java.util.regex.Pattern;
 /**
  * Màu và size.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
  * <p>Quy ước: không cho xóa mềm màu hoặc size đang có trong biến thể của sản phẩm chưa xóa (báo rõ số sản phẩm).
  */
 public class AttributeService {
@@ -27,14 +28,14 @@ public class AttributeService {
     private final SizeDAO sizeDAO = new SizeDAO();
 
     /**
-     * Màu chưa xóa mềm.
+     * Màu chưa xóa mềm, cho form sản phẩm và bộ lọc màu ở trang /products.
      */
     public List<Color> findColors() {
         return colorDAO.findAll();
     }
 
     /**
-     * Size chưa xóa mềm, sắp theo sortOrder.
+     * Size chưa xóa mềm, sắp theo sortOrder (S, M, L, XL thay vì theo chữ cái).
      */
     public List<Size> findSizes() {
         return sizeDAO.findAll();
@@ -81,12 +82,12 @@ public class AttributeService {
      */
     public void saveColor(Color c) {
         Map<String, String> errors = new LinkedHashMap<>();
-        String name = c.getName() == null ? "" : c.getName().trim();
-        String code = c.getCode() == null ? "" : c.getCode().trim().toLowerCase(Locale.ROOT);
+        String name = TextUtil.trim(c.getName());
+        String code = TextUtil.trim(c.getCode()).toLowerCase(Locale.ROOT);
         if (code.isEmpty()) {
             code = SlugUtil.toSlug(name);
         }
-        String hex = c.getHexCode() == null ? "" : c.getHexCode().trim();
+        String hex = TextUtil.trim(c.getHexCode());
 
         if (name.isEmpty() || name.length() > 50) {
             errors.put("name", "Tên màu từ 1 đến 50 ký tự.");
@@ -136,11 +137,11 @@ public class AttributeService {
     }
 
     /**
-     * name duy nhất, sortOrder >= 0. Sai thì ném ValidationException (name, sortOrder).
+     * id = 0 thêm, id > 0 sửa. Tên viết hoa và duy nhất, sortOrder 0 đến 99. Sai thì ném ValidationException (name, sortOrder).
      */
     public void saveSize(Size s) {
         Map<String, String> errors = new LinkedHashMap<>();
-        String name = s.getName() == null ? "" : s.getName().trim().toUpperCase(Locale.ROOT);
+        String name = TextUtil.trim(s.getName()).toUpperCase(Locale.ROOT);
 
         if (name.isEmpty() || name.length() > 20) {
             errors.put("name", "Tên size từ 1 đến 20 ký tự.");
@@ -169,7 +170,7 @@ public class AttributeService {
     }
 
     /**
-     * Xóa mềm, tương tự màu.
+     * Xóa mềm size, tương tự màu: chặn khi size còn trong biến thể của sản phẩm chưa xóa.
      */
     public void deleteSize(int id) {
         Size s = sizeDAO.findById(id);

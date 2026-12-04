@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Chạy sau reverse proxy HTTPS (Caddy trên máy chủ, xem docker-compose.prod.yml):
+  proxy nhận HTTPS rồi chuyển tiếp HTTP vào Tomcat, kèm header X-Forwarded-Proto và X-Forwarded-For.
+  RemoteIpValve đọc hai header đó (chỉ khi request đến từ dải IP nội bộ, mặc định của Tomcat), nên
+  request.getScheme() trả "https" và cổng 443. Nhờ vậy link đặt mật khẩu trong mail và link trả về của payOS
+  là https://<tên miền>/saltair/... thay vì http://.
+  Chạy trên máy cá nhân (không có proxy, không có header) thì valve không làm gì.
+-->
+<Context>
+    <Valve className="org.apache.catalina.valves.RemoteIpValve"
+           remoteIpHeader="X-Forwarded-For"
+           protocolHeader="X-Forwarded-Proto"/>
+</Context>

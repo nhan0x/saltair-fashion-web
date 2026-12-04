@@ -58,6 +58,7 @@ public class OrderSuccessServlet extends HttpServlet {
         return null;
     }
 
+    /** Hiện trang đặt hàng thành công; chỉ chủ đơn (hoặc khách vừa đặt trong phiên này) mới xem được. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Order order = findVisibleOrder(req, orderService);

@@ -2,6 +2,10 @@ package com.fashionweb.model;
 
 import java.util.Date;
 
+/**
+ * Một dòng của bảng addresses: địa chỉ giao hàng trong sổ địa chỉ của khách. getFullAddress ghép các phần
+ * thành một chuỗi để lưu vào đơn hàng.
+ */
 public class Address {
 
     // ----- Cột trong bảng CSDL -----
@@ -18,9 +22,6 @@ public class Address {
 
     // ----- Chỉ dùng để hiển thị trên giao diện, KHÔNG có cột trong CSDL -----
     private String fullAddress;
-
-    public Address() {
-    }
 
     public int getId() {
         return id;

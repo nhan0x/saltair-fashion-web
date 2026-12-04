@@ -4,6 +4,7 @@ import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Color;
 import com.fashionweb.model.Size;
 import com.fashionweb.service.shop.AttributeService;
+import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -25,15 +26,17 @@ public class AdminAttributeServlet extends HttpServlet {
 
     private final AttributeService attributeService = new AttributeService();
 
+    /** Hiện hai bảng Màu và Size của Admin. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         show(req, resp);
     }
 
+    /** Thêm, sửa, xóa mềm màu hoặc size theo tham số action; lỗi nhập liệu thì mở lại hộp thoại kèm lỗi. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String action = req.getParameter("action");
-        int id = parseInt(req.getParameter("id"), 0);
+        int id = WebUtil.parseInt(req.getParameter("id"), 0);
         try {
             switch (action == null ? "" : action) {
                 case "saveColor" -> {
@@ -43,23 +46,23 @@ public class AdminAttributeServlet extends HttpServlet {
                     c.setCode(req.getParameter("code"));
                     c.setHexCode(req.getParameter("hexCode"));
                     attributeService.saveColor(c);
-                    flash(req, "Đã lưu màu \"" + c.getName() + "\".", "success");
+                    WebUtil.flash(req, "Đã lưu màu \"" + c.getName() + "\".", "success");
                 }
                 case "deleteColor" -> {
                     attributeService.deleteColor(id);
-                    flash(req, "Đã chuyển màu vào Thùng rác.", "success");
+                    WebUtil.flash(req, "Đã chuyển màu vào Thùng rác.", "success");
                 }
                 case "saveSize" -> {
                     Size s = new Size();
                     s.setId(id);
                     s.setName(req.getParameter("name"));
-                    s.setSortOrder(parseInt(req.getParameter("sortOrder"), -1));
+                    s.setSortOrder(WebUtil.parseInt(req.getParameter("sortOrder"), -1));
                     attributeService.saveSize(s);
-                    flash(req, "Đã lưu size \"" + s.getName() + "\".", "success");
+                    WebUtil.flash(req, "Đã lưu size \"" + s.getName() + "\".", "success");
                 }
                 case "deleteSize" -> {
                     attributeService.deleteSize(id);
-                    flash(req, "Đã chuyển size vào Thùng rác.", "success");
+                    WebUtil.flash(req, "Đã chuyển size vào Thùng rác.", "success");
                 }
                 default -> {
                     resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -74,27 +77,16 @@ public class AdminAttributeServlet extends HttpServlet {
                 show(req, resp);
                 return;
             }
-            flash(req, e.getMessage(), "error");
+            WebUtil.flash(req, e.getMessage(), "error");
         }
         resp.sendRedirect(req.getContextPath() + "/admin/attributes");
     }
 
+    /** Đọc danh sách màu, size rồi forward sang attributes.jsp; dùng chung cho GET và POST có lỗi. */
     private void show(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("colors", attributeService.findColors());
         req.setAttribute("sizes", attributeService.findSizes());
         req.getRequestDispatcher("/WEB-INF/views/admin/catalog/attributes.jsp").forward(req, resp);
     }
 
-    private static int parseInt(String s, int fallback) {
-        try {
-            return s == null || s.isBlank() ? fallback : Integer.parseInt(s.trim());
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
-    }
-
-    private static void flash(HttpServletRequest req, String message, String type) {
-        req.getSession().setAttribute("flashMessage", message);
-        req.getSession().setAttribute("flashType", type);
-    }
 }

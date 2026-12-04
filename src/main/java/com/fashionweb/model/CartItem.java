@@ -1,10 +1,14 @@
 package com.fashionweb.model;
 
+/**
+ * Một dòng giỏ hàng (bảng cart_items), kèm tên, ảnh, màu, size, đơn giá, tồn kho của biến thể để hiện
+ * trong giỏ và kiểm tra số lượng.
+ */
 public class CartItem {
 
     // ----- Cột trong bảng CSDL -----
     private int id;
-    private int cartId;
+    private int userId;
     private int variantId;
     private int quantity;
 
@@ -19,9 +23,6 @@ public class CartItem {
     private long lineTotal;
     private int stock;
     private int categoryId;
-
-    public CartItem() {
-    }
 
     /** Danh mục của sản phẩm (dùng khi kiểm tra voucher theo danh mục). */
     public int getCategoryId() {
@@ -40,12 +41,12 @@ public class CartItem {
         this.id = id;
     }
 
-    public int getCartId() {
-        return cartId;
+    public int getUserId() {
+        return userId;
     }
 
-    public void setCartId(int cartId) {
-        this.cartId = cartId;
+    public void setUserId(int userId) {
+        this.userId = userId;
     }
 
     public int getVariantId() {

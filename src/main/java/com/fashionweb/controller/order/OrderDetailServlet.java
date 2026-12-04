@@ -33,6 +33,7 @@ public class OrderDetailServlet extends HttpServlet {
 
     private final OrderService orderService = new OrderService();
 
+    /** Hiện chi tiết đơn của chính khách; đơn của người khác thì trả 404. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User user = WebUtil.currentUser(req);
@@ -45,6 +46,7 @@ public class OrderDetailServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/order/order-detail.jsp").forward(req, resp);
     }
 
+    /** Khách hủy đơn (kèm lý do) hoặc xác nhận đã nhận hàng, rồi quay lại trang chi tiết. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         User user = WebUtil.currentUser(req);

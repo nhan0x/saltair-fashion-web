@@ -41,6 +41,9 @@ public class HomeServlet extends HttpServlet {
     private final ReviewService reviewService = new ReviewService();
     private final CategoryService categoryService = new CategoryService();
 
+    /**
+     * Gom dữ liệu trang chủ (banner, sản phẩm mới, nổi bật, bán chạy, danh mục, đánh giá, blog) qua các Service.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         double[] stats = reviewService.overallStats();
@@ -97,6 +100,7 @@ public class HomeServlet extends HttpServlet {
         return groups;
     }
 
+    /** Thêm một nhóm ô vào menu lưới ở trang chủ; nhóm rỗng thì bỏ để không hiện tiêu đề trống. */
     private static void addGroup(List<Map<String, Object>> groups, String title, List<Map<String, String>> tiles) {
         if (!tiles.isEmpty()) {
             Map<String, Object> g = new LinkedHashMap<>();
@@ -106,6 +110,7 @@ public class HomeServlet extends HttpServlet {
         }
     }
 
+    /** Một ô (tên, ảnh, đường dẫn) dạng Map để JSP đọc bằng EL mà không cần lớp model riêng. */
     private static Map<String, String> tile(String name, String image, String href) {
         Map<String, String> t = new LinkedHashMap<>();
         t.put("name", name);
@@ -114,6 +119,7 @@ public class HomeServlet extends HttpServlet {
         return t;
     }
 
+    /** Mã hóa giá trị đưa vào query string (tên có dấu, khoảng trắng) để link không bị vỡ. */
     private static String enc(String s) {
         return URLEncoder.encode(s, StandardCharsets.UTF_8);
     }

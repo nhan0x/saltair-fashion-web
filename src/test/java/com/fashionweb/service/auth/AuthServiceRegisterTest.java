@@ -1,0 +1,47 @@
+package com.fashionweb.service.auth;
+
+import com.fashionweb.constant.Role;
+import com.fashionweb.model.User;
+import com.fashionweb.service.auth.AuthService.RegisterAction;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * Test phần quyết định khi đăng ký (không cần database). Ca quan trọng nhất là hồi quy BUG-S01: đăng ký bằng email của
+ * khách vãng lai chỉ được GỬI LINK, không được đặt mật khẩu hay đăng nhập vào tài khoản đó.
+ */
+class AuthServiceRegisterTest {
+
+    private static User account(Role role) {
+        User u = new User();
+        u.setEmail("khach@gmail.com");
+        u.setRole(role);
+        return u;
+    }
+
+    @Test
+    @DisplayName("Email mới: tạo tài khoản chưa có mật khẩu rồi gửi link")
+    void newEmailCreatesAccountAndSendsLink() {
+        assertEquals(RegisterAction.CREATE_AND_SEND_LINK, AuthService.decideRegister(null, false));
+    }
+
+    @Test
+    @DisplayName("BUG-S01: email của khách vãng lai (chưa có mật khẩu) chỉ được gửi link, không chiếm tài khoản")
+    void guestAccountOnlyGetsLink() {
+        assertEquals(RegisterAction.SEND_LINK, AuthService.decideRegister(account(Role.CUSTOMER), false));
+    }
+
+    @Test
+    @DisplayName("Email đã có mật khẩu: báo đã có tài khoản")
+    void customerWithPasswordIsAlreadyRegistered() {
+        assertEquals(RegisterAction.ALREADY_REGISTERED, AuthService.decideRegister(account(Role.CUSTOMER), true));
+    }
+
+    @Test
+    @DisplayName("Email của Admin: báo đã có tài khoản, kể cả khi chưa có mật khẩu")
+    void adminEmailIsAlreadyRegistered() {
+        assertEquals(RegisterAction.ALREADY_REGISTERED, AuthService.decideRegister(account(Role.ADMIN), false));
+    }
+}

@@ -2,6 +2,10 @@ package com.fashionweb.model;
 
 import java.util.Date;
 
+/**
+ * Một dòng của bảng categories, kèm productCount (số sản phẩm đang bán) để hiện ở menu và chặn xóa danh mục còn
+ * hàng.
+ */
 public class Category {
 
     // ----- Cột trong bảng CSDL -----
@@ -15,9 +19,6 @@ public class Category {
 
     // ----- Chỉ dùng để hiển thị trên giao diện, KHÔNG có cột trong CSDL -----
     private int productCount;
-
-    public Category() {
-    }
 
     public int getId() {
         return id;

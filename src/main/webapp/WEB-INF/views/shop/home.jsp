@@ -8,6 +8,8 @@
   Dữ liệu: banners (đang bật, theo sort_order), newProducts, featuredProducts, bestSellers, tileGroups, latestReviews,
            reviewAvg, reviewTotal, latestBlogs, splitImage1, splitImage2
   Mục nào không có dữ liệu thì ẩn.
+  Form:
+    GET /login  email   - khung "nhận tin" cuối trang: chưa có chức năng gửi bản tin, chỉ chuyển sang trang đăng nhập điền sẵn email
 --%>
 <t:layout title="Trang chủ" nav="home" overlay="true" description="Saltair - đồ basic phong cách biển, nhẹ, thoáng và dễ phối.">
 

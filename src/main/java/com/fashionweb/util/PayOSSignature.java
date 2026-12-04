@@ -7,7 +7,9 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -21,6 +23,7 @@ import java.util.TreeMap;
  */
 public final class PayOSSignature {
 
+    // Lớp tiện ích chỉ có hàm static, không tạo đối tượng.
     private PayOSSignature() {
     }
 
@@ -56,20 +59,16 @@ public final class PayOSSignature {
         if (expected == null || actual == null) {
             return false;
         }
-        return MessageDigest.isEqual(expected.toLowerCase().getBytes(StandardCharsets.UTF_8),
-                actual.trim().toLowerCase().getBytes(StandardCharsets.UTF_8));
+        return MessageDigest.isEqual(expected.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8),
+                actual.trim().toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
     }
 
+    /** HMAC-SHA256 dạng hex chữ thường: thuật toán ký mà payOS dùng cho cả webhook lẫn link thanh toán. */
     public static String hmacSha256Hex(String text, String key) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            byte[] out = mac.doFinal(text.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder(out.length * 2);
-            for (byte b : out) {
-                hex.append(String.format("%02x", b));
-            }
-            return hex.toString();
+            return HexFormat.of().formatHex(mac.doFinal(text.getBytes(StandardCharsets.UTF_8)));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }

@@ -1,6 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" isErrorPage="true" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
-<% response.setStatus(500); %>
 <%-- Trang lỗi 500 (#91): khối màu phủ hết chiều ngang, số lỗi mờ lớn phía sau, tiêu đề và nút ở giữa --%>
 <t:layout title="Có lỗi xảy ra">
   <section class="error-page" data-code="500">

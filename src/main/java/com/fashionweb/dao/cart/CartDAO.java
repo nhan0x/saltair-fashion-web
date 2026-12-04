@@ -9,12 +9,11 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Truy vấn bảng carts và cart_items.
+ * Truy vấn bảng cart_items (đã gộp bảng carts bằng user_id).
  *
  * <p>Chỉ chứa SQL (PreparedStatement) và chuyển ResultSet thành entity. Kết nối lấy từ DBContext.getConnection().
  */
@@ -26,39 +25,25 @@ public class CartDAO {
             + "JOIN colors co ON co.id = v.color_id JOIN sizes s ON s.id = v.size_id ";
 
     /**
-     * SELECT giỏ và các dòng (JOIN product_variants, products, colors, sizes). null nếu user chưa có giỏ.
+     * SELECT giỏ và các dòng của user (JOIN product_variants, products, colors, sizes).
      */
     public Cart findByUser(int userId) {
-        try (Connection con = DBContext.getConnection()) {
-            Cart cart = null;
-            try (PreparedStatement ps = con.prepareStatement("SELECT * FROM carts WHERE user_id = ?")) {
-                ps.setInt(1, userId);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        cart = new Cart();
-                        cart.setId(rs.getInt("id"));
-                        cart.setUserId(rs.getInt("user_id"));
-                        cart.setUpdatedAt(rs.getTimestamp("updated_at"));
-                    }
+        Cart cart = new Cart();
+        cart.setUserId(userId);
+        List<CartItem> items = new ArrayList<>();
+        try (Connection con = DBContext.getConnection();
+             PreparedStatement ps = con.prepareStatement(SELECT_ITEMS + "WHERE ci.user_id = ? ORDER BY ci.id")) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    items.add(mapItem(rs));
                 }
             }
-            if (cart == null) {
-                return null;
-            }
-            List<CartItem> items = new ArrayList<>();
-            try (PreparedStatement ps = con.prepareStatement(SELECT_ITEMS + "WHERE ci.cart_id = ? ORDER BY ci.id")) {
-                ps.setInt(1, cart.getId());
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        items.add(mapItem(rs));
-                    }
-                }
-            }
-            cart.setItems(items);
-            return cart;
         } catch (SQLException e) {
             throw new DataAccessException("Lỗi đọc giỏ hàng", e);
         }
+        cart.setItems(items);
+        return cart;
     }
 
     /**
@@ -71,7 +56,7 @@ public class CartDAO {
             return items;
         }
         String marks = String.join(",", java.util.Collections.nCopies(variantIds.size(), "?"));
-        String sql = "SELECT v.id, 0 AS cart_id, v.id AS variant_id, 0 AS quantity, p.id AS product_id, p.category_id, "
+        String sql = "SELECT v.id, 0 AS user_id, v.id AS variant_id, 0 AS quantity, p.id AS product_id, p.category_id, "
                 + "p.name AS product_name, p.slug AS product_slug, p.image_thumb, p.price, p.is_deleted, v.stock, "
                 + "co.name AS color_name, s.name AS size_name "
                 + "FROM product_variants v JOIN products p ON p.id = v.product_id "
@@ -94,29 +79,12 @@ public class CartDAO {
     }
 
     /**
-     * INSERT giỏ, trả id.
+     * INSERT ... ON CONFLICT (user_id, variant_id) DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity.
      */
-    public int create(int userId) {
-        try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement("INSERT INTO carts (user_id) VALUES (?)", Statement.RETURN_GENERATED_KEYS)) {
-            ps.setInt(1, userId);
-            ps.executeUpdate();
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                keys.next();
-                return keys.getInt(1);
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("Lỗi tạo giỏ hàng", e);
-        }
-    }
-
-    /**
-     * INSERT ... ON DUPLICATE KEY UPDATE quantity = quantity + ?.
-     */
-    public void upsertItem(int cartId, int variantId, int quantity) {
-        String sql = "INSERT INTO cart_items (cart_id, variant_id, quantity) VALUES (?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)";
-        update(sql, "Lỗi thêm sản phẩm vào giỏ", cartId, variantId, quantity);
+    public void upsertItem(int userId, int variantId, int quantity) {
+        String sql = "INSERT INTO cart_items (user_id, variant_id, quantity) VALUES (?, ?, ?) "
+                + "ON CONFLICT (user_id, variant_id) DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity";
+        update(sql, "Lỗi thêm sản phẩm vào giỏ", userId, variantId, quantity);
     }
 
     /**
@@ -133,19 +101,12 @@ public class CartDAO {
         update("DELETE FROM cart_items WHERE id = ?", "Lỗi xóa dòng trong giỏ", itemId);
     }
 
-    /**
-     * DELETE tất cả dòng.
-     */
-    public void deleteAllItems(int cartId) {
-        update("DELETE FROM cart_items WHERE cart_id = ?", "Lỗi xóa giỏ hàng", cartId);
-    }
 
     /**
      * Xóa toàn bộ dòng trong giỏ của user, chạy trong transaction đặt hàng.
      */
     public void deleteAllItemsOfUser(Connection con, int userId) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement(
-                "DELETE ci FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE c.user_id = ?")) {
+        try (PreparedStatement ps = con.prepareStatement("DELETE FROM cart_items WHERE user_id = ?")) {
             ps.setInt(1, userId);
             ps.executeUpdate();
         }
@@ -155,7 +116,7 @@ public class CartDAO {
      * Một dòng trong giỏ của user (kèm tồn kho hiện tại). null nếu dòng không thuộc giỏ của user.
      */
     public CartItem findItemOfUser(int itemId, int userId) {
-        String sql = SELECT_ITEMS + "JOIN carts c ON c.id = ci.cart_id WHERE ci.id = ? AND c.user_id = ?";
+        String sql = SELECT_ITEMS + "WHERE ci.id = ? AND ci.user_id = ?";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, itemId);
@@ -169,13 +130,13 @@ public class CartDAO {
     }
 
     /**
-     * Số lượng biến thể này đang có trong giỏ (0 nếu chưa có).
+     * Số lượng biến thể này đang có trong giỏ của user (0 nếu chưa có).
      */
-    public int quantityInCart(int cartId, int variantId) {
-        String sql = "SELECT quantity FROM cart_items WHERE cart_id = ? AND variant_id = ?";
+    public int quantityInCart(int userId, int variantId) {
+        String sql = "SELECT quantity FROM cart_items WHERE user_id = ? AND variant_id = ?";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, cartId);
+            ps.setInt(1, userId);
             ps.setInt(2, variantId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
@@ -190,7 +151,7 @@ public class CartDAO {
      */
     public Integer findSellableStock(int variantId) {
         String sql = "SELECT v.stock FROM product_variants v JOIN products p ON p.id = v.product_id "
-                + "WHERE v.id = ? AND p.is_deleted = 0";
+                + "WHERE v.id = ? AND p.is_deleted = FALSE";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, variantId);
@@ -203,10 +164,10 @@ public class CartDAO {
     }
 
     /**
-     * Số dòng trong giỏ của user (0 nếu chưa có giỏ).
+     * Số dòng trong giỏ của user (0 nếu chưa có).
      */
     public int countItems(int userId) {
-        String sql = "SELECT COUNT(*) FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE c.user_id = ?";
+        String sql = "SELECT COUNT(*) FROM cart_items WHERE user_id = ?";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, userId);
@@ -219,6 +180,7 @@ public class CartDAO {
         }
     }
 
+    /** Chạy câu INSERT/UPDATE/DELETE trên cart_items; gom try-with-resources và bọc lỗi. */
     private void update(String sql, String error, int... params) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -231,10 +193,11 @@ public class CartDAO {
         }
     }
 
+    /** Chuyển một dòng (cart_items JOIN biến thể, sản phẩm, màu, size) thành CartItem đủ thông tin hiển thị. */
     private CartItem mapItem(ResultSet rs) throws SQLException {
         CartItem it = new CartItem();
         it.setId(rs.getInt("id"));
-        it.setCartId(rs.getInt("cart_id"));
+        it.setUserId(rs.getInt("user_id"));
         it.setVariantId(rs.getInt("variant_id"));
         it.setQuantity(rs.getInt("quantity"));
         it.setProductId(rs.getInt("product_id"));

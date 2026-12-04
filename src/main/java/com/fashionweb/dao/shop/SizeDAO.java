@@ -8,7 +8,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,11 +19,11 @@ import java.util.List;
 public class SizeDAO {
 
     /**
-     * SELECT is_deleted = 0 ORDER BY sort_order.
+     * SELECT is_deleted = FALSE ORDER BY sort_order.
      */
     public List<Size> findAll() {
         List<Size> list = new ArrayList<>();
-        String sql = "SELECT * FROM sizes WHERE is_deleted = 0 ORDER BY sort_order, id";
+        String sql = "SELECT * FROM sizes WHERE is_deleted = FALSE ORDER BY sort_order, id";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -43,7 +42,7 @@ public class SizeDAO {
     public List<Size> findDeleted() {
         List<Size> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT * FROM sizes WHERE is_deleted = 1 ORDER BY deleted_at DESC, id DESC");
+             PreparedStatement ps = con.prepareStatement("SELECT * FROM sizes WHERE is_deleted = TRUE ORDER BY deleted_at DESC, id DESC");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(map(rs));
@@ -60,7 +59,7 @@ public class SizeDAO {
     public int insert(Size s) {
         String sql = "INSERT INTO sizes (name, sort_order) VALUES (?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             ps.setString(1, s.getName());
             ps.setInt(2, s.getSortOrder());
             ps.executeUpdate();
@@ -94,8 +93,8 @@ public class SizeDAO {
      */
     public void setDeleted(int id, boolean deleted) {
         String sql = deleted
-                ? "UPDATE sizes SET is_deleted = 1, deleted_at = NOW() WHERE id = ?"
-                : "UPDATE sizes SET is_deleted = 0, deleted_at = NULL WHERE id = ?";
+                ? "UPDATE sizes SET is_deleted = TRUE, deleted_at = NOW() WHERE id = ?"
+                : "UPDATE sizes SET is_deleted = FALSE, deleted_at = NULL WHERE id = ?";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -143,7 +142,7 @@ public class SizeDAO {
      */
     public int countProductsUsing(int sizeId) {
         String sql = "SELECT COUNT(DISTINCT v.product_id) FROM product_variants v "
-                + "JOIN products p ON p.id = v.product_id WHERE v.size_id = ? AND p.is_deleted = 0";
+                + "JOIN products p ON p.id = v.product_id WHERE v.size_id = ? AND p.is_deleted = FALSE";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, sizeId);
@@ -156,6 +155,7 @@ public class SizeDAO {
         }
     }
 
+    /** Chuyển một dòng kết quả thành Size. */
     private Size map(ResultSet rs) throws SQLException {
         Size s = new Size();
         s.setId(rs.getInt("id"));

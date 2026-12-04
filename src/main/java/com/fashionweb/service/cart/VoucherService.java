@@ -5,16 +5,18 @@ import com.fashionweb.constant.DiscountType;
 import com.fashionweb.dao.cart.VoucherDAO;
 import com.fashionweb.dao.shop.CategoryDAO;
 import com.fashionweb.exception.ValidationException;
-import com.fashionweb.model.Category;
 import com.fashionweb.exception.VoucherException;
 import com.fashionweb.model.Cart;
 import com.fashionweb.model.CartItem;
+import com.fashionweb.model.Category;
 import com.fashionweb.model.Voucher;
+import com.fashionweb.util.MoneyUtil;
+import com.fashionweb.util.TextUtil;
 
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -22,17 +24,19 @@ import java.util.regex.Pattern;
 /**
  * Mã giảm giá: kiểm tra, tính giảm giá, quản lý của Admin.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL. Quy tắc theo mục "Quy tắc voucher và phí ship" trong project.md.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL. Quy tắc theo mục "Quy tắc voucher và phí ship" trong project.md.
  */
 public class VoucherService {
 
     private static final Pattern CODE = Pattern.compile("[A-Z0-9]{4,20}");
+    private static final String STATUS_RUNNING = "Đang hoạt động";
 
     private final VoucherDAO voucherDAO = new VoucherDAO();
     private final CategoryDAO categoryDAO = new CategoryDAO();
 
     /**
-     * Kiểm tra theo đúng thứ tự 7 bước trong project.md. Hợp lệ trả Voucher; sai ném VoucherException
+     * Kiểm tra mã khách nhập ở trang thanh toán và lúc đặt hàng (đặt hàng kiểm tra lại vì voucher có thể vừa hết lượt).
+     * Theo đúng thứ tự 7 bước trong project.md. Hợp lệ trả Voucher; sai ném VoucherException
      * với thông báo tiếng Việt riêng cho từng bước.
      */
     public Voucher validate(String code, int userId, Cart cart) throws VoucherException {
@@ -65,7 +69,7 @@ public class VoucherService {
         // 6. Chưa đạt đơn tối thiểu (tính trên tổng tiền hàng cả đơn)
         long subtotal = cart == null ? 0 : cart.getSubtotal();
         if (subtotal < v.getMinOrderAmount()) {
-            throw new VoucherException("Đơn hàng cần tối thiểu " + money(v.getMinOrderAmount())
+            throw new VoucherException("Đơn hàng cần tối thiểu " + MoneyUtil.format(v.getMinOrderAmount())
                     + " để dùng mã " + v.getCode() + ".");
         }
         // 7. Đơn không có sản phẩm thuộc danh mục áp dụng
@@ -88,6 +92,7 @@ public class VoucherService {
     }
 
     /**
+     * Số tiền giảm, tách riêng khỏi validate để trang thanh toán hiện trước và đặt hàng tính lại cùng một công thức.
      * PERCENT: subtotal x % (không vượt maxDiscount). AMOUNT: số tiền cố định. Không vượt subtotal.
      */
     public long computeDiscount(Voucher v, long subtotal) {
@@ -120,7 +125,7 @@ public class VoucherService {
         Date now = new Date();
         List<Voucher> list = new ArrayList<>();
         for (Voucher v : voucherDAO.findAll()) {
-            if (v.isActive() && !now.before(v.getStartDate()) && !now.after(v.getEndDate()) && v.getUsedCount() < v.getUsageLimit()) {
+            if (STATUS_RUNNING.equals(statusLabel(v, now))) {
                 list.add(v);
             }
         }
@@ -138,21 +143,26 @@ public class VoucherService {
             if (v.getCategoryName() == null) {
                 v.setCategoryName("Tất cả danh mục");
             }
-            String label;
-            if (!v.isActive()) {
-                label = "Tạm dừng";
-            } else if (now.before(v.getStartDate())) {
-                label = "Chưa bắt đầu";
-            } else if (now.after(v.getEndDate())) {
-                label = "Hết hạn";
-            } else if (v.getUsedCount() >= v.getUsageLimit()) {
-                label = "Hết lượt";
-            } else {
-                label = "Đang hoạt động";
-            }
-            v.setStatusLabel(label);
+            v.setStatusLabel(statusLabel(v, now));
         }
         return list;
+    }
+
+    /**
+     * Trạng thái hiện tại của voucher, ưu tiên theo thứ tự: Tạm dừng, Chưa bắt đầu, Hết hạn, Hết lượt, Đang hoạt động.
+     * Gom một chỗ để danh sách của Admin và gợi ý ở trang thanh toán luôn hiểu "còn dùng được" giống nhau.
+     */
+    static String statusLabel(Voucher v, Date now) {
+        if (!v.isActive()) {
+            return "Tạm dừng";
+        }
+        if (now.before(v.getStartDate())) {
+            return "Chưa bắt đầu";
+        }
+        if (now.after(v.getEndDate())) {
+            return "Hết hạn";
+        }
+        return v.getUsedCount() >= v.getUsageLimit() ? "Hết lượt" : STATUS_RUNNING;
     }
 
     /**
@@ -169,7 +179,7 @@ public class VoucherService {
         if (existing != null) {
             v.setCode(existing.getCode());
         } else {
-            String code = v.getCode() == null ? "" : v.getCode().trim().toUpperCase(Locale.ROOT);
+            String code = TextUtil.trim(v.getCode()).toUpperCase(Locale.ROOT);
             v.setCode(code);
             if (!CODE.matcher(code).matches()) {
                 errors.put("code", "Mã gồm 4 đến 20 chữ in hoa không dấu hoặc số.");
@@ -177,12 +187,9 @@ public class VoucherService {
                 errors.put("code", "Mã đã tồn tại.");
             }
         }
-        if (v.getDescription() != null) {
-            String d = v.getDescription().trim();
-            v.setDescription(d.isEmpty() ? null : d);
-            if (d.length() > 255) {
-                errors.put("description", "Mô tả tối đa 255 ký tự.");
-            }
+        v.setDescription(TextUtil.trimToNull(v.getDescription()));
+        if (v.getDescription() != null && v.getDescription().length() > 255) {
+            errors.put("description", "Mô tả tối đa 255 ký tự.");
         }
         if (v.getDiscountType() == null) {
             errors.put("discountType", "Chọn loại giảm giá.");
@@ -236,7 +243,7 @@ public class VoucherService {
     }
 
     /**
-     * Bật hoặc vô hiệu hóa. Trả trạng thái mới (true = đang bật).
+     * Admin bật hoặc tạm dừng voucher (voucher đã có người dùng thì không xóa được, chỉ tạm dừng). Trả trạng thái mới (true = đang bật).
      */
     public boolean toggleActive(int id) {
         Voucher v = voucherDAO.findById(id);
@@ -259,9 +266,5 @@ public class VoucherService {
             throw new ValidationException(null, "Voucher " + v.getCode() + " đã có người dùng, chỉ có thể tạm dừng.");
         }
         voucherDAO.delete(id);
-    }
-
-    private static String money(long n) {
-        return String.format(Locale.ROOT, "%,d", n).replace(',', '.') + "đ";
     }
 }

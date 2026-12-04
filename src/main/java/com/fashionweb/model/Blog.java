@@ -2,6 +2,7 @@ package com.fashionweb.model;
 
 import java.util.Date;
 
+/** Một dòng của bảng blogs, kèm authorName (JOIN users) để hiện tên tác giả. */
 public class Blog {
 
     // ----- Cột trong bảng CSDL -----
@@ -18,9 +19,6 @@ public class Blog {
 
     // ----- Chỉ dùng để hiển thị trên giao diện, KHÔNG có cột trong CSDL -----
     private String authorName;
-
-    public Blog() {
-    }
 
     public int getId() {
         return id;

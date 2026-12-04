@@ -1,8 +1,10 @@
 package com.fashionweb.controller.auth;
 
 import com.fashionweb.constant.AppConstant;
+import com.fashionweb.constant.Role;
 import com.fashionweb.model.User;
 import com.fashionweb.service.cart.CartService;
+import com.fashionweb.util.WebUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
@@ -13,6 +15,7 @@ final class LoginSupport {
 
     private static final CartService CART_SERVICE = new CartService();
 
+    /** Lớp tiện ích chỉ có hàm static, không tạo đối tượng. */
     private LoginSupport() {
     }
 
@@ -30,11 +33,6 @@ final class LoginSupport {
         return r;
     }
 
-    static User currentUser(HttpServletRequest req) {
-        HttpSession session = req.getSession(false);
-        return session != null && session.getAttribute(AppConstant.SESSION_USER) instanceof User u ? u : null;
-    }
-
     /**
      * Chống session fixation: đổi session ID, lưu User và số món trong giỏ.
      */
@@ -46,11 +44,8 @@ final class LoginSupport {
         session = req.getSession(true);
         session.setAttribute(AppConstant.SESSION_USER, user);
         // Giỏ khách đã chọn lúc chưa đăng nhập được gộp vào giỏ của tài khoản (Admin không có giỏ)
-        if (user.getRole() == com.fashionweb.constant.Role.CUSTOMER
-                && session.getAttribute(AppConstant.SESSION_GUEST_CART) instanceof java.util.Map<?, ?> guest) {
-            @SuppressWarnings("unchecked")
-            java.util.Map<Integer, Integer> lines = (java.util.Map<Integer, Integer>) guest;
-            CART_SERVICE.mergeGuestCart(user.getId(), lines);
+        if (user.getRole() == Role.CUSTOMER) {
+            CART_SERVICE.mergeGuestCart(user.getId(), WebUtil.guestCartIfPresent(session));
         }
         session.removeAttribute(AppConstant.SESSION_GUEST_CART);
         session.removeAttribute(AppConstant.SESSION_GUEST_ORDER);

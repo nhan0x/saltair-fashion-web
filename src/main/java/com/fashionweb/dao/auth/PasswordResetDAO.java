@@ -9,36 +9,42 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 /**
- * Truy vấn bảng password_reset_tokens. Chỉ lưu hash của token, không bao giờ lưu token gốc.
- * Thời gian hết hạn so sánh bằng NOW() của MySQL.
+ * Lưu và kiểm tra token đặt lại mật khẩu ngay trên bảng users (reset_token_hash, reset_expires_at).
+ * Chỉ lưu SHA-256 của token, không lưu token gốc. Thời gian hết hạn so sánh bằng NOW() của PostgreSQL.
  */
 public class PasswordResetDAO {
 
-    /** Thêm token mới, hết hạn sau {@code minutes} phút. */
+    /** Lưu token mới cho user (ghi đè token cũ nếu có), hết hạn sau {@code minutes} phút. */
     public void insert(int userId, String tokenHash, int minutes) {
-        String sql = "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) "
-                + "VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? MINUTE))";
+        String sql = "UPDATE users SET reset_token_hash = ?, reset_expires_at = NOW() + (? * INTERVAL '1 minute') WHERE id = ?";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, userId);
-            ps.setString(2, tokenHash);
-            ps.setInt(3, minutes);
+            ps.setString(1, tokenHash);
+            ps.setInt(2, minutes);
+            ps.setInt(3, userId);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DataAccessException("Lỗi tạo token đặt lại mật khẩu", e);
         }
     }
 
-    /** Vô hiệu hóa mọi token còn dùng được của user (khi yêu cầu mới hoặc đã đặt lại xong). */
+    /** Xóa token đặt lại mật khẩu hiện tại của user. */
     public void invalidateAllForUser(int userId) {
-        executeUpdate("UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL", userId);
+        String sql = "UPDATE users SET reset_token_hash = NULL, reset_expires_at = NULL WHERE id = ?";
+        try (Connection con = DBContext.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Lỗi cập nhật token đặt lại mật khẩu", e);
+        }
     }
 
-    /** true nếu token còn hiệu lực (chưa dùng, chưa hết hạn). */
+    /** true nếu token còn hiệu lực (tồn tại và chưa hết hạn). */
     public boolean isValid(String tokenHash) {
+        String sql = "SELECT 1 FROM users WHERE reset_token_hash = ? AND reset_expires_at > NOW()";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(
-                     "SELECT 1 FROM password_reset_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()")) {
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, tokenHash);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
@@ -49,41 +55,20 @@ public class PasswordResetDAO {
     }
 
     /**
-     * Đánh dấu token đã dùng nếu nó còn hiệu lực, rồi trả user_id. Chỉ một yêu cầu thắng khi hai người cùng dùng một token
-     * (UPDATE có điều kiện used_at IS NULL). Trả -1 nếu token không còn hiệu lực.
+     * Xóa token nếu còn hiệu lực và trả về user_id bằng một câu UPDATE ... RETURNING id nguyên tử.
+     * Trả -1 nếu token không tồn tại hoặc đã hết hạn.
      */
     public int consume(String tokenHash) {
-        try (Connection con = DBContext.getConnection()) {
-            int claimed;
-            try (PreparedStatement ps = con.prepareStatement(
-                    "UPDATE password_reset_tokens SET used_at = NOW() "
-                            + "WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()")) {
-                ps.setString(1, tokenHash);
-                claimed = ps.executeUpdate();
-            }
-            if (claimed != 1) {
-                return -1;
-            }
-            try (PreparedStatement ps = con.prepareStatement("SELECT user_id FROM password_reset_tokens WHERE token_hash = ?")) {
-                ps.setString(1, tokenHash);
-                try (ResultSet rs = ps.executeQuery()) {
-                    return rs.next() ? rs.getInt(1) : -1;
-                }
+        String sql = "UPDATE users SET reset_token_hash = NULL, reset_expires_at = NULL "
+                + "WHERE reset_token_hash = ? AND reset_expires_at > NOW() RETURNING id";
+        try (Connection con = DBContext.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, tokenHash);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : -1;
             }
         } catch (SQLException e) {
             throw new DataAccessException("Lỗi dùng token đặt lại mật khẩu", e);
-        }
-    }
-
-    private void executeUpdate(String sql, Object... params) {
-        try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new DataAccessException("Lỗi cập nhật token đặt lại mật khẩu", e);
         }
     }
 }

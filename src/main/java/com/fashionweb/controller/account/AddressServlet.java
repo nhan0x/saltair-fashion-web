@@ -24,11 +24,13 @@ public class AddressServlet extends HttpServlet {
 
     private final AccountService accountService = new AccountService();
 
+    /** Hiện sổ địa chỉ của chính khách đang đăng nhập (AuthFilter đã chặn khách chưa đăng nhập). */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         show(req, resp);
     }
 
+    /** Thêm, sửa, xóa, đặt mặc định địa chỉ; Service kiểm tra địa chỉ thuộc đúng khách. Xong thì redirect (PRG). */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User user = WebUtil.currentUser(req);
@@ -74,6 +76,9 @@ public class AddressServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/addresses");
     }
 
+    /**
+     * Đọc lại sổ địa chỉ rồi forward sang addresses.jsp; dùng chung cho GET và khi POST có lỗi cần hiện lại form.
+     */
     private void show(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("addresses", accountService.findAddresses(WebUtil.currentUser(req).getId()));
         req.getRequestDispatcher("/WEB-INF/views/account/addresses.jsp").forward(req, resp);

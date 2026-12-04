@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
@@ -43,12 +44,13 @@ public final class CloudinaryUtil {
         }
     }
 
+    // Lớp tiện ích chỉ có hàm static, không tạo đối tượng.
     private CloudinaryUtil() {
     }
 
     /** Đã điền đủ cloud_name, api_key, api_secret chưa. */
     public static boolean isConfigured() {
-        return !blank(prop("cloud_name")) && !blank(prop("api_key")) && !blank(prop("api_secret"));
+        return !TextUtil.isBlank(prop("cloud_name")) && !TextUtil.isBlank(prop("api_key")) && !TextUtil.isBlank(prop("api_secret"));
     }
 
     /** URL Cloudinary của project này (để phân biệt với ảnh lưu trong máy). */
@@ -65,7 +67,7 @@ public final class CloudinaryUtil {
         if (!isConfigured()) {
             throw new IllegalStateException("Chưa cấu hình cloudinary.properties");
         }
-        String folder = (blank(prop("folder")) ? "saltair" : prop("folder").trim()) + "/" + subFolder;
+        String folder = (TextUtil.isBlank(prop("folder")) ? "saltair" : prop("folder").trim()) + "/" + subFolder;
         String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
 
         Map<String, String> signed = new TreeMap<>();
@@ -132,27 +134,21 @@ public final class CloudinaryUtil {
         }
         s.append(prop("api_secret").trim());
         try {
-            byte[] d = MessageDigest.getInstance("SHA-1").digest(s.toString().getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder();
-            for (byte b : d) {
-                hex.append(String.format("%02x", b));
-            }
-            return hex.toString();
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(s.toString().getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
     }
 
+    /** Ghi một trường văn bản của form multipart: Cloudinary chỉ nhận ảnh qua multipart/form-data. */
     private static void writeField(ByteArrayOutputStream out, String boundary, String name, String value) throws IOException {
         out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n")
                 .getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Đọc khóa cloudinary.&lt;key&gt; trong cloudinary.properties (null nếu thiếu). */
     private static String prop(String key) {
         return PROPS.getProperty("cloudinary." + key);
     }
 
-    private static boolean blank(String s) {
-        return s == null || s.isBlank();
-    }
 }

@@ -5,6 +5,7 @@ import com.fashionweb.constant.Role;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.User;
 import com.fashionweb.service.auth.AuthService;
+import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -29,6 +30,7 @@ public class LoginServlet extends HttpServlet {
 
     private final AuthService authService = new AuthService();
 
+    /** Hiện form đăng nhập; đã đăng nhập rồi thì chuyển luôn tới trang phù hợp vai trò. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if ("/admin/login".equals(req.getServletPath())) {
@@ -36,7 +38,7 @@ public class LoginServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/login" + (r == null || r.isBlank() ? "" : "?redirect=" + URLEncoder.encode(r, StandardCharsets.UTF_8)));
             return;
         }
-        User current = LoginSupport.currentUser(req);
+        User current = WebUtil.currentUser(req);
         if (current != null) {
             resp.sendRedirect(req.getContextPath() + (current.getRole() == Role.ADMIN ? "/admin" : "/home"));
             return;
@@ -44,6 +46,10 @@ public class LoginServlet extends HttpServlet {
         show(req, resp);
     }
 
+    /**
+     * Kiểm tra email + mật khẩu qua AuthService, tạo phiên mới (chống session fixation) rồi chuyển trang theo vai
+     * trò.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User user;
@@ -68,6 +74,7 @@ public class LoginServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + target);
     }
 
+    /** Forward sang login.jsp; dùng chung cho GET và POST có lỗi. */
     static void show(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.getRequestDispatcher("/WEB-INF/views/auth/login.jsp").forward(req, resp);
     }

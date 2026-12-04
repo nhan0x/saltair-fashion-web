@@ -4,7 +4,6 @@ import com.fashionweb.model.Category;
 import com.fashionweb.model.Voucher;
 import com.fashionweb.service.cart.VoucherService;
 import com.fashionweb.service.shop.CategoryService;
-import com.fashionweb.util.DBMigration;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -14,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Khi Tomcat khởi động: chạy migration (DBMigration), rồi nạp dữ liệu dùng chung cho mọi trang (menu, thanh thông báo) vào application scope.
+ * Khi Tomcat khởi động: nạp dữ liệu dùng chung cho mọi trang (menu, thanh thông báo) vào application scope.
  * Danh mục trên menu lấy từ CategoryService; Admin thêm, sửa, xóa danh mục thì gọi
  * refreshNavCategories để menu cập nhật ngay.
  * Thanh thông báo: dòng phí ship cố định cộng một dòng cho mỗi voucher đang dùng được (VoucherService.findActive);
@@ -23,12 +22,10 @@ import java.util.List;
 @WebListener
 public class AppStartupListener implements ServletContextListener {
 
+    /** Chạy một lần khi Tomcat khởi động: nạp danh mục cho menu và câu thông báo phí ship vào application scope. */
     @Override
     public void contextInitialized(ServletContextEvent sce) {
         ServletContext ctx = sce.getServletContext();
-        // Tạo/cập nhật bảng trước khi đọc dữ liệu. Lỗi migration thì ứng dụng không khởi động (xem log Tomcat).
-        int ran = DBMigration.migrate();
-        ctx.log("Flyway: đã chạy " + ran + " migration mới");
         refreshNavCategories(ctx);
         refreshAnnouncements(ctx);
     }

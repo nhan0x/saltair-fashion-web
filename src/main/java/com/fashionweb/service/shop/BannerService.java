@@ -3,6 +3,8 @@ package com.fashionweb.service.shop;
 import com.fashionweb.dao.shop.BannerDAO;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Banner;
+import com.fashionweb.util.TextUtil;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,8 +13,8 @@ import java.util.regex.Pattern;
 /**
  * Banner trang chủ.
  *
- * <p>Đã làm: đọc (#9), quản lý của Admin (#11).
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
+ * <p>Trang chủ chỉ hiện banner đang bật, theo thứ tự sortOrder; Admin thêm, sửa, bật tắt, xóa.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
  */
 public class BannerService {
 
@@ -36,7 +38,8 @@ public class BannerService {
     }
 
     /**
-     * id = 0 thêm, id > 0 sửa.
+     * id = 0 thêm, id > 0 sửa. Kiểm tra tiêu đề, thứ tự, ảnh và liên kết (chỉ trang trong web hoặc http(s)://, chặn
+     * "//host" và javascript: để banner không thành đường dẫn độc hại). Sai thì ném ValidationException theo ô.
      */
     public void save(Banner b) {
         Map<String, String> errors = new LinkedHashMap<>();
@@ -44,12 +47,12 @@ public class BannerService {
         if (b.getId() > 0 && existing == null) {
             throw new ValidationException(null, "Banner không tồn tại.");
         }
-        String title = b.getTitle() == null ? "" : b.getTitle().trim();
+        String title = TextUtil.trim(b.getTitle());
         b.setTitle(title);
         if (title.length() < 2 || title.length() > 120) {
             errors.put("title", "Tiêu đề cần từ 2 đến 120 ký tự.");
         }
-        String link = b.getLinkUrl() == null ? "" : b.getLinkUrl().trim();
+        String link = TextUtil.trim(b.getLinkUrl());
         b.setLinkUrl(link.isEmpty() ? null : link);
         if (!link.isEmpty() && (link.length() > 255 || !LINK.matcher(link).matches())) {
             errors.put("linkUrl", "Liên kết bắt đầu bằng / (trang trong web) hoặc http(s)://, không có khoảng trắng.");
@@ -71,16 +74,7 @@ public class BannerService {
     }
 
     /**
-     * Đảo active. Trả trạng thái mới.
-     */
-    public boolean toggle(int id) {
-        Banner b = require(id);
-        bannerDAO.setActive(id, !b.isActive());
-        return !b.isActive();
-    }
-
-    /**
-     * Bật hoặc tắt theo công tắc trong danh sách.
+     * Bật hoặc tắt theo công tắc trong danh sách: tắt để ẩn banner tạm thời mà không phải xóa ảnh.
      */
     public void setActive(int id, boolean active) {
         require(id);
@@ -88,7 +82,7 @@ public class BannerService {
     }
 
     /**
-     * Banner theo id, null nếu không có.
+     * Banner theo id cho form sửa, null nếu không có.
      */
     public Banner findById(int id) {
         return bannerDAO.findById(id);
@@ -102,6 +96,7 @@ public class BannerService {
         bannerDAO.delete(id);
     }
 
+    /** Banner theo id; không có thì báo lỗi rõ ràng thay vì để thao tác sau âm thầm không làm gì. */
     private Banner require(int id) {
         Banner b = bannerDAO.findById(id);
         if (b == null) {

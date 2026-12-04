@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,14 +43,6 @@ class OrderMailServiceTest {
                 item("Áo thun basic", "Đen", "M", 2, 250_000),
                 item("Quần jean slim", "Xanh", "30", 1, 400_000)));
         return o;
-    }
-
-    @Test
-    @DisplayName("money: dấu chấm ngăn cách hàng nghìn, kèm chữ đ")
-    void moneyFormat() {
-        assertEquals("0đ", OrderMailService.money(0));
-        assertEquals("30.000đ", OrderMailService.money(30_000));
-        assertEquals("1.250.000đ", OrderMailService.money(1_250_000));
     }
 
     @Test

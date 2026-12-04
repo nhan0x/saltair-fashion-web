@@ -20,6 +20,7 @@
     errors           Map<String,String> (tùy chọn) lỗi form đánh giá: rating, comment
   Form:
     POST ${ctx}/cart    action=add     productId, variantId, quantity
+                        (colorId, sizeId là ô chọn màu và size; catalog.js tìm biến thể tương ứng rồi điền variantId)
     POST ${ctx}/product action=review        productId, slug, rating, comment (thêm hoặc sửa)
     POST ${ctx}/product action=deleteReview  productId, slug
 --%>

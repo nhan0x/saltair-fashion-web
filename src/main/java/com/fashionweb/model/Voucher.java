@@ -3,6 +3,7 @@ package com.fashionweb.model;
 import java.util.Date;
 import com.fashionweb.constant.DiscountType;
 
+/** Một dòng của bảng vouchers, kèm usedCount, categoryName, statusLabel để hiện ở trang của Admin. */
 public class Voucher {
 
     // ----- Cột trong bảng CSDL -----
@@ -25,9 +26,6 @@ public class Voucher {
     // ----- Chỉ dùng để hiển thị trên giao diện, KHÔNG có cột trong CSDL -----
     private String categoryName;
     private String statusLabel;
-
-    public Voucher() {
-    }
 
     public int getId() {
         return id;

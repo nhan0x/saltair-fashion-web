@@ -19,6 +19,7 @@ import java.io.IOException;
  */
 public class EncodingFilter implements Filter {
 
+    /** Đặt UTF-8 trước khi Servlet đọc tham số, không thì chữ có dấu từ form bị lỗi font. */
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {

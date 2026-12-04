@@ -65,8 +65,9 @@ body.admin .drawer { visibility: visible; transform: none; }
 .status-dot--on { background: var(--success); }
 .status-dot--off { background: var(--danger); }
 
-/* Biểu đồ cột thuần CSS */
-.bar-chart { display: grid; grid-template-columns: repeat(var(--n, 7), 1fr); gap: 14px; align-items: end; height: 220px; padding-top: 12px; }
+/* Biểu đồ cột thuần CSS. Khoảng ngày dài (tối đa 92 cột): mỗi cột rộng ít nhất 36px và biểu đồ cuộn ngang trong khung,
+   không tràn sang khối bên cạnh */
+.bar-chart { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(36px, 1fr)); gap: 14px; align-items: end; height: 220px; padding-top: 12px; overflow-x: auto; overflow-y: hidden; }
 .bar-chart__col { display: grid; gap: 8px; justify-items: center; align-content: end; height: 100%; }
 .bar-chart__bar { width: 100%; max-width: 44px; background: var(--navy); min-height: 3px; height: calc(var(--v, 0) * 1%); transform-origin: bottom; animation: bar-grow .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }   /* [EXTRA] */
 .bar-chart__bar:hover { background: var(--cobalt); }

@@ -36,6 +36,7 @@ public class PaymentWebhookServlet extends HttpServlet {
 
     private final PaymentService paymentService = new PaymentService();
 
+    /** Nhận webhook: kiểm tra cấu hình, giới hạn kích thước, chữ ký, rồi giao PaymentService ghi nhận tiền vào. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         PaymentConfig cfg = PaymentConfig.get();
@@ -80,8 +81,7 @@ public class PaymentWebhookServlet extends HttpServlet {
         String orderCode = PaymentService.fromPayOSCode(data.get("orderCode").asLong());
         long amount = data.get("amount").asLong();
         try {
-            Outcome outcome = paymentService.recordTransfer(PaymentService.PROVIDER_PAYOS, txId, orderCode, amount,
-                    data.path("description").asText(""));
+            Outcome outcome = paymentService.recordTransfer(txId, orderCode, amount);
             LOG.info("Giao dịch payOS " + txId + " đơn " + orderCode + ", " + amount + "đ, kết quả " + outcome);
         } catch (DataAccessException e) {
             LOG.severe("Lỗi database khi xử lý giao dịch payOS " + txId + ": " + e.getMessage());
@@ -91,6 +91,7 @@ public class PaymentWebhookServlet extends HttpServlet {
         reply(resp, HttpServletResponse.SC_OK, true);
     }
 
+    /** Trả JSON {"success":...} theo định dạng payOS chờ; payOS chỉ thôi gửi lại khi nhận mã 2xx. */
     private static void reply(HttpServletResponse resp, int status, boolean success) throws IOException {
         resp.setStatus(status);
         resp.setContentType("application/json;charset=UTF-8");

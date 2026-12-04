@@ -13,7 +13,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
@@ -40,7 +39,7 @@ public class OrderDAO {
         String sql = "INSERT INTO orders (order_code, user_id, receiver_name, receiver_phone, shipping_address, note, "
                 + "payment_method, payment_status, status, subtotal, discount_amount, shipping_fee, total_amount, "
                 + "voucher_id, voucher_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             ps.setString(1, o.getOrderCode());
             ps.setInt(2, o.getUserId());
             ps.setString(3, o.getReceiverName());
@@ -72,7 +71,7 @@ public class OrderDAO {
      * Mã đơn kế tiếp trong ngày dạng prefix + NNN (prefix = "SAyyyyMMdd"). Gọi trong transaction đặt hàng.
      */
     public String nextOrderCode(Connection con, String prefix) throws SQLException {
-        String sql = "SELECT MAX(order_code) FROM orders WHERE order_code LIKE ? FOR UPDATE";
+        String sql = "SELECT order_code FROM orders WHERE order_code LIKE ? ORDER BY order_code DESC LIMIT 1 FOR UPDATE";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, prefix + "%");
             try (ResultSet rs = ps.executeQuery()) {
@@ -85,18 +84,6 @@ public class OrderDAO {
         }
     }
 
-    /**
-     * SELECT đơn của khách, lọc trạng thái (null = tất cả), mới nhất trước.
-     */
-    public List<Order> findByUser(int userId, OrderStatus status) {
-        String sql = SELECT + "WHERE o.user_id = ?" + (status == null ? "" : " AND o.status = ?")
-                + " ORDER BY o.created_at DESC, o.id DESC";
-        List<Object> params = new ArrayList<>(List.of(userId));
-        if (status != null) {
-            params.add(status.name());
-        }
-        return queryList(sql, params);
-    }
 
     /**
      * SELECT phân trang đơn của khách, lọc trạng thái (null = tất cả), mới nhất trước.
@@ -193,7 +180,7 @@ public class OrderDAO {
      */
     public void updateStatus(Connection con, int id, OrderStatus status, PaymentStatus payment, java.util.Date completedAt) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
-                "UPDATE orders SET status = ?, payment_status = ?, completed_at = ? WHERE id = ?")) {
+                "UPDATE orders SET status = ?, payment_status = ?, completed_at = ?, updated_at = NOW() WHERE id = ?")) {
             ps.setString(1, status.name());
             ps.setString(2, payment.name());
             ps.setTimestamp(3, completedAt == null ? null : new Timestamp(completedAt.getTime()));
@@ -206,13 +193,10 @@ public class OrderDAO {
      * Tăng payment_attempts thêm 1 và trả số lần mới (chạy trong transaction). Mỗi lần là một link payOS mới.
      */
     public int nextPaymentAttempt(Connection con, int id) throws SQLException {
-        try (PreparedStatement up = con.prepareStatement("UPDATE orders SET payment_attempts = payment_attempts + 1 WHERE id = ?")) {
+        try (PreparedStatement up = con.prepareStatement(
+                "UPDATE orders SET payment_attempts = payment_attempts + 1, updated_at = NOW() WHERE id = ? RETURNING payment_attempts")) {
             up.setInt(1, id);
-            up.executeUpdate();
-        }
-        try (PreparedStatement ps = con.prepareStatement("SELECT payment_attempts FROM orders WHERE id = ?")) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
+            try (ResultSet rs = up.executeQuery()) {
                 rs.next();
                 return rs.getInt(1);
             }
@@ -220,11 +204,13 @@ public class OrderDAO {
     }
 
     /**
-     * UPDATE payment_status = PAID (chạy trong transaction). Không đổi trạng thái đơn: Admin vẫn xử lý giao hàng như thường.
+     * UPDATE payment_status = PAID và lưu payment_tx_id (chạy trong transaction). Không đổi trạng thái đơn.
      */
-    public void markPaid(Connection con, int id) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement("UPDATE orders SET payment_status = 'PAID' WHERE id = ?")) {
-            ps.setInt(1, id);
+    public void markPaid(Connection con, int id, String txId) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "UPDATE orders SET payment_status = 'PAID', payment_tx_id = ?, updated_at = NOW() WHERE id = ?")) {
+            ps.setString(1, txId);
+            ps.setInt(2, id);
             ps.executeUpdate();
         }
     }
@@ -234,7 +220,7 @@ public class OrderDAO {
      */
     public void cancel(Connection con, int id, String reason, CancelledBy by) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
-                "UPDATE orders SET status = 'CANCELLED', cancel_reason = ?, cancelled_by = ? WHERE id = ?")) {
+                "UPDATE orders SET status = 'CANCELLED', cancel_reason = ?, cancelled_by = ?, updated_at = NOW() WHERE id = ?")) {
             ps.setString(1, reason);
             ps.setString(2, by.name());
             ps.setInt(3, id);
@@ -242,12 +228,6 @@ public class OrderDAO {
         }
     }
 
-    /**
-     * COUNT đơn của khách.
-     */
-    public int countByUser(int userId) {
-        return (int) queryLong("SELECT COUNT(*) FROM orders WHERE user_id = ?", List.of(userId));
-    }
 
     /**
      * n đơn mới nhất.
@@ -265,8 +245,8 @@ public class OrderDAO {
         }
         if (q != null && !q.isBlank()) {
             String like = "%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-            where.append("AND (o.order_code LIKE ? ESCAPE '!' OR u.full_name LIKE ? ESCAPE '!' "
-                    + "OR o.receiver_name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!') ");
+            where.append("AND (o.order_code ILIKE ? ESCAPE '!' OR u.full_name ILIKE ? ESCAPE '!' "
+                    + "OR o.receiver_name ILIKE ? ESCAPE '!' OR u.email ILIKE ? ESCAPE '!') ");
             params.add(like);
             params.add(like);
             params.add(like);
@@ -278,12 +258,14 @@ public class OrderDAO {
         }
     }
 
+    /** Gắn danh sách tham số dựng động (theo bộ lọc) vào PreparedStatement theo thứ tự. */
     private static void bind(PreparedStatement ps, List<Object> params) throws SQLException {
         for (int i = 0; i < params.size(); i++) {
             ps.setObject(i + 1, params.get(i));
         }
     }
 
+    /** Chạy câu SELECT trả một số (COUNT) với tham số động, dùng cho phân trang. */
     private long queryLong(String sql, List<Object> params) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -297,6 +279,7 @@ public class OrderDAO {
         }
     }
 
+    /** Chạy câu SELECT trả danh sách Order với tham số động. */
     private List<Order> queryList(String sql, List<Object> params) {
         List<Order> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
@@ -313,6 +296,7 @@ public class OrderDAO {
         return list;
     }
 
+    /** Chuyển một dòng kết quả thành Order; gom một chỗ để mọi câu SELECT đọc cột giống nhau. */
     private Order map(ResultSet rs) throws SQLException {
         Order o = new Order();
         o.setId(rs.getInt("id"));
@@ -325,6 +309,7 @@ public class OrderDAO {
         o.setPaymentMethod(PaymentMethod.valueOf(rs.getString("payment_method")));
         o.setPaymentStatus(PaymentStatus.valueOf(rs.getString("payment_status")));
         o.setPaymentAttempts(rs.getInt("payment_attempts"));
+        o.setPaymentTxId(rs.getString("payment_tx_id"));
         o.setStatus(OrderStatus.valueOf(rs.getString("status")));
         o.setSubtotal(rs.getLong("subtotal"));
         o.setDiscountAmount(rs.getLong("discount_amount"));

@@ -1,6 +1,5 @@
 package com.fashionweb.controller.admin.sales;
 
-import com.fashionweb.controller.admin.AdminOpsParams;
 
 import com.fashionweb.constant.AppConstant;
 import com.fashionweb.exception.ValidationException;
@@ -28,12 +27,13 @@ public class AdminReviewServlet extends HttpServlet {
     private final ReviewService reviewService = new ReviewService();
     private final ProductService productService = new ProductService();
 
+    /** Hiện bảng bình luận của Admin, lọc theo sản phẩm và trạng thái ẩn/hiện. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        Integer productId = AdminOpsParams.positiveInt(req.getParameter("product"));
-        String rawStatus = AdminOpsParams.text(req, "status");
+        Integer productId = WebUtil.positiveInt(req.getParameter("product"));
+        String rawStatus = WebUtil.text(req, "status");
         String status = "visible".equals(rawStatus) || "hidden".equals(rawStatus) ? rawStatus : "";
-        int page = AdminOpsParams.page(req);
+        int page = WebUtil.page(req);
 
         req.setAttribute("reviewPage", reviewService.search(productId, status, page, AppConstant.ADMIN_PAGE_SIZE));
         req.setAttribute("products", productService.findAllForFilter());
@@ -42,6 +42,7 @@ public class AdminReviewServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/admin/sales/reviews.jsp").forward(req, resp);
     }
 
+    /** Ẩn hoặc hiện lại một bình luận, giữ nguyên bộ lọc đang chọn khi quay lại. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         if (!"toggleHidden".equals(req.getParameter("action"))) {

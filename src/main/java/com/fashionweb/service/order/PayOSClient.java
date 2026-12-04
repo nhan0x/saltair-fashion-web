@@ -38,10 +38,12 @@ public class PayOSClient {
 
     /** Lỗi khi gọi payOS: message là câu tiếng Việt có thể hiện cho khách. */
     public static class PayOSException extends RuntimeException {
+        /** Lỗi do payOS trả về (ví dụ từ chối yêu cầu). */
         public PayOSException(String message) {
             super(message);
         }
 
+        /** Lỗi mạng hoặc gián đoạn khi gọi payOS, giữ nguyên nguyên nhân để ghi log. */
         public PayOSException(String message, Throwable cause) {
             super(message, cause);
         }
@@ -52,10 +54,12 @@ public class PayOSClient {
     private final PaymentConfig config;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
+    /** Dùng khi chạy thật: đọc khóa payOS từ payment.properties. */
     public PayOSClient() {
         this(PaymentConfig.get());
     }
 
+    /** Nhận cấu hình từ ngoài để test dùng khóa giả, không cần file cấu hình thật. */
     public PayOSClient(PaymentConfig config) {
         this.config = config;
     }
@@ -110,6 +114,7 @@ public class PayOSClient {
         return new PaymentStatusInfo(data.path("status").asText(""), data.path("amountPaid").asLong(0), data.path("id").asText(""));
     }
 
+    /** Gửi request kèm header xác thực, đọc JSON trả về; code khác "00" hoặc lỗi mạng thì ném PayOSException. */
     private JsonNode call(HttpRequest.Builder request) {
         HttpRequest req = request
                 .header("Content-Type", "application/json")

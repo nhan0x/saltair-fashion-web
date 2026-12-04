@@ -7,6 +7,10 @@ import com.fashionweb.constant.OrderStatus;
 import com.fashionweb.constant.PaymentMethod;
 import com.fashionweb.constant.PaymentStatus;
 
+/**
+ * Một dòng của bảng orders, kèm items (order_details) và thông tin khách (customerName, customerEmail)
+ * cho trang của Admin. Tiền lưu dạng long (VNĐ, không có phần lẻ).
+ */
 public class Order {
 
     // ----- Cột trong bảng CSDL -----
@@ -19,6 +23,7 @@ public class Order {
     private String note;
     private PaymentMethod paymentMethod;
     private int paymentAttempts;
+    private String paymentTxId;
     private PaymentStatus paymentStatus;
     private OrderStatus status;
     private long subtotal;
@@ -38,9 +43,6 @@ public class Order {
     private String customerName;
     private String customerEmail;
     private int itemCount;
-
-    public Order() {
-    }
 
     public int getId() {
         return id;
@@ -105,6 +107,14 @@ public class Order {
 
     public void setPaymentAttempts(int paymentAttempts) {
         this.paymentAttempts = paymentAttempts;
+    }
+
+    public String getPaymentTxId() {
+        return paymentTxId;
+    }
+
+    public void setPaymentTxId(String paymentTxId) {
+        this.paymentTxId = paymentTxId;
     }
 
     public PaymentMethod getPaymentMethod() {

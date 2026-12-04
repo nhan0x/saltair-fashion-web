@@ -6,6 +6,7 @@ import com.fashionweb.model.Product;
 import com.fashionweb.service.admin.StatisticService;
 import com.fashionweb.service.order.OrderService;
 import com.fashionweb.service.shop.ProductService;
+import com.fashionweb.util.TextUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -39,6 +40,9 @@ public class AdminDashboardServlet extends HttpServlet {
     private final OrderService orderService = new OrderService();
     private final ProductService productService = new ProductService();
 
+    /**
+     * Hiện dashboard theo khoảng ngày chọn (mặc định 7 ngày gần nhất): số liệu, biểu đồ, đơn gần đây, hàng sắp hết.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         LocalDate to = parseDate(req.getParameter("dateTo"), LocalDate.now());
@@ -75,8 +79,9 @@ public class AdminDashboardServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/admin/system/dashboard.jsp").forward(req, resp);
     }
 
+    /** Đọc ô ngày (yyyy-MM-dd) của bộ lọc, sai hoặc trống thì dùng ngày mặc định thay vì báo lỗi. */
     private static LocalDate parseDate(String value, LocalDate fallback) {
-        if (value == null || value.isBlank()) {
+        if (TextUtil.isBlank(value)) {
             return fallback;
         }
         try {

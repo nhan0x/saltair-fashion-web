@@ -1,0 +1,23 @@
+# Môi trường test: chạy chồng lên docker-compose.yml, thêm Mailpit (hộp thư giả) để chạy thử đăng ký, quên mật khẩu
+# và bộ Selenium (đọc link trong mail qua API của Mailpit).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --build
+#   Web:     http://localhost:8080/saltair
+#   Mailpit: http://localhost:8025   (xem mọi mail ứng dụng đã gửi)
+#
+# Dùng thư mục docker/config-test thay cho docker/config: cấu hình mail trỏ vào Mailpit, không cần mật khẩu Gmail thật.
+services:
+  app:
+    depends_on:
+      mailpit:
+        condition: service_started
+    volumes:
+      - ./docker/config-test:/config:ro
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"

@@ -11,6 +11,7 @@ import com.fashionweb.service.shop.CategoryService;
 import com.fashionweb.service.shop.ProductService;
 import com.fashionweb.util.ImageUploadUtil;
 import com.fashionweb.util.Page;
+import com.fashionweb.util.TextUtil;
 import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
@@ -56,16 +57,17 @@ public class AdminProductServlet extends HttpServlet {
     private final CategoryService categoryService = new CategoryService();
     private final AttributeService attributeService = new AttributeService();
 
+    /** Hiện bảng sản phẩm của Admin: tìm theo tên, lọc danh mục, phân trang. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String q = trim(req.getParameter("q"));
-        String category = trim(req.getParameter("category"));
+        String q = TextUtil.trim(req.getParameter("q"));
+        String category = TextUtil.trim(req.getParameter("category"));
         List<Category> categories = categoryService.findAll();
         String selected = category;
         if (categories.stream().noneMatch(c -> c.getSlug().equals(selected))) {
             category = "";
         }
-        int page = WebUtil.parseInt(req.getParameter("page"), 1);
+        int page = WebUtil.page(req);
         Page<Product> result = productService.searchForAdmin(q, category.isEmpty() ? null : category, page, AppConstant.ADMIN_PAGE_SIZE);
 
         StringBuilder base = new StringBuilder("/admin/products");
@@ -86,6 +88,7 @@ public class AdminProductServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/admin/catalog/products.jsp").forward(req, resp);
     }
 
+    /** Lưu sản phẩm từ form hoặc xóa mềm sản phẩm theo tham số action. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String action;
@@ -111,6 +114,9 @@ public class AdminProductServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Đọc form sản phẩm, ảnh và lưới tồn kho từng màu x size thành Product + biến thể, rồi giao ProductService lưu.
+     */
     private void save(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         int id = WebUtil.parseInt(req.getParameter("id"), 0);
         Product existing = id > 0 ? productService.findById(id) : null;
@@ -125,7 +131,7 @@ public class AdminProductServlet extends HttpServlet {
         p.setName(req.getParameter("name"));
         p.setSlug(req.getParameter("slug"));
         p.setCategoryId(WebUtil.parseInt(req.getParameter("categoryId"), 0));
-        p.setPrice(parseLong(req.getParameter("price")));
+        p.setPrice(WebUtil.parseLong(req.getParameter("price"), 0));
         p.setDescription(req.getParameter("description"));
         p.setFeatured("true".equals(req.getParameter("featured")));
         if (existing != null) {
@@ -150,7 +156,7 @@ public class AdminProductServlet extends HttpServlet {
         for (Integer cid : colorIds) {
             for (Size sz : attributeService.findSizes()) {
                 String key = cid + "_" + sz.getId();
-                String raw = trim(req.getParameter("stock_" + key));
+                String raw = TextUtil.trim(req.getParameter("stock_" + key));
                 int stock = raw.isEmpty() ? 0 : WebUtil.parseInt(raw, -1);
                 badStock |= stock < 0;
                 ProductVariant v = new ProductVariant();
@@ -189,18 +195,8 @@ public class AdminProductServlet extends HttpServlet {
         }
     }
 
-    private static long parseLong(String s) {
-        try {
-            return s == null ? 0 : Long.parseLong(s.trim());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
 
-    private static String trim(String s) {
-        return s == null ? "" : s.trim();
-    }
-
+    /** Về danh sách sản phẩm sau mỗi thao tác (PRG). */
     private static void redirect(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.sendRedirect(req.getContextPath() + "/admin/products");
     }

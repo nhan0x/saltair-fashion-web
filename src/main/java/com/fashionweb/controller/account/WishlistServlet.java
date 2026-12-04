@@ -22,12 +22,14 @@ public class WishlistServlet extends HttpServlet {
 
     private final AccountService accountService = new AccountService();
 
+    /** Hiện danh sách sản phẩm yêu thích của khách. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("wishlistProducts", accountService.findWishlist(WebUtil.currentUser(req).getId()));
         req.getRequestDispatcher("/WEB-INF/views/account/wishlist.jsp").forward(req, resp);
     }
 
+    /** Thêm hoặc bỏ yêu thích (nút tim), rồi quay lại trang trước đó để khách không mất chỗ đang xem. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User user = WebUtil.currentUser(req);

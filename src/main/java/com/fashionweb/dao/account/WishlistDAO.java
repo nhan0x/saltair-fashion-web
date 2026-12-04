@@ -23,11 +23,11 @@ public class WishlistDAO {
      */
     public List<Product> findProductsByUser(int userId) {
         String sql = "SELECT p.*, "
-                + "COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.product_id = p.id AND r.is_hidden = 0), 0) AS avg_rating, "
-                + "(SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id AND r.is_hidden = 0) AS review_count, "
+                + "COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.product_id = p.id AND r.is_hidden = FALSE), 0) AS avg_rating, "
+                + "(SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id AND r.is_hidden = FALSE) AS review_count, "
                 + "COALESCE((SELECT SUM(v.stock) FROM product_variants v WHERE v.product_id = p.id), 0) AS stock_total "
                 + "FROM wishlists w JOIN products p ON p.id = w.product_id "
-                + "WHERE w.user_id = ? AND p.is_deleted = 0 ORDER BY w.created_at DESC";
+                + "WHERE w.user_id = ? AND p.is_deleted = FALSE ORDER BY w.created_at DESC";
         List<Product> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -62,10 +62,11 @@ public class WishlistDAO {
     }
 
     /**
-     * INSERT IGNORE (thêm hai lần không lỗi, không trùng).
+     * INSERT ... ON CONFLICT DO NOTHING (thêm hai lần không lỗi, không trùng).
      */
     public void insert(int userId, int productId) {
-        update("INSERT IGNORE INTO wishlists (user_id, product_id) VALUES (?, ?)", userId, productId);
+        update("INSERT INTO wishlists (user_id, product_id) VALUES (?, ?) ON CONFLICT (user_id, product_id) DO NOTHING",
+                userId, productId);
     }
 
     /**
@@ -75,14 +76,8 @@ public class WishlistDAO {
         update("DELETE FROM wishlists WHERE user_id = ? AND product_id = ?", userId, productId);
     }
 
-    /**
-     * COUNT (chỉ sản phẩm chưa xóa mềm).
-     */
-    public int count(int userId) {
-        return queryInt("SELECT COUNT(*) FROM wishlists w JOIN products p ON p.id = w.product_id "
-                + "WHERE w.user_id = ? AND p.is_deleted = 0", userId);
-    }
 
+    /** Chạy câu SELECT trả một số (COUNT, EXISTS); gom phần mở kết nối và bọc lỗi. */
     private int queryInt(String sql, int... params) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -98,6 +93,7 @@ public class WishlistDAO {
         }
     }
 
+    /** Chạy câu INSERT/DELETE theo cặp (user_id, product_id); dùng chung cho thêm và bỏ yêu thích. */
     private void update(String sql, int userId, int productId) {
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {

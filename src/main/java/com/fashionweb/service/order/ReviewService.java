@@ -2,11 +2,14 @@ package com.fashionweb.service.order;
 
 import com.fashionweb.dao.order.OrderDetailDAO;
 import com.fashionweb.dao.order.ReviewDAO;
+import com.fashionweb.dto.RatingSummary;
 import com.fashionweb.exception.DataAccessException;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Review;
+import com.fashionweb.util.DBContext;
 import com.fashionweb.util.Page;
-import java.sql.SQLIntegrityConstraintViolationException;
+import com.fashionweb.util.TextUtil;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,8 +17,9 @@ import java.util.Map;
 /**
  * Đánh giá sản phẩm và quản lý bình luận.
  *
- * <p>Đã làm: phần của khách (#8, #18). latestVisible, overallStats (#9); search, toggleHidden (#21).
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
+ * <p>Chỉ khách đã mua (có đơn Hoàn thành chứa sản phẩm) mới đánh giá được; mỗi khách một đánh giá cho mỗi sản phẩm.
+ * Bình luận bị Admin ẩn không hiện ở trang sản phẩm và không tính vào điểm trung bình.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
  */
 public class ReviewService {
 
@@ -46,7 +50,7 @@ public class ReviewService {
         if (r.getRating() < 1 || r.getRating() > 5) {
             errors.put("rating", "Hãy chọn từ 1 đến 5 sao.");
         }
-        String comment = r.getComment() == null ? "" : r.getComment().trim();
+        String comment = TextUtil.trim(r.getComment());
         if (comment.length() < 10 || comment.length() > 1000) {
             errors.put("comment", "Nhận xét cần từ 10 đến 1000 ký tự.");
         }
@@ -66,7 +70,7 @@ public class ReviewService {
             return false;
         } catch (DataAccessException e) {
             // Hai lần gửi cùng lúc: lần sau vướng UNIQUE (user_id, product_id) thì chuyển sang sửa
-            if (e.getCause() instanceof SQLIntegrityConstraintViolationException) {
+            if (DBContext.isUniqueViolation(e)) {
                 reviewDAO.update(r);
                 return true;
             }
@@ -75,7 +79,7 @@ public class ReviewService {
     }
 
     /**
-     * Khách xóa đánh giá của mình (chỉ xóa được dòng có user_id của chính mình).
+     * Khách xóa đánh giá của mình. DAO xóa theo cả user_id nên không xóa được đánh giá của người khác.
      */
     public void delete(int userId, int productId) {
         reviewDAO.delete(userId, productId);
@@ -89,14 +93,20 @@ public class ReviewService {
     }
 
     /**
-     * Mảng 6 phần tử, chỉ số 1 đến 5 là số đánh giá mỗi mức sao (chỉ đánh giá chưa bị ẩn).
+     * Thống kê sao cho khối đánh giá ở trang chi tiết (số lượt mỗi mức sao, tổng, điểm trung bình). Tính ở Service từ
+     * danh sách Servlet đã đọc, để Servlet không tự tính nghiệp vụ và không phải đọc DB lần hai.
      */
-    public int[] ratingBreakdown(int productId) {
+    public static RatingSummary summarize(List<Review> visibleReviews) {
         int[] breakdown = new int[6];
-        for (Review r : reviewDAO.findVisibleByProduct(productId)) {
-            breakdown[Math.min(5, Math.max(1, r.getRating()))]++;
+        int sum = 0;
+        for (Review r : visibleReviews) {
+            int star = Math.min(5, Math.max(1, r.getRating()));
+            breakdown[star]++;
+            sum += star;
         }
-        return breakdown;
+        int total = visibleReviews.size();
+        double average = total == 0 ? 0 : Math.round(sum * 10.0 / total) / 10.0;
+        return new RatingSummary(breakdown, total, average);
     }
 
     /**

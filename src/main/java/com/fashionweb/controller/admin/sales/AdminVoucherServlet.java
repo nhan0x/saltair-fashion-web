@@ -1,12 +1,12 @@
 package com.fashionweb.controller.admin.sales;
 
 import com.fashionweb.constant.DiscountType;
-import com.fashionweb.controller.admin.AdminOpsParams;
 import com.fashionweb.exception.ValidationException;
 import com.fashionweb.listener.AppStartupListener;
 import com.fashionweb.model.Voucher;
 import com.fashionweb.service.cart.VoucherService;
 import com.fashionweb.service.shop.CategoryService;
+import com.fashionweb.util.TextUtil;
 import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -26,7 +26,9 @@ import java.util.Date;
  * POST:
  * <ul>
  *   <li>action=save (id rỗng = thêm): kiểm tra ở VoucherService.save; lỗi thì hiện lại trang, hộp thoại tự mở kèm lỗi.
- *       startDate, endDate dạng yyyy-MM-ddTHH:mm (ô datetime-local).</li>
+ *       Trường: code, description, discountType (PERCENT | AMOUNT), discountValue, maxDiscount, minOrderAmount, categoryId
+ *       (trống = mọi danh mục), usageLimit, perUserLimit, active ("true" = bật), startDate, endDate dạng
+ *       yyyy-MM-ddTHH:mm (ô datetime-local).</li>
  *   <li>action=toggleActive (id): bật hoặc tạm dừng.</li>
  *   <li>action=delete (id): chỉ khi chưa có người dùng.</li>
  * </ul>
@@ -38,11 +40,13 @@ public class AdminVoucherServlet extends HttpServlet {
     private final VoucherService voucherService = new VoucherService();
     private final CategoryService categoryService = new CategoryService();
 
+    /** Hiện bảng voucher của Admin kèm trạng thái và số lượt đã dùng. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         show(req, resp);
     }
 
+    /** Thêm, sửa, bật tắt hoặc xóa voucher theo tham số action; lỗi nhập liệu thì mở lại hộp thoại kèm lỗi. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String action = req.getParameter("action");
@@ -77,22 +81,24 @@ public class AdminVoucherServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/admin/vouchers");
     }
 
+    /** Đọc voucher và danh mục (cho ô chọn danh mục áp dụng) rồi forward sang vouchers.jsp. */
     private void show(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("vouchers", voucherService.findAll());
         req.setAttribute("categories", categoryService.findAll());
         req.getRequestDispatcher("/WEB-INF/views/admin/sales/vouchers.jsp").forward(req, resp);
     }
 
+    /** Đọc các ô của form voucher thành đối tượng Voucher; ô sai định dạng thành giá trị mà Service sẽ báo lỗi. */
     private static Voucher fromForm(HttpServletRequest req, int id) {
         Voucher v = new Voucher();
         v.setId(id);
         v.setCode(req.getParameter("code"));
         v.setDescription(req.getParameter("description"));
-        v.setDiscountType(AdminOpsParams.enumValue(DiscountType.class, req.getParameter("discountType")));
-        v.setDiscountValue(parseLong(req.getParameter("discountValue"), 0));
-        long max = parseLong(req.getParameter("maxDiscount"), -1);
-        v.setMaxDiscount(isBlank(req.getParameter("maxDiscount")) ? null : max);
-        v.setMinOrderAmount(parseLong(req.getParameter("minOrderAmount"), 0));
+        v.setDiscountType(WebUtil.enumValue(DiscountType.class, req.getParameter("discountType")));
+        v.setDiscountValue(WebUtil.parseLong(req.getParameter("discountValue"), 0));
+        long max = WebUtil.parseLong(req.getParameter("maxDiscount"), -1);
+        v.setMaxDiscount(TextUtil.isBlank(req.getParameter("maxDiscount")) ? null : max);
+        v.setMinOrderAmount(WebUtil.parseLong(req.getParameter("minOrderAmount"), 0));
         int cat = WebUtil.parseInt(req.getParameter("categoryId"), 0);
         v.setCategoryId(cat > 0 ? cat : null);
         v.setStartDate(parseDate(req.getParameter("startDate")));
@@ -103,8 +109,9 @@ public class AdminVoucherServlet extends HttpServlet {
         return v;
     }
 
+    /** Đọc ô datetime-local (yyyy-MM-ddTHH:mm), sai định dạng thì null để Service báo "Chọn ngày". */
     private static Date parseDate(String s) {
-        if (isBlank(s)) {
+        if (TextUtil.isBlank(s)) {
             return null;
         }
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm");
@@ -116,15 +123,4 @@ public class AdminVoucherServlet extends HttpServlet {
         }
     }
 
-    private static long parseLong(String s, long fallback) {
-        try {
-            return isBlank(s) ? fallback : Long.parseLong(s.trim());
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
-    }
-
-    private static boolean isBlank(String s) {
-        return s == null || s.isBlank();
-    }
 }

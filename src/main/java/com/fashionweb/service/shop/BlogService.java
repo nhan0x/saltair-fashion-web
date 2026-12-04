@@ -5,6 +5,8 @@ import com.fashionweb.exception.ValidationException;
 import com.fashionweb.model.Blog;
 import com.fashionweb.util.Page;
 import com.fashionweb.util.SlugUtil;
+import com.fashionweb.util.TextUtil;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,8 +14,8 @@ import java.util.Map;
 /**
  * Bài viết blog.
  *
- * <p>Khách chỉ thấy bài đang hiển thị (is_published = 1); Admin thấy tất cả.
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
+ * <p>Khách chỉ thấy bài đang hiển thị (is_published = TRUE); Admin thấy tất cả.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
  */
 public class BlogService {
 
@@ -71,7 +73,7 @@ public class BlogService {
      */
     public void save(Blog b) {
         Map<String, String> errors = new LinkedHashMap<>();
-        String title = b.getTitle() == null ? "" : b.getTitle().trim();
+        String title = TextUtil.trim(b.getTitle());
         b.setTitle(title);
         if (title.length() < 5 || title.length() > 200) {
             errors.put("title", "Tiêu đề cần từ 5 đến 200 ký tự.");
@@ -83,12 +85,11 @@ public class BlogService {
         } else if (blogDAO.existsSlug(slug, b.getId())) {
             errors.put("slug", "Slug đã được dùng cho bài viết khác.");
         }
-        String summary = b.getSummary() == null ? "" : b.getSummary().trim();
-        b.setSummary(summary.isEmpty() ? null : summary);
-        if (summary.length() > 500) {
+        b.setSummary(TextUtil.trimToNull(b.getSummary()));
+        if (b.getSummary() != null && b.getSummary().length() > 500) {
             errors.put("summary", "Tóm tắt tối đa 500 ký tự.");
         }
-        String content = b.getContent() == null ? "" : b.getContent().trim();
+        String content = TextUtil.trim(b.getContent());
         b.setContent(content);
         if (content.length() < 20) {
             errors.put("content", "Nội dung cần ít nhất 20 ký tự.");
@@ -107,7 +108,7 @@ public class BlogService {
     }
 
     /**
-     * Đảo trạng thái đăng/ẩn. Trả trạng thái mới.
+     * Đảo trạng thái đăng/ẩn (ẩn bài để sửa mà không phải xóa). Trả trạng thái mới.
      */
     public boolean togglePublish(int id) {
         Blog b = blogDAO.findById(id);

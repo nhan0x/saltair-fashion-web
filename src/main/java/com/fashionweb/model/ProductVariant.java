@@ -1,5 +1,9 @@
 package com.fashionweb.model;
 
+/**
+ * Một dòng của bảng product_variants: một cặp màu x size của sản phẩm và số tồn kho; giỏ và đơn hàng
+ * trỏ tới biến thể chứ không trỏ tới sản phẩm.
+ */
 public class ProductVariant {
 
     // ----- Cột trong bảng CSDL -----
@@ -13,9 +17,6 @@ public class ProductVariant {
     private String colorName;
     private String colorHex;
     private String sizeName;
-
-    public ProductVariant() {
-    }
 
     public int getId() {
         return id;

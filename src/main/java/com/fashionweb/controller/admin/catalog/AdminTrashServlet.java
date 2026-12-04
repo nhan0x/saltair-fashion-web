@@ -24,8 +24,8 @@ import java.util.Map;
  * Thuộc tính: tab (String), items (List: Product | Category | Color | Size tùy tab), tabCounts (Map tab -> số mục).
  * Các nhóm khác có thể thêm tab mới (banners, blogs...) bằng cách mở rộng servlet và JSP này.
  * AdminFilter phải bảo vệ /admin/*.
- * Dữ liệu: ProductService/CategoryService/AttributeService.findDeleted... (is_deleted = 1, mới xóa trước).
- * POST action=restore, type (products|categories|colors|sizes), id: đặt is_deleted = 0, deleted_at = NULL, rồi quay về tab đó.
+ * Dữ liệu: ProductService/CategoryService/AttributeService.findDeleted... (is_deleted = TRUE, mới xóa trước).
+ * POST action=restore, type (products|categories|colors|sizes), id: đặt is_deleted = FALSE, deleted_at = NULL, rồi quay về tab đó.
  * Khôi phục sản phẩm mà danh mục đang bị xóa mềm thì báo rõ; khôi phục danh mục thì làm mới menu.
  */
 @WebServlet("/admin/trash")
@@ -35,6 +35,7 @@ public class AdminTrashServlet extends HttpServlet {
     private final CategoryService categoryService = new CategoryService();
     private final AttributeService attributeService = new AttributeService();
 
+    /** Hiện Thùng rác chung: sản phẩm, danh mục, màu, size đã xóa mềm. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String tab = req.getParameter("tab");
@@ -61,6 +62,7 @@ public class AdminTrashServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/admin/catalog/trash.jsp").forward(req, resp);
     }
 
+    /** Khôi phục một mục từ Thùng rác theo loại (type) và id, rồi quay lại Thùng rác. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String type = req.getParameter("type");

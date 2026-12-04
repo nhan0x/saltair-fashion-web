@@ -6,6 +6,7 @@ package com.fashionweb.exception;
  */
 public class DataAccessException extends RuntimeException {
 
+    /** Bọc SQLException kèm câu mô tả thao tác đang làm, để log chỉ rõ lỗi ở đâu. */
     public DataAccessException(String message, Throwable cause) {
         super(message, cause);
     }

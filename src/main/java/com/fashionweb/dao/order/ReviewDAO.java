@@ -9,7 +9,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,7 +44,7 @@ public class ReviewDAO {
     public int insert(Review r) {
         String sql = "INSERT INTO reviews (user_id, product_id, rating, comment) VALUES (?, ?, ?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             ps.setInt(1, r.getUserId());
             ps.setInt(2, r.getProductId());
             ps.setInt(3, r.getRating());
@@ -63,7 +62,7 @@ public class ReviewDAO {
      * UPDATE rating, comment theo (user_id, product_id).
      */
     public void update(Review r) {
-        executeUpdate("UPDATE reviews SET rating = ?, comment = ? WHERE user_id = ? AND product_id = ?",
+        executeUpdate("UPDATE reviews SET rating = ?, comment = ?, updated_at = NOW() WHERE user_id = ? AND product_id = ?",
                 r.getRating(), r.getComment(), r.getUserId(), r.getProductId());
     }
 
@@ -79,7 +78,7 @@ public class ReviewDAO {
      */
     public List<Review> findVisibleByProduct(int productId) {
         String sql = "SELECT r.*, u.full_name FROM reviews r JOIN users u ON u.id = r.user_id "
-                + "WHERE r.product_id = ? AND r.is_hidden = 0 ORDER BY r.created_at DESC, r.id DESC";
+                + "WHERE r.product_id = ? AND r.is_hidden = FALSE ORDER BY r.created_at DESC, r.id DESC";
         List<Review> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -101,7 +100,7 @@ public class ReviewDAO {
     public List<Review> findLatestVisible(int n) {
         String sql = "SELECT r.*, u.full_name, p.name AS product_name, p.slug AS product_slug, p.image AS product_image "
                 + "FROM reviews r JOIN users u ON u.id = r.user_id JOIN products p ON p.id = r.product_id "
-                + "WHERE r.is_hidden = 0 AND p.is_deleted = 0 ORDER BY r.created_at DESC, r.id DESC LIMIT ?";
+                + "WHERE r.is_hidden = FALSE AND p.is_deleted = FALSE ORDER BY r.created_at DESC, r.id DESC LIMIT ?";
         List<Review> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -126,7 +125,7 @@ public class ReviewDAO {
      */
     public double[] visibleStats() {
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT COUNT(*), COALESCE(AVG(rating), 0) FROM reviews WHERE is_hidden = 0");
+             PreparedStatement ps = con.prepareStatement("SELECT COUNT(*), COALESCE(AVG(rating), 0) FROM reviews WHERE is_hidden = FALSE");
              ResultSet rs = ps.executeQuery()) {
             rs.next();
             return new double[]{rs.getLong(1), rs.getDouble(2)};
@@ -207,7 +206,7 @@ public class ReviewDAO {
      * UPDATE hidden.
      */
     public void setHidden(int id, boolean hidden) {
-        executeUpdate("UPDATE reviews SET is_hidden = ? WHERE id = ?", hidden, id);
+        executeUpdate("UPDATE reviews SET is_hidden = ?, updated_at = NOW() WHERE id = ?", hidden, id);
     }
 
     // ----- Hàm phụ -----
@@ -224,6 +223,7 @@ public class ReviewDAO {
         }
     }
 
+    /** Chuyển một dòng (reviews JOIN users, products) thành Review kèm tên người viết và tên sản phẩm. */
     private static Review map(ResultSet rs) throws SQLException {
         Review r = new Review();
         r.setId(rs.getInt("id"));

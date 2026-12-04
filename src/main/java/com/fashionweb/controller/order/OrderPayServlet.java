@@ -51,6 +51,7 @@ public class OrderPayServlet extends HttpServlet {
     private final OrderService orderService = new OrderService();
     private final PaymentService paymentService = new PaymentService();
 
+    /** Hiện trang trả tiền chuyển khoản (mã QR); hỏi payOS xem đã trả chưa để chuyển sang trang thành công. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Order order = OrderSuccessServlet.findVisibleOrder(req, orderService);
@@ -93,6 +94,7 @@ public class OrderPayServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/order/order-pay.jsp").forward(req, resp);
     }
 
+    /** Tạo link thanh toán mới (khi link cũ hết hạn) hoặc hủy link hiện tại theo tham số action. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Order order = OrderSuccessServlet.findVisibleOrder(req, orderService);
@@ -129,6 +131,7 @@ public class OrderPayServlet extends HttpServlet {
         return fresh;
     }
 
+    /** Khóa lưu link payOS của từng đơn trong session, để F5 trang không tạo link mới mỗi lần. */
     private static String sessionKey(Order order) {
         return "payLink:" + order.getOrderCode();
     }

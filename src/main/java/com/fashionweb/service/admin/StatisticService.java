@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * Số liệu cho dashboard của Admin.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
  */
 public class StatisticService {
 

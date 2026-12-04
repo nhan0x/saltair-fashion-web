@@ -5,6 +5,7 @@ import com.fashionweb.model.Product;
 import com.fashionweb.service.shop.CategoryService;
 import com.fashionweb.service.shop.ProductService;
 import com.fashionweb.util.Page;
+import com.fashionweb.util.TextUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -34,12 +35,13 @@ public class QuickSearchServlet extends HttpServlet {
     private final ProductService productService = new ProductService();
     private final CategoryService categoryService = new CategoryService();
 
+    /** Trả đoạn HTML gợi ý cho khung tìm kiếm nhanh (gọi bằng fetch khi khách gõ), dưới 2 ký tự thì trả rỗng. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         resp.setHeader("Cache-Control", "no-store");
 
         String raw = req.getParameter("q");
-        String q = raw == null ? "" : raw.trim();
+        String q = TextUtil.trim(raw);
         if (q.length() > MAX_QUERY_LENGTH) {
             q = q.substring(0, MAX_QUERY_LENGTH);
         }

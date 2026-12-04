@@ -39,3 +39,7 @@ src/main/resources/payment.properties
 docker/config/mail.properties
 docker/config/payment.properties
 docker/config/cloudinary.properties
+
+# Máy chủ production: biến môi trường (tên miền, mật khẩu PostgreSQL) và bản sao lưu CSDL (xem deploy/README.md)
+.env
+backups/

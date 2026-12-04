@@ -8,7 +8,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,11 +19,11 @@ import java.util.List;
 public class ColorDAO {
 
     /**
-     * SELECT is_deleted = 0.
+     * SELECT is_deleted = FALSE.
      */
     public List<Color> findAll() {
         List<Color> list = new ArrayList<>();
-        String sql = "SELECT * FROM colors WHERE is_deleted = 0 ORDER BY id";
+        String sql = "SELECT * FROM colors WHERE is_deleted = FALSE ORDER BY id";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -43,7 +42,7 @@ public class ColorDAO {
     public List<Color> findDeleted() {
         List<Color> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement("SELECT * FROM colors WHERE is_deleted = 1 ORDER BY deleted_at DESC, id DESC");
+             PreparedStatement ps = con.prepareStatement("SELECT * FROM colors WHERE is_deleted = TRUE ORDER BY deleted_at DESC, id DESC");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(map(rs));
@@ -60,7 +59,7 @@ public class ColorDAO {
     public int insert(Color c) {
         String sql = "INSERT INTO colors (name, code, hex_code) VALUES (?, ?, ?)";
         try (Connection con = DBContext.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(sql, new String[]{"id"})) {
             ps.setString(1, c.getName());
             ps.setString(2, c.getCode());
             ps.setString(3, c.getHexCode());
@@ -96,8 +95,8 @@ public class ColorDAO {
      */
     public void setDeleted(int id, boolean deleted) {
         String sql = deleted
-                ? "UPDATE colors SET is_deleted = 1, deleted_at = NOW() WHERE id = ?"
-                : "UPDATE colors SET is_deleted = 0, deleted_at = NULL WHERE id = ?";
+                ? "UPDATE colors SET is_deleted = TRUE, deleted_at = NOW() WHERE id = ?"
+                : "UPDATE colors SET is_deleted = FALSE, deleted_at = NULL WHERE id = ?";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -145,7 +144,7 @@ public class ColorDAO {
      */
     public int countProductsUsing(int colorId) {
         String sql = "SELECT COUNT(DISTINCT v.product_id) FROM product_variants v "
-                + "JOIN products p ON p.id = v.product_id WHERE v.color_id = ? AND p.is_deleted = 0";
+                + "JOIN products p ON p.id = v.product_id WHERE v.color_id = ? AND p.is_deleted = FALSE";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, colorId);
@@ -158,6 +157,7 @@ public class ColorDAO {
         }
     }
 
+    /** Chuyển một dòng kết quả thành Color. */
     private Color map(ResultSet rs) throws SQLException {
         Color c = new Color();
         c.setId(rs.getInt("id"));

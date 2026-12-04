@@ -14,6 +14,9 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <failOnMissingWebXml>false</failOnMissingWebXml>
+        <surefire.version>3.2.5</surefire.version>
+        <selenium.version>4.20.0</selenium.version>
+        <testng.version>7.10.2</testng.version>
     </properties>
 
     <dependencies>
@@ -43,33 +46,21 @@
             <version>3.0.1</version>
         </dependency>
 
-        <!-- MySQL -->
+        <!-- PostgreSQL -->
         <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-            <version>9.1.0</version>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.4</version>
         </dependency>
 
-        <!-- Gửi email qua SMTP (chức năng Quên mật khẩu). Kéo theo jakarta.mail-api và jakarta.activation -->
+        <!-- Gửi email qua SMTP (chức năng Quên mật khẩu & thông báo đơn hàng). Kéo theo jakarta.mail-api và jakarta.activation -->
         <dependency>
             <groupId>org.eclipse.angus</groupId>
             <artifactId>angus-mail</artifactId>
             <version>2.0.3</version>
         </dependency>
 
-        <!-- Migration: Tomcat khởi động thì tự chạy các file src/main/resources/db/migration/V*.sql chưa chạy -->
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
-            <version>10.20.1</version>
-        </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-mysql</artifactId>
-            <version>10.20.1</version>
-        </dependency>
-
-        <!-- Đọc JSON webhook thanh toán. Flyway đã kéo sẵn bản này; khai báo rõ để không phụ thuộc ngầm -->
+        <!-- Đọc JSON webhook thanh toán -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
@@ -90,6 +81,19 @@
             <version>5.10.2</version>
             <scope>test</scope>
         </dependency>
+        <!-- Kiểm thử giao diện: Selenium điều khiển Chrome, TestNG gom nhóm (smoke/regression), DataProvider, Listener -->
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+            <version>${selenium.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+            <version>${testng.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -108,8 +112,52 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.2.5</version>
+                <version>${surefire.version}</version>
+                <configuration>
+                    <!-- Bộ Selenium (gói ui) cần Saltair đang chạy nên không chạy trong "mvn verify" thường; xem profile ui -->
+                    <excludes>
+                        <exclude>**/ui/**</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+            Bộ Selenium UI (Page Object Model + TestNG), chạy theo file testng-ui.xml.
+            Cần Saltair và Mailpit đang chạy (lệnh khởi động ghi ở đầu file docker-compose.test.yml)
+            Chạy toàn bộ:     mvn test -Pui
+            Chỉ nhóm smoke:   mvn test -Pui -Dgroups=smoke
+            Đổi địa chỉ:      mvn test -Pui -Dsaltair.ui.url=http://localhost:8081/saltair -Dsaltair.mailpit.url=http://localhost:8026
+            Chạy ẩn Chrome:   mvn test -Pui -Dheadless=true   (CI tự bật vì GitHub Actions đặt biến CI)
+            Ảnh chụp khi ca thất bại: target/screenshots/
+        -->
+        <profile>
+            <id>ui</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <version>${surefire.version}</version>
+                        <configuration>
+                            <excludes combine.self="override"/>
+                            <suiteXmlFiles>
+                                <suiteXmlFile>testng-ui.xml</suiteXmlFile>
+                            </suiteXmlFiles>
+                        </configuration>
+                        <dependencies>
+                            <!-- Ép surefire dùng provider TestNG thay cho JUnit Platform -->
+                            <dependency>
+                                <groupId>org.apache.maven.surefire</groupId>
+                                <artifactId>surefire-testng</artifactId>
+                                <version>${surefire.version}</version>
+                            </dependency>
+                        </dependencies>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

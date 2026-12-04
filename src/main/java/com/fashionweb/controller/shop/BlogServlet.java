@@ -10,7 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * GET /blog : danh sách bài viết đang hiển thị (is_published = 1), mới nhất trước (Guest + Customer).
+ * GET /blog : danh sách bài viết đang hiển thị (is_published = TRUE), mới nhất trước (Guest + Customer).
  * JSP: /WEB-INF/views/shop/blog-list.jsp. Thuộc tính: blogs.
  */
 @WebServlet("/blog")
@@ -18,6 +18,7 @@ public class BlogServlet extends HttpServlet {
 
     private final BlogService blogService = new BlogService();
 
+    /** Hiện danh sách bài viết đang đăng. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("blogs", blogService.listPublished());

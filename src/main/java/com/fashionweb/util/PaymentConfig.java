@@ -31,10 +31,12 @@ public final class PaymentConfig {
         this.baseUrl = url.isEmpty() ? DEFAULT_BASE_URL : url.replaceAll("/+$", "");
     }
 
+    /** Cấu hình dùng chung toàn ứng dụng, đọc một lần lúc nạp lớp (Singleton). */
     public static PaymentConfig get() {
         return INSTANCE;
     }
 
+    /** Đọc payment.properties trên classpath; không có file thì trả cấu hình rỗng (chuyển khoản tắt). */
     private static PaymentConfig load() {
         Properties props = new Properties();
         try (InputStream in = PaymentConfig.class.getClassLoader().getResourceAsStream("payment.properties")) {
@@ -47,6 +49,7 @@ public final class PaymentConfig {
         return new PaymentConfig(props);
     }
 
+    /** Giá trị đã trim, thiếu khóa thì "" để isEnabled() chỉ cần kiểm tra rỗng. */
     private static String value(Properties props, String key) {
         String v = props.getProperty(key);
         return v == null ? "" : v.trim();

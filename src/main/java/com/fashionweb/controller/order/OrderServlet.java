@@ -34,11 +34,12 @@ public class OrderServlet extends HttpServlet {
     private final OrderService orderService = new OrderService();
     private final ProductService productService = new ProductService();
 
+    /** Hiện danh sách đơn của khách theo tab trạng thái, có phân trang. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User user = WebUtil.currentUser(req);
-        OrderStatus status = parseStatus(req.getParameter("status"));
-        int page = WebUtil.parseInt(req.getParameter("page"), 1);
+        OrderStatus status = WebUtil.enumValue(OrderStatus.class, req.getParameter("status"));
+        int page = WebUtil.page(req);
 
         Page<Order> orderPage = orderService.findPageByUser(user.getId(), status, page, AppConstant.ORDER_PAGE_SIZE);
 
@@ -54,14 +55,4 @@ public class OrderServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/order/orders.jsp").forward(req, resp);
     }
 
-    private static OrderStatus parseStatus(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            return OrderStatus.valueOf(raw.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
 }

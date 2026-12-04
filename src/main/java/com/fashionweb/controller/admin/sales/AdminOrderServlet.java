@@ -1,11 +1,11 @@
 package com.fashionweb.controller.admin.sales;
 
-import com.fashionweb.controller.admin.AdminOpsParams;
 
 import com.fashionweb.constant.AppConstant;
 import com.fashionweb.constant.OrderStatus;
 import com.fashionweb.constant.PaymentStatus;
 import com.fashionweb.service.order.OrderService;
+import com.fashionweb.util.WebUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -27,12 +27,13 @@ public class AdminOrderServlet extends HttpServlet {
 
     private final OrderService orderService = new OrderService();
 
+    /** Hiện bảng đơn hàng của Admin: tìm, lọc trạng thái và thanh toán, chip đếm số đơn, phân trang. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String q = AdminOpsParams.text(req, "q");
-        OrderStatus status = AdminOpsParams.enumValue(OrderStatus.class, req.getParameter("status"));
-        PaymentStatus payment = AdminOpsParams.enumValue(PaymentStatus.class, req.getParameter("payment"));
-        int page = AdminOpsParams.page(req);
+        String q = WebUtil.text(req, "q");
+        OrderStatus status = WebUtil.enumValue(OrderStatus.class, req.getParameter("status"));
+        PaymentStatus payment = WebUtil.enumValue(PaymentStatus.class, req.getParameter("payment"));
+        int page = WebUtil.page(req);
 
         req.setAttribute("orderPage", orderService.search(q, status, payment, page, AppConstant.ADMIN_PAGE_SIZE));
         req.setAttribute("q", q);
