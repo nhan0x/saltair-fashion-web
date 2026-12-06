@@ -9,7 +9,7 @@ assignees: ''
 <!--
 Quy ước: tiêu đề, nhãn và đề mục viết tiếng Anh, nội dung viết tiếng Việt.
 AREA trong tiêu đề viết hoa: BACKEND, FRONTEND, DEVOPS, QA, DOCS.
-Nhãn cần thêm: area, module, priority (P0 đến P3), phase-1 đến phase-3. Sau khi tạo, nối Task vào Epic bằng sub-issue.
+Nhãn cần thêm: area, module, priority (P0 đến P3), sprint-1 đến sprint-4 (đặt cùng milestone Sprint tương ứng). Sau khi tạo, nối Task vào Epic bằng sub-issue.
 -->
 
 ## Description
