@@ -8,7 +8,7 @@ assignees: ''
 
 <!--
 Quy ước: tiêu đề, nhãn và đề mục viết tiếng Anh, nội dung viết tiếng Việt.
-Nhãn cần thêm: module (identity, catalog, order, admin, core), priority (P0 đến P3), phase-1 đến phase-3.
+Nhãn cần thêm: module (identity, catalog, order, admin, core), priority (P0 đến P3), sprint-1 đến sprint-4 (đặt cùng milestone Sprint tương ứng).
 Sau khi tạo, nối các User Story và Task vào Epic bằng sub-issue.
 -->
 

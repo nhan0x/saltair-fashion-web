@@ -489,7 +489,7 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 
 - Issue chia ba cấp: **Epic** (mảng chức năng lớn, `[EPIC-NN]`), **User Story** (một chức năng nhìn từ phía người dùng, `[US-NN.NN]`), **Task** (nghiệm thu, hoàn thiện, chuẩn bị bảo vệ, `[TASK-NN.00.N][AREA]`). Story và Task được nối vào Epic bằng sub-issue.
 - Tiêu đề, nhãn và đề mục viết tiếng Anh, nội dung viết tiếng Việt. Mẫu nằm ở `.github/ISSUE_TEMPLATE` (`epic.md`, `user-story.md`, `task.md`).
-- Nhãn chia bốn nhóm: `type:` (epic, story, task), `area:` (backend, frontend, devops, qa, docs), `module:` (identity, catalog, order, admin, core), `priority:` (P0 đến P3); thêm `phase-1` đến `phase-3` theo giai đoạn.
+- Nhãn chia bốn nhóm: `type:` (epic, story, task), `area:` (backend, frontend, devops, qa, docs), `module:` (identity, catalog, order, admin, core), `priority:` (P0 đến P3); thêm `sprint-1` đến `sprint-4` theo sprint (cũng là milestone: Sprint 1 Foundation, Sprint 2 Core features, Sprint 3 Polish and deployment, Sprint 4 Acceptance and defense).
 - User Story có tiêu chí nghiệm thu dạng Given/When/Then và Definition of Done; Task có checklist việc cần làm. Gặp lỗi thì mở issue riêng, tiêu đề `[Bug] ...`, nhãn `bug`.
 
 ## Còn cần chốt

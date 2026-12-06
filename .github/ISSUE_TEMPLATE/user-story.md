@@ -9,7 +9,7 @@ assignees: ''
 <!--
 Quy ước: tiêu đề, nhãn và đề mục viết tiếng Anh, nội dung viết tiếng Việt.
 Nhãn cần thêm: area (backend, frontend, devops, qa, docs), module (identity, catalog, order, admin, core),
-priority (P0 đến P3), phase-1 đến phase-3. Sau khi tạo, nối Story vào Epic bằng sub-issue.
+priority (P0 đến P3), sprint-1 đến sprint-4 (đặt cùng milestone Sprint tương ứng). Sau khi tạo, nối Story vào Epic bằng sub-issue.
 -->
 
 ## User Story
