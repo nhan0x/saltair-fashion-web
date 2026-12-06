@@ -118,7 +118,7 @@ Cột `role` trong bảng user chỉ lưu `CUSTOMER` hoặc `ADMIN`.
 - Đăng ký bằng họ tên và tài khoản Gmail (`@gmail.com`). Hệ thống gửi link tới email để khách tự đặt mật khẩu (link hết hạn sau 30 phút, dùng một lần); chưa đặt mật khẩu thì chưa đăng nhập được. Đăng nhập bằng email và mật khẩu
 - Quên mật khẩu: nhập email để nhận link đặt lại mật khẩu qua mail, link hết hạn sau 30 phút và chỉ dùng được một lần
 - Giỏ hàng lưu trong session, đăng nhập thì gộp vào giỏ của tài khoản
-- Đặt hàng không cần đăng nhập: bắt buộc nhập email và địa chỉ. Đơn gắn vào tài khoản của email đó (chưa có thì tạo tài khoản chưa có mật khẩu). Không dùng được email của Admin hoặc tài khoản bị khóa. Trang kết quả đơn chỉ mở được trong phiên vừa đặt
+- Đặt hàng không cần đăng nhập: bắt buộc nhập email và địa chỉ. Đơn gắn vào tài khoản của email đó (chưa có thì tạo tài khoản chưa có mật khẩu). Không dùng được email của Admin. Trang kết quả đơn chỉ mở được trong phiên vừa đặt
 - Muốn xem lại đơn: đăng ký bằng đúng email đã đặt hàng, rồi đặt mật khẩu bằng link gửi tới email đó. Chỉ chủ hộp thư mới đặt được mật khẩu, nên người khác biết email cũng không xem được đơn (đã sửa BUG-S01)
 
 ### 2. CUSTOMER
@@ -147,7 +147,7 @@ Có mọi quyền xem của Guest, cộng thêm:
 - **Danh mục**: thêm, sửa, xóa mềm, khôi phục
 - **Màu và Size**: thêm, sửa, xóa mềm (bị chặn nếu đang có trong biến thể sản phẩm)
 - **Đơn hàng**: xem danh sách, tìm theo tên khách hoặc mã đơn, lọc theo trạng thái và thanh toán, xem chi tiết, cập nhật trạng thái (Đang giao, Hoàn thành), hủy đơn kèm lý do
-- **Người dùng**: xem danh sách, tìm theo email hoặc họ tên, lọc theo role, khóa hoặc mở khóa tài khoản, đổi role (không tự khóa hoặc đổi role của chính mình)
+- **Người dùng**: xem danh sách, tìm theo email hoặc họ tên, lọc theo role, xem số đơn của từng người (màn hình chỉ để xem, không khóa tài khoản hay đổi role)
 - **Banner**: thêm, sửa, xóa, bật hoặc tắt hiển thị, sắp xếp thứ tự
 - **Blog**: thêm, sửa, xóa, ẩn hoặc hiện bài viết
 - **Mã giảm giá (voucher)**: thêm, sửa, vô hiệu hóa, xem số lần đã dùng, chọn danh mục áp dụng (xem mục "Quy tắc voucher và phí ship")
@@ -175,7 +175,7 @@ Hai hình thức: `COD` (mặc định) và `BANK_TRANSFER` (chuyển khoản qu
 - Đặt hàng xong, khách chuyển khoản được đưa sang `/order-pay`: trang của Saltair hiện mã QR (vẽ trên server bằng ZXing) và thông tin tài khoản nhận tiền. Link thanh toán do `service/order/PayOSClient` tạo qua API payOS.
 - Đặt hàng thành công thì khách nhận mail cảm ơn (mã đơn, sản phẩm, tổng tiền, địa chỉ giao) qua SMTP Gmail, do `service/order/OrderMailService` gửi. Đơn COD gửi ngay sau khi đặt; đơn chuyển khoản gửi khi tiền về và đơn được đánh dấu đã thanh toán. Mail gửi tới email của tài khoản sở hữu đơn (khách vãng lai: email nhập lúc đặt).
 - Biết tiền đã về bằng hai cách: webhook `POST /api/payment/payos` (kiểm tra chữ ký bằng Checksum Key) hoặc web tự hỏi payOS. Cách thứ hai giúp chạy được trên máy cá nhân, nơi webhook không gọi tới được.
-- Mọi giao dịch được ghi nhận lưu vào bảng `payment_transactions`. Cùng một giao dịch gửi lại chỉ xử lý một lần.
+- Mã giao dịch được ghi ngay trong bảng `orders` (cột `payment_tx_id` có ràng buộc UNIQUE; cột `payment_attempts` đếm số lần tạo link vì payOS không cho dùng lại mã của link đã hủy). Cùng một giao dịch gửi lại chỉ xử lý một lần.
 - Chỉ đánh dấu đã thanh toán khi khớp đơn chuyển khoản chưa hủy, chưa thanh toán và đủ tiền. Trường hợp đơn đã hủy hoặc chuyển dư phải hoàn tiền thủ công.
 - Khách bấm "Hủy thanh toán" thì chỉ hủy link ở payOS, đơn vẫn giữ để thanh toán lại.
 - Cập nhật trạng thái ở trang Admin **không kiểm tra** đơn chuyển khoản đã trả tiền hay chưa, Admin cần tự xem trước khi giao.
@@ -266,7 +266,7 @@ Mở `http://localhost:8080/saltair`. Cổng bận thì đổi: `APP_PORT=8081 d
 - Đăng nhập bằng **email + mật khẩu** (không dùng mã 6 số). Mật khẩu 8 đến 64 ký tự, băm bằng PBKDF2-HMAC-SHA256 (600.000 vòng, salt riêng) trong `util/PasswordUtil`, lưu ở `users.password_hash`.
 - Đăng ký bắt buộc email `@gmail.com`; đăng nhập không kiểm tra đuôi email, nên tài khoản mẫu như admin vẫn vào được.
 - Sai email hay sai mật khẩu đều báo cùng một câu.
-- Quên mật khẩu: link đặt lại gửi qua **email thật (SMTP Gmail)** bằng `util/MailUtil`. Token ngẫu nhiên, DB chỉ lưu băm SHA-256, bảng `password_reset_tokens` (V5). Cấu hình ở `mail.properties` (không commit). `auth.devCode=true` thì không gửi mail, link ghi vào log Tomcat.
+- Quên mật khẩu: link đặt lại gửi qua **email thật (SMTP Gmail)** bằng `util/MailUtil`. Token ngẫu nhiên, DB chỉ lưu băm SHA-256 ở cột `users.reset_token_hash` (hạn dùng ở `reset_expires_at`). Cấu hình ở `mail.properties` (không commit). `auth.devCode=true` thì không gửi mail, link ghi vào log Tomcat.
 - Đăng nhập xong thì đổi session ID (chống session fixation). Tham số `redirect` chỉ nhận đường dẫn nội bộ.
 - `util/MailUtil` (SMTP Gmail) dùng để gửi mail báo có lượt đăng nhập trang quản trị, mail link đặt lại mật khẩu và mail cảm ơn đặt hàng.
 - `AuthFilter` bắt buộc đăng nhập cho `/order`, `/orders`, `/profile`, `/addresses`, `/wishlist`. `/cart`, `/checkout`, `/order-success`, `/order-pay` mở được khi chưa đăng nhập. `AdminFilter` bảo vệ `/admin`, `/admin/*`. Thứ tự filter khai báo trong `web.xml`.
@@ -485,6 +485,13 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 - Không lưu và không ghi log mật khẩu gốc.
 - Thông tin đăng nhập và role lưu trong `HttpSession`.
 
+## Quy ước issue
+
+- Issue chia ba cấp: **Epic** (mảng chức năng lớn, `[EPIC-NN]`), **User Story** (một chức năng nhìn từ phía người dùng, `[US-NN.NN]`), **Task** (nghiệm thu, hoàn thiện, chuẩn bị bảo vệ, `[TASK-NN.00.N][AREA]`). Story và Task được nối vào Epic bằng sub-issue.
+- Tiêu đề, nhãn và đề mục viết tiếng Anh, nội dung viết tiếng Việt. Mẫu nằm ở `.github/ISSUE_TEMPLATE` (`epic.md`, `user-story.md`, `task.md`).
+- Nhãn chia bốn nhóm: `type:` (epic, story, task), `area:` (backend, frontend, devops, qa, docs), `module:` (identity, catalog, order, admin, core), `priority:` (P0 đến P3); thêm `phase-1` đến `phase-3` theo giai đoạn.
+- User Story có tiêu chí nghiệm thu dạng Given/When/Then và Definition of Done; Task có checklist việc cần làm. Gặp lỗi thì mở issue riêng, tiêu đề `[Bug] ...`, nhãn `bug`.
+
 ## Còn cần chốt
 
 - [x] Logo Saltair: web dùng `src/main/webapp/assets/brand/saltair-logo.png`; bản trắng và bản gốc (chưa trang nào dùng) để ở `docs/brand/`
@@ -494,4 +501,4 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 - [x] Database: PostgreSQL, tạo bảng và dữ liệu mẫu bằng `sql/saltair.sql`
 - [ ] Code convention đầy đủ
 - [x] Quy trình GitHub: nhánh tách từ `develop`, mở PR vào `develop`
-- [x] Phân công 3 thành viên: theo người được giao trên các issue GitHub (nhãn `phase-1` đến `phase-3`)
+- [x] Phân công 3 thành viên: theo người được giao trên các issue GitHub, tổ chức thành Epic, User Story, Task (xem mục "Quy ước issue")

@@ -181,7 +181,7 @@ Cài máy chủ lần đầu, trỏ tên miền và khai báo secrets trên GitH
 
 - Nhánh `main` ổn định, `develop` tích hợp. Mỗi tính năng làm trên nhánh `feature/...` rồi mở Pull Request vào `develop`.
 - Commit theo dạng `feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`.
-- Có sẵn mẫu Pull Request và mẫu issue trong thư mục [`.github`](.github).
+- Có sẵn mẫu Pull Request và mẫu issue (Epic, User Story, Task) trong thư mục [`.github`](.github); cách tổ chức issue ở mục "Quy ước issue" của [`project.md`](project.md).
 
 ## Hạn chế đã biết
 
