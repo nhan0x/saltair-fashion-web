@@ -29,7 +29,7 @@ Closes #
 
 ## Checklist chung
 
-- [ ] Nhánh tách từ nhánh phát triển chính, PR vào nhánh đó, đã cập nhật nhánh chính trước khi mở PR
+- [ ] Nhánh tách từ `main`, PR vào `main`, đã cập nhật `main` mới nhất trước khi mở PR
 - [ ] Đã tự chạy thử các bước ở mục "Cách kiểm tra"
 - [ ] Commit theo dạng `<loại>(<phạm vi>): ... (#số)`
 - [ ] Không commit file cấu hình bí mật, file build, mật khẩu, khóa API

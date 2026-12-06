@@ -258,7 +258,7 @@ Mở `http://localhost:8080/saltair`. Cổng bận thì đổi: `APP_PORT=8081 d
 - `Dockerfile` build 2 tầng: Maven ra file WAR, rồi chạy trên Tomcat. Image **không chứa mật khẩu**: các file `*.properties` được mount từ `docker/config/` vào `/config` lúc chạy (Tomcat đọc qua `bin/setenv.sh`).
 - `docker/config/db.properties` đã điền sẵn cho compose (host `db`, PostgreSQL không mở cổng ra ngoài) nên được commit.
 - Mail, payOS, Cloudinary: thêm `mail.properties`, `payment.properties`, `cloudinary.properties` vào `docker/config/` (sao chép từ file `.example` trong `src/main/resources/`). Ba file này nằm trong `.gitignore`, không bị đẩy lên GitHub và `git pull` không ghi đè. Không có file thì tính năng đó tắt, app vẫn chạy. Sửa xong chạy `docker compose restart app`.
-- CI (`.github/workflows/ci.yml`, GitHub Actions) chạy khi push lên `develop`/`main` và khi mở Pull Request: `mvn verify` (test và build WAR, không cần database), rồi dựng bằng `docker compose` và kiểm tra trang chủ, trang sản phẩm trả 200; song song đó dựng Saltair + Mailpit (`docker-compose.test.yml`) và chạy bộ Selenium bằng Chrome headless, báo cáo và ảnh lỗi lưu ở Artifacts.
+- CI (`.github/workflows/ci.yml`, GitHub Actions) chạy khi push lên `main` và khi mở Pull Request vào `main`: `mvn verify` (test và build WAR, không cần database), rồi dựng bằng `docker compose` và kiểm tra trang chủ, trang sản phẩm trả 200; song song đó dựng Saltair + Mailpit (`docker-compose.test.yml`) và chạy bộ Selenium bằng Chrome headless, báo cáo và ảnh lỗi lưu ở Artifacts.
 - CD: khi push lên `main` và cả 3 job CI xanh, job `deploy` SSH vào máy chủ chạy `deploy/deploy.sh` (lấy đúng commit, `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`, chờ web trả 200, lỗi thì tự quay về bản trước). Máy chủ có Caddy làm reverse proxy HTTPS (chứng chỉ Let's Encrypt tự gia hạn), Tomcat chỉ nghe ở 127.0.0.1, đọc đúng https nhờ `RemoteIpValve` trong `META-INF/context.xml`. Cài đặt máy chủ, tên miền, secrets: `deploy/README.md`.
 
 ## Đăng nhập và bảo mật
@@ -500,5 +500,5 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 - [x] Giao diện JSP của toàn bộ trang và khung file (Servlet, Service, DAO, Filter)
 - [x] Database: PostgreSQL, tạo bảng và dữ liệu mẫu bằng `sql/saltair.sql`
 - [ ] Code convention đầy đủ
-- [x] Quy trình GitHub: nhánh tách từ `develop`, mở PR vào `develop`
+- [x] Quy trình GitHub: chỉ dùng nhánh `main`; mỗi tính năng tách nhánh từ `main`, mở PR vào `main` (không dùng `develop`)
 - [x] Phân công 3 thành viên: theo người được giao trên các issue GitHub, tổ chức thành Epic, User Story, Task (xem mục "Quy ước issue")

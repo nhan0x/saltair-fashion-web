@@ -41,7 +41,7 @@ Là **<vai trò>**, tôi muốn **<việc cần làm>**, để **<lợi ích>**.
 - **Then**
 
 ## Definition of Done
-- [ ] Code đã merge vào `develop` qua Pull Request, có thành viên khác review
+- [ ] Code đã merge vào `main` qua Pull Request, có thành viên khác review
 - [ ] `mvn test` xanh và các job CI xanh
 - [ ] Các tiêu chí nghiệm thu ở trên đã thử trên bản chạy thật
 - [ ] Không còn issue `[Bug]` liên quan chưa xử lý, hoặc đã ghi số issue bên cạnh
@@ -51,4 +51,4 @@ Là **<vai trò>**, tôi muốn **<việc cần làm>**, để **<lợi ích>**.
 - Related task: #
 
 ---
-**General rules:** tạo nhánh riêng từ `develop`, PR ghi `Closes #<số-issue>`. Gặp lỗi thì tạo issue riêng, tiêu đề `[Bug] ...`, nhãn `bug`.
+**General rules:** tạo nhánh riêng từ `main`, PR ghi `Closes #<số-issue>`. Gặp lỗi thì tạo issue riêng, tiêu đề `[Bug] ...`, nhãn `bug`.

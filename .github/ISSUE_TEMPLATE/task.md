@@ -32,4 +32,4 @@ Nhãn cần thêm: area, module, priority (P0 đến P3), sprint-1 đến sprint
 - [ ]
 
 ---
-**General rules:** tạo nhánh riêng từ `develop`, PR ghi `Closes #<số-issue>`. Gặp lỗi thì tạo issue riêng, tiêu đề `[Bug] ...`, nhãn `bug`.
+**General rules:** tạo nhánh riêng từ `main`, PR ghi `Closes #<số-issue>`. Gặp lỗi thì tạo issue riêng, tiêu đề `[Bug] ...`, nhãn `bug`.

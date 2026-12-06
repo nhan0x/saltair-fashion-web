@@ -1,4 +1,4 @@
-# CI: mỗi lần push lên develop/main hoặc mở Pull Request thì tự kiểm tra project.
+# CI: mỗi lần push lên main hoặc mở Pull Request vào main thì tự kiểm tra project.
 #   1. test-and-build: chạy toàn bộ test JUnit và build file WAR (không cần database, không cần file cấu hình).
 #   2. docker-smoke-test: dựng thật bằng docker compose (Tomcat + PostgreSQL) rồi kiểm tra trang web lên được.
 #   3. ui-test: dựng Tomcat + PostgreSQL + Mailpit rồi chạy bộ Selenium (Page Object Model + TestNG) bằng Chrome headless.
@@ -7,9 +7,9 @@ name: CI/CD
 
 on:
   push:
-    branches: [develop, main]
+    branches: [main]
   pull_request:
-    branches: [develop, main]
+    branches: [main]
 
 # Push mới lên cùng nhánh thì hủy lần chạy cũ, đỡ tốn thời gian.
 # Riêng main không hủy, để job deploy không bị cắt ngang khi đang triển khai trên máy chủ.
