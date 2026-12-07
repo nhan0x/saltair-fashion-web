@@ -162,7 +162,7 @@ Bộ test gồm 19 lượt chạy (file [`testng-ui.xml`](testng-ui.xml)): smoke
 đăng nhập đúng và sai (DataProvider), đăng ký qua link trong mail, và luồng khách vãng lai đặt hàng → Admin giao hàng kèm
 kiểm thử hồi quy BUG-S01. Ca nào thất bại thì ảnh chụp màn hình nằm ở `target/screenshots/`.
 
-Workflow [`ci.yml`](.github/workflows/ci.yml) chạy khi push lên `develop`, `main` và khi mở Pull Request:
+Workflow [`ci.yml`](.github/workflows/ci.yml) chạy khi push lên `main` và khi mở Pull Request vào `main`:
 1. `mvn verify`: biên dịch, chạy test, đóng gói WAR.
 2. Dựng bằng `docker compose` và kiểm tra trang chủ, trang sản phẩm trả về HTTP 200.
 3. Dựng Saltair + Mailpit rồi chạy bộ Selenium bằng Chrome headless; báo cáo TestNG và ảnh lỗi lưu ở tab Artifacts (`selenium-report`).
@@ -179,9 +179,9 @@ Cài máy chủ lần đầu, trỏ tên miền và khai báo secrets trên GitH
 
 ## Quy trình làm việc nhóm
 
-- Nhánh `main` ổn định, `develop` tích hợp. Mỗi tính năng làm trên nhánh `feature/...` rồi mở Pull Request vào `develop`.
+- Chỉ dùng một nhánh dài hạn là `main`, luôn ở trạng thái chạy được; nhóm không dùng nhánh `develop`. Mỗi tính năng hoặc lỗi cần sửa tách nhánh từ `main` (`feature/<số-issue>-<mô-tả>`, `fix/...`, `chore/...`, `docs/...`) rồi mở Pull Request vào `main`. CI xanh và có thành viên khác review thì merge; merge vào `main` là CD tự triển khai.
 - Commit theo dạng `feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`.
-- Có sẵn mẫu Pull Request và mẫu issue trong thư mục [`.github`](.github).
+- Có sẵn mẫu Pull Request và mẫu issue (Epic, User Story, Task) trong thư mục [`.github`](.github); cách tổ chức issue ở mục "Quy ước issue" của [`project.md`](project.md).
 
 ## Hạn chế đã biết
 
