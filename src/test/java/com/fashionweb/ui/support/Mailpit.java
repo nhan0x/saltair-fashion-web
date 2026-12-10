@@ -15,7 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Đọc mail ứng dụng đã gửi vào Mailpit (hộp thư giả trong docker-compose.test.yml) qua REST API, để test lấy được link
+ * Đọc mail ứng dụng đã gửi vào Mailpit (hộp thư giả chạy trên máy, xem README) qua REST API, để test lấy được link
  * đặt mật khẩu giống như người dùng mở email. Không cần Gmail thật, không gửi gì ra Internet.
  */
 public final class Mailpit {

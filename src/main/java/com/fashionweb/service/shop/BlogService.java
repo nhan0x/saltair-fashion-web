@@ -15,7 +15,7 @@ import java.util.Map;
  * Bài viết blog.
  *
  * <p>Khách chỉ thấy bài đang hiển thị (is_published = TRUE); Admin thấy tất cả.
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  */
 public class BlogService {
 

@@ -10,29 +10,30 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Test nhận diện lỗi trùng khóa UNIQUE (SQLState 23505 của PostgreSQL). Service dựa vào hàm này để xử lý hai request
+ * Test nhận diện lỗi trùng khóa UNIQUE (mã lỗi 1062 của MySQL). Service dựa vào hàm này để xử lý hai request
  * trùng nhau đến cùng lúc (gửi đánh giá hai lần, webhook payOS gửi lại), nên phải nhận ra cả khi lỗi đã bị DAO bọc lại.
  */
 class DBContextTest {
 
     @Test
-    @DisplayName("SQLException 23505 là trùng khóa")
+    @DisplayName("SQLException mã 1062 (Duplicate entry) là trùng khóa")
     void directUniqueViolation() {
-        assertTrue(DBContext.isUniqueViolation(new SQLException("duplicate key", "23505")));
+        assertTrue(DBContext.isUniqueViolation(new SQLException("Duplicate entry", "23000", 1062)));
     }
 
     @Test
-    @DisplayName("DAO bọc SQLException 23505 trong DataAccessException vẫn nhận ra")
+    @DisplayName("DAO bọc SQLException 1062 trong DataAccessException vẫn nhận ra")
     void wrappedUniqueViolation() {
-        SQLException cause = new SQLException("duplicate key", "23505");
+        SQLException cause = new SQLException("Duplicate entry", "23000", 1062);
         assertTrue(DBContext.isUniqueViolation(new DataAccessException("Lỗi thêm đánh giá", cause)));
     }
 
     @Test
-    @DisplayName("Lỗi SQL khác (vi phạm CHECK 23514, mất kết nối 08006) không phải trùng khóa")
+    @DisplayName("Lỗi SQL khác (khóa ngoại 1452 cùng SQLState 23000, vi phạm CHECK 3819, mất kết nối) không phải trùng khóa")
     void otherErrors() {
-        assertFalse(DBContext.isUniqueViolation(new SQLException("check", "23514")));
-        assertFalse(DBContext.isUniqueViolation(new DataAccessException("x", new SQLException("conn", "08006"))));
+        assertFalse(DBContext.isUniqueViolation(new SQLException("foreign key", "23000", 1452)));
+        assertFalse(DBContext.isUniqueViolation(new SQLException("check", "HY000", 3819)));
+        assertFalse(DBContext.isUniqueViolation(new DataAccessException("x", new SQLException("conn", "08S01", 0))));
         assertFalse(DBContext.isUniqueViolation(new RuntimeException("không phải lỗi SQL")));
         assertFalse(DBContext.isUniqueViolation(null));
     }

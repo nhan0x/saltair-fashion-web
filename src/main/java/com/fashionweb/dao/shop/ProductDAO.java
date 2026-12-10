@@ -47,7 +47,7 @@ public class ProductDAO {
         List<Object> params = new ArrayList<>();
         if (q != null && !q.isBlank()) {
             // utf8mb4_unicode_ci: không phân biệt hoa thường và dấu ("ao" khớp "Áo")
-            where.append("AND p.name ILIKE ? ESCAPE '!' ");
+            where.append("AND p.name LIKE ? ESCAPE '!' ");
             params.add("%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
         }
         if (categorySlug != null && !categorySlug.isBlank()) {
@@ -140,7 +140,7 @@ public class ProductDAO {
             return List.of();
         }
         String sql = "SELECT p.name FROM products p JOIN categories c ON c.id = p.category_id "
-                + VISIBLE + "AND p.name ILIKE ? ESCAPE '!' ORDER BY p.created_at DESC, p.id DESC LIMIT ?";
+                + VISIBLE + "AND p.name LIKE ? ESCAPE '!' ORDER BY p.created_at DESC, p.id DESC LIMIT ?";
         String pattern = "%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         List<String> names = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
@@ -288,7 +288,7 @@ public class ProductDAO {
         StringBuilder where = new StringBuilder("WHERE p.is_deleted = FALSE ");
         List<Object> params = new ArrayList<>();
         if (q != null && !q.isBlank()) {
-            where.append("AND p.name ILIKE ? ESCAPE '!' ");
+            where.append("AND p.name LIKE ? ESCAPE '!' ");
             params.add("%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
         }
         if (categorySlug != null && !categorySlug.isBlank()) {
@@ -363,17 +363,18 @@ public class ProductDAO {
     }
 
     /**
-     * INSERT ... ON CONFLICT (product_id, color_id, size_id) DO UPDATE SET stock = EXCLUDED.stock.
+     * INSERT ... ON DUPLICATE KEY UPDATE: biến thể (product_id, color_id, size_id) đã có thì chỉ cập nhật tồn kho.
      */
     public void upsertVariants(Connection con, int productId, List<ProductVariant> variants) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
                 "INSERT INTO product_variants (product_id, color_id, size_id, stock) VALUES (?, ?, ?, ?) "
-                        + "ON CONFLICT (product_id, color_id, size_id) DO UPDATE SET stock = EXCLUDED.stock")) {
+                        + "ON DUPLICATE KEY UPDATE stock = ?")) {
             for (ProductVariant v : variants) {
                 ps.setInt(1, productId);
                 ps.setInt(2, v.getColorId());
                 ps.setInt(3, v.getSizeId());
                 ps.setInt(4, v.getStock());
+                ps.setInt(5, v.getStock());
                 ps.addBatch();
             }
             ps.executeBatch();

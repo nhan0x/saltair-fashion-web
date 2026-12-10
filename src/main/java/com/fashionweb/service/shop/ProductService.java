@@ -26,7 +26,7 @@ import java.util.TreeMap;
  *
  * <p>Khách chỉ thấy sản phẩm chưa xóa mềm. Admin thêm, sửa sản phẩm cùng các biến thể màu x size trong một transaction;
  * xóa là xóa mềm (vào Thùng rác) vì đơn cũ vẫn tham chiếu tới sản phẩm.
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  */
 public class ProductService {
 

@@ -35,11 +35,9 @@ src/main/resources/payment.properties
 *.mp4
 *.mov
 
-# Cấu hình chứa mật khẩu khi chạy docker compose (db.properties của compose không chứa bí mật nên được commit)
-docker/config/mail.properties
-docker/config/payment.properties
-docker/config/cloudinary.properties
-
-# Máy chủ production: biến môi trường (tên miền, mật khẩu PostgreSQL) và bản sao lưu CSDL (xem deploy/README.md)
+# Bản Docker đã bỏ từ 10/12/2026. Máy nào còn thư mục docker/ cũ (mail.properties chứa mật khẩu), file .env
+# hoặc bản sao lưu CSDL thì Git vẫn bỏ qua, tránh commit nhầm mật khẩu.
+docker/
 .env
 backups/
+

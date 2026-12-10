@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 /**
  * Màu và size.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  * <p>Quy ước: không cho xóa mềm màu hoặc size đang có trong biến thể của sản phẩm chưa xóa (báo rõ số sản phẩm).
  */
 public class AttributeService {

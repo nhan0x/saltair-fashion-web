@@ -1,45 +1,38 @@
 -- ============================================================================
--- SALTAIR - Script tạo CSDL và dữ liệu mẫu cho PostgreSQL (15 bảng, chuẩn 3NF)
--- Hướng dẫn:
---   1. Tạo database mới tên "saltair" trong pgAdmin / psql:
---        CREATE DATABASE saltair ENCODING 'UTF8';
---   2. Kết nối vào database "saltair" rồi chạy toàn bộ script này.
+-- SALTAIR - Script tạo CSDL và dữ liệu mẫu cho MySQL 8 (15 bảng, chuẩn 3NF)
+-- Cách chạy (chọn một):
+--   - MySQL Workbench: File > Open SQL Script, chọn file này rồi bấm Execute (biểu tượng tia sét).
+--   - Dòng lệnh:       mysql -u root -p < sql/saltair.sql
+-- Script XÓA database saltair cũ (nếu có) rồi tạo lại từ đầu, nên chạy lại là về đúng dữ liệu mẫu ban đầu.
+-- Bảng mã utf8mb4, collation utf8mb4_unicode_ci: so sánh chuỗi và tìm kiếm (LIKE) không phân biệt chữ hoa,
+-- chữ thường, có dấu hay không dấu ("ao thun" vẫn tìm ra "Áo thun").
+-- Cần MySQL 8.0.16 trở lên để các ràng buộc CHECK có hiệu lực.
 -- ============================================================================
 
-DROP TABLE IF EXISTS blogs CASCADE;
-DROP TABLE IF EXISTS banners CASCADE;
-DROP TABLE IF EXISTS reviews CASCADE;
-DROP TABLE IF EXISTS order_details CASCADE;
-DROP TABLE IF EXISTS orders CASCADE;
-DROP TABLE IF EXISTS vouchers CASCADE;
-DROP TABLE IF EXISTS wishlists CASCADE;
-DROP TABLE IF EXISTS cart_items CASCADE;
-DROP TABLE IF EXISTS product_variants CASCADE;
-DROP TABLE IF EXISTS products CASCADE;
-DROP TABLE IF EXISTS sizes CASCADE;
-DROP TABLE IF EXISTS colors CASCADE;
-DROP TABLE IF EXISTS categories CASCADE;
-DROP TABLE IF EXISTS addresses CASCADE;
-DROP TABLE IF EXISTS users CASCADE;
+SET NAMES utf8mb4;
+
+DROP DATABASE IF EXISTS saltair;
+CREATE DATABASE saltair CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE saltair;
 
 -- 1. Người dùng (đã bỏ is_active; gộp reset_token_hash & reset_expires_at cho Quên mật khẩu)
 CREATE TABLE users (
-  id               SERIAL       PRIMARY KEY,
+  id               INT          AUTO_INCREMENT PRIMARY KEY,
   email            VARCHAR(150) NOT NULL UNIQUE,
   password_hash    VARCHAR(255) NULL,
   full_name        VARCHAR(100) NOT NULL,
   phone            VARCHAR(15)  NULL,
   role             VARCHAR(20)  NOT NULL DEFAULT 'CUSTOMER' CHECK (role IN ('CUSTOMER','ADMIN')),
   reset_token_hash CHAR(64)     NULL UNIQUE,
-  reset_expires_at TIMESTAMP    NULL,
-  created_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+  reset_expires_at DATETIME     NULL,
+  created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 2. Sổ địa chỉ giao hàng
 CREATE TABLE addresses (
-  id            SERIAL       PRIMARY KEY,
-  user_id       INT          NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  id            INT          AUTO_INCREMENT PRIMARY KEY,
+  user_id       INT          NOT NULL,
   receiver_name VARCHAR(100) NOT NULL,
   phone         VARCHAR(15)  NOT NULL,
   address_line  VARCHAR(255) NOT NULL,
@@ -47,102 +40,112 @@ CREATE TABLE addresses (
   district      VARCHAR(100) NULL,
   city          VARCHAR(100) NOT NULL,
   is_default    BOOLEAN      NOT NULL DEFAULT FALSE,
-  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_addresses_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 -- 3. Danh mục sản phẩm
 CREATE TABLE categories (
-  id          SERIAL       PRIMARY KEY,
+  id          INT          AUTO_INCREMENT PRIMARY KEY,
   name        VARCHAR(100) NOT NULL,
   slug        VARCHAR(120) NOT NULL UNIQUE,
   image       VARCHAR(255) NULL,
   is_deleted  BOOLEAN      NOT NULL DEFAULT FALSE,
-  deleted_at  TIMESTAMP    NULL,
-  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+  deleted_at  DATETIME     NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 4. Màu sắc
 CREATE TABLE colors (
-  id          SERIAL      PRIMARY KEY,
+  id          INT         AUTO_INCREMENT PRIMARY KEY,
   name        VARCHAR(50) NOT NULL,
   code        VARCHAR(30) NOT NULL UNIQUE,
   hex_code    CHAR(7)     NOT NULL,
   is_deleted  BOOLEAN     NOT NULL DEFAULT FALSE,
-  deleted_at  TIMESTAMP   NULL
+  deleted_at  DATETIME    NULL
 );
 
 -- 5. Kích cỡ
 CREATE TABLE sizes (
-  id          SERIAL      PRIMARY KEY,
+  id          INT         AUTO_INCREMENT PRIMARY KEY,
   name        VARCHAR(20) NOT NULL UNIQUE,
   sort_order  INT         NOT NULL DEFAULT 0,
   is_deleted  BOOLEAN     NOT NULL DEFAULT FALSE,
-  deleted_at  TIMESTAMP   NULL
+  deleted_at  DATETIME    NULL
 );
 
 -- 6. Sản phẩm
 CREATE TABLE products (
-  id           SERIAL        PRIMARY KEY,
-  category_id  INT           NOT NULL REFERENCES categories (id),
+  id           INT           AUTO_INCREMENT PRIMARY KEY,
+  category_id  INT           NOT NULL,
   name         VARCHAR(150)  NOT NULL,
   slug         VARCHAR(170)  NOT NULL UNIQUE,
   description  TEXT          NULL,
-  price        NUMERIC(12,0) NOT NULL CHECK (price > 0),
+  price        DECIMAL(12,0) NOT NULL CHECK (price > 0),
   image        VARCHAR(255)  NULL,
   image_thumb  VARCHAR(255)  NULL,
   is_featured  BOOLEAN       NOT NULL DEFAULT FALSE,
   is_deleted   BOOLEAN       NOT NULL DEFAULT FALSE,
-  deleted_at   TIMESTAMP     NULL,
-  created_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP
+  deleted_at   DATETIME      NULL,
+  created_at   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (id)
 );
 CREATE INDEX idx_products_deleted_created ON products (is_deleted, created_at);
 CREATE INDEX idx_products_price ON products (price);
 
 -- 7. Biến thể sản phẩm (Màu x Size + tồn kho)
 CREATE TABLE product_variants (
-  id          SERIAL PRIMARY KEY,
-  product_id  INT    NOT NULL REFERENCES products (id),
-  color_id    INT    NOT NULL REFERENCES colors (id),
-  size_id     INT    NOT NULL REFERENCES sizes (id),
-  stock       INT    NOT NULL DEFAULT 0 CHECK (stock >= 0),
-  UNIQUE (product_id, color_id, size_id)
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  product_id  INT NOT NULL,
+  color_id    INT NOT NULL,
+  size_id     INT NOT NULL,
+  stock       INT NOT NULL DEFAULT 0 CHECK (stock >= 0),
+  UNIQUE (product_id, color_id, size_id),
+  CONSTRAINT fk_variants_product FOREIGN KEY (product_id) REFERENCES products (id),
+  CONSTRAINT fk_variants_color   FOREIGN KEY (color_id)   REFERENCES colors (id),
+  CONSTRAINT fk_variants_size    FOREIGN KEY (size_id)    REFERENCES sizes (id)
 );
 
 -- 8. Giỏ hàng (đã gộp bảng carts vào cart_items bằng user_id)
 CREATE TABLE cart_items (
-  id          SERIAL PRIMARY KEY,
-  user_id     INT    NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  variant_id  INT    NOT NULL REFERENCES product_variants (id),
-  quantity    INT    NOT NULL DEFAULT 1 CHECK (quantity > 0),
-  UNIQUE (user_id, variant_id)
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT NOT NULL,
+  variant_id  INT NOT NULL,
+  quantity    INT NOT NULL DEFAULT 1 CHECK (quantity > 0),
+  UNIQUE (user_id, variant_id),
+  CONSTRAINT fk_cart_items_user    FOREIGN KEY (user_id)    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_cart_items_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id)
 );
 
 -- 9. Danh sách yêu thích
 CREATE TABLE wishlists (
-  user_id     INT       NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  product_id  INT       NOT NULL REFERENCES products (id),
-  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (user_id, product_id)
+  user_id     INT      NOT NULL,
+  product_id  INT      NOT NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, product_id),
+  CONSTRAINT fk_wishlists_user    FOREIGN KEY (user_id)    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_wishlists_product FOREIGN KEY (product_id) REFERENCES products (id)
 );
 
 -- 10. Mã giảm giá (Voucher)
 CREATE TABLE vouchers (
-  id               SERIAL        PRIMARY KEY,
+  id               INT           AUTO_INCREMENT PRIMARY KEY,
   code             VARCHAR(30)   NOT NULL UNIQUE,
   description      VARCHAR(255)  NULL,
   discount_type    VARCHAR(20)   NOT NULL CHECK (discount_type IN ('PERCENT','AMOUNT')),
-  discount_value   NUMERIC(12,0) NOT NULL CHECK (discount_value > 0),
-  max_discount     NUMERIC(12,0) NULL,
-  min_order_amount NUMERIC(12,0) NOT NULL DEFAULT 0,
-  category_id      INT           NULL REFERENCES categories (id),
-  start_date       TIMESTAMP     NOT NULL,
-  end_date         TIMESTAMP     NOT NULL,
+  discount_value   DECIMAL(12,0) NOT NULL CHECK (discount_value > 0),
+  max_discount     DECIMAL(12,0) NULL,
+  min_order_amount DECIMAL(12,0) NOT NULL DEFAULT 0,
+  category_id      INT           NULL,
+  start_date       DATETIME      NOT NULL,
+  end_date         DATETIME      NOT NULL,
   usage_limit      INT           NOT NULL,
   used_count       INT           NOT NULL DEFAULT 0,
   per_user_limit   INT           NOT NULL DEFAULT 1,
   is_active        BOOLEAN       NOT NULL DEFAULT TRUE,
-  created_at       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_vouchers_category FOREIGN KEY (category_id) REFERENCES categories (id),
   CHECK (discount_type <> 'PERCENT' OR discount_value <= 100),
   CHECK (end_date >= start_date),
   CHECK (usage_limit > 0 AND per_user_limit > 0),
@@ -151,9 +154,9 @@ CREATE TABLE vouchers (
 
 -- 11. Đơn hàng (gộp payment_tx_id để chống xử lý trùng webhook payOS)
 CREATE TABLE orders (
-  id               SERIAL        PRIMARY KEY,
+  id               INT           AUTO_INCREMENT PRIMARY KEY,
   order_code       VARCHAR(20)   NOT NULL UNIQUE,
-  user_id          INT           NOT NULL REFERENCES users (id),
+  user_id          INT           NOT NULL,
   receiver_name    VARCHAR(100)  NOT NULL,
   receiver_phone   VARCHAR(15)   NOT NULL,
   shipping_address VARCHAR(300)  NOT NULL,
@@ -163,17 +166,19 @@ CREATE TABLE orders (
   payment_attempts INT           NOT NULL DEFAULT 0 CHECK (payment_attempts >= 0),
   payment_tx_id    VARCHAR(64)   NULL UNIQUE,
   status           VARCHAR(20)   NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','SHIPPING','COMPLETED','CANCELLED')),
-  subtotal         NUMERIC(12,0) NOT NULL,
-  discount_amount  NUMERIC(12,0) NOT NULL DEFAULT 0,
-  shipping_fee     NUMERIC(12,0) NOT NULL DEFAULT 0,
-  total_amount     NUMERIC(12,0) NOT NULL,
-  voucher_id       INT           NULL REFERENCES vouchers (id),
+  subtotal         DECIMAL(12,0) NOT NULL,
+  discount_amount  DECIMAL(12,0) NOT NULL DEFAULT 0,
+  shipping_fee     DECIMAL(12,0) NOT NULL DEFAULT 0,
+  total_amount     DECIMAL(12,0) NOT NULL,
+  voucher_id       INT           NULL,
   voucher_code     VARCHAR(30)   NULL,
   cancel_reason    VARCHAR(255)  NULL,
   cancelled_by     VARCHAR(20)   NULL CHECK (cancelled_by IN ('CUSTOMER','ADMIN')),
-  created_at       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  completed_at     TIMESTAMP     NULL,
+  created_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  completed_at     DATETIME      NULL,
+  CONSTRAINT fk_orders_user    FOREIGN KEY (user_id)    REFERENCES users (id),
+  CONSTRAINT fk_orders_voucher FOREIGN KEY (voucher_id) REFERENCES vouchers (id),
   CHECK (subtotal >= 0 AND discount_amount >= 0 AND shipping_fee >= 0),
   CHECK (discount_amount <= subtotal),
   CHECK (total_amount = subtotal - discount_amount + shipping_fee)
@@ -183,56 +188,63 @@ CREATE INDEX idx_orders_status_created ON orders (status, created_at);
 
 -- 12. Chi tiết đơn hàng
 CREATE TABLE order_details (
-  id           SERIAL        PRIMARY KEY,
-  order_id     INT           NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
-  variant_id   INT           NOT NULL REFERENCES product_variants (id),
-  product_id   INT           NOT NULL REFERENCES products (id),
+  id           INT           AUTO_INCREMENT PRIMARY KEY,
+  order_id     INT           NOT NULL,
+  variant_id   INT           NOT NULL,
+  product_id   INT           NOT NULL,
   product_name VARCHAR(150)  NOT NULL,
   color_name   VARCHAR(50)   NOT NULL,
   size_name    VARCHAR(20)   NOT NULL,
   image        VARCHAR(255)  NULL,
-  unit_price   NUMERIC(12,0) NOT NULL,
+  unit_price   DECIMAL(12,0) NOT NULL,
   quantity     INT           NOT NULL CHECK (quantity > 0),
-  line_total   NUMERIC(12,0) NOT NULL CHECK (line_total = unit_price * quantity)
+  line_total   DECIMAL(12,0) NOT NULL,
+  CONSTRAINT fk_order_details_order   FOREIGN KEY (order_id)   REFERENCES orders (id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_details_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id),
+  CONSTRAINT fk_order_details_product FOREIGN KEY (product_id) REFERENCES products (id),
+  CHECK (line_total = unit_price * quantity)
 );
 
 -- 13. Đánh giá sản phẩm
 CREATE TABLE reviews (
-  id          SERIAL        PRIMARY KEY,
-  user_id     INT           NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  product_id  INT           NOT NULL REFERENCES products (id),
+  id          INT           AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT           NOT NULL,
+  product_id  INT           NOT NULL,
   rating      SMALLINT      NOT NULL CHECK (rating BETWEEN 1 AND 5),
   comment     VARCHAR(1000) NULL,
   is_hidden   BOOLEAN       NOT NULL DEFAULT FALSE,
-  created_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE (user_id, product_id)
+  created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, product_id),
+  CONSTRAINT fk_reviews_user    FOREIGN KEY (user_id)    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_reviews_product FOREIGN KEY (product_id) REFERENCES products (id)
 );
 CREATE INDEX idx_reviews_product_hidden ON reviews (product_id, is_hidden);
 
 -- 14. Banner trang chủ
 CREATE TABLE banners (
-  id          SERIAL       PRIMARY KEY,
+  id          INT          AUTO_INCREMENT PRIMARY KEY,
   title       VARCHAR(150) NOT NULL,
   image       VARCHAR(255) NOT NULL,
   link_url    VARCHAR(255) NULL,
   sort_order  INT          NOT NULL DEFAULT 0,
   is_active   BOOLEAN      NOT NULL DEFAULT TRUE,
-  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 15. Bài viết (Blog)
+-- 15. Bài viết (Blog). MEDIUMTEXT: nội dung bài viết không giới hạn độ dài như TEXT (64 KB)
 CREATE TABLE blogs (
-  id            SERIAL       PRIMARY KEY,
-  author_id     INT          NOT NULL REFERENCES users (id),
+  id            INT          AUTO_INCREMENT PRIMARY KEY,
+  author_id     INT          NOT NULL,
   title         VARCHAR(200) NOT NULL,
   slug          VARCHAR(220) NOT NULL UNIQUE,
   summary       VARCHAR(500) NULL,
-  content       TEXT         NOT NULL,
+  content       MEDIUMTEXT   NOT NULL,
   cover_image   VARCHAR(255) NULL,
   is_published  BOOLEAN      NOT NULL DEFAULT TRUE,
-  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_blogs_author FOREIGN KEY (author_id) REFERENCES users (id)
 );
 CREATE INDEX idx_blogs_published_created ON blogs (is_published, created_at);
 
@@ -445,23 +457,9 @@ INSERT INTO banners (id, title, image, link_url, sort_order, is_active, created_
   (2, 'Áo khoác gió cho buổi sáng bên biển', 'assets/images/banners/hero-02.jpg', '/products?category=ao-khoac', 2, TRUE, '2026-10-01 09:00:00');
 
 INSERT INTO blogs (id, author_id, title, slug, summary, content, cover_image, is_published, created_at, updated_at) VALUES
-  (1, 1, 'Cách phối đồ basic cho ngày nắng', 'cach-phoi-do-basic-cho-ngay-nang', 'Vài công thức phối áo thun, quần short và áo khoác mỏng để mặc đẹp mà vẫn thoải mái.', E'Đồ basic không có nghĩa là nhàm chán. Chỉ cần chọn đúng tông màu và chất liệu, bạn đã có thể mặc đẹp cả tuần.\n\nCông thức 1: áo thun trắng ngà, quần short be cát và giày trắng. Nhẹ nhàng, hợp đi biển hoặc dạo phố.\n\nCông thức 2: áo polo xanh biển nhạt phối quần kaki xám. Gọn gàng cho những buổi gặp gỡ.\n\nCông thức 3: thêm một chiếc áo khoác gió mỏng khoác ngoài khi trời nhiều gió. Chọn màu navy để dễ phối với mọi món đồ khác.', 'assets/images/banners/hero-01.jpg', TRUE, '2026-10-20 09:00:00', '2026-10-20 09:00:00'),
-  (2, 1, 'Chọn size thế nào cho vừa vặn', 'chon-size-the-nao-cho-vua-van', 'Hướng dẫn nhanh cách đo và chọn size S, M, L, XL cho đồ unisex.', E'Đồ unisex thường có form rộng hơn đồ thông thường. Nếu bạn thích mặc vừa người, hãy chọn đúng size thường mặc. Nếu thích form rộng thoải mái, hãy lên một size.\n\nNên đo vòng ngực và chiều dài áo một chiếc áo vừa người đang có, rồi đối chiếu với bảng size của từng sản phẩm.\n\nVới quần, vòng eo và chiều dài là hai số cần chú ý nhất.', 'assets/images/banners/story-01.jpg', TRUE, '2026-10-25 09:00:00', '2026-10-25 09:00:00'),
-  (3, 1, 'Bảo quản áo thun để luôn như mới', 'bao-quan-ao-thun-de-luon-nhu-moi', 'Một vài thói quen giặt và phơi giúp áo giữ form và không phai màu.', E'Hãy lộn trái áo khi giặt, dùng nước mát và chế độ giặt nhẹ. Tránh vắt quá mạnh vì sẽ làm giãn cổ áo.\n\nPhơi áo ở nơi thoáng mát, không phơi trực tiếp dưới nắng gắt để màu không bị bạc. Với áo nỉ và hoodie, nên phơi ngang trên mặt phẳng để áo không bị chảy dài.', 'assets/images/banners/hero-02.jpg', TRUE, '2026-11-01 09:00:00', '2026-11-01 09:00:00'),
-  (4, 1, 'Câu chuyện thương hiệu Saltair', 'cau-chuyen-thuong-hieu-saltair', 'Saltair bắt đầu từ mong muốn làm ra những món đồ basic mặc đẹp quanh năm.', E'Saltair lấy cảm hứng từ không khí mặn mòi của biển: nhẹ, thoáng và tự do. Chúng tôi tập trung vào những món đồ basic, ít chi tiết, chất liệu dễ chịu và màu sắc dễ phối.\n\nMỗi bộ sưu tập chỉ có một số mẫu chọn lọc, để bạn không phải đắn đo khi mở tủ đồ mỗi sáng.', 'assets/images/banners/story-01.jpg', TRUE, '2026-11-03 09:00:00', '2026-11-03 09:00:00');
+  (1, 1, 'Cách phối đồ basic cho ngày nắng', 'cach-phoi-do-basic-cho-ngay-nang', 'Vài công thức phối áo thun, quần short và áo khoác mỏng để mặc đẹp mà vẫn thoải mái.', 'Đồ basic không có nghĩa là nhàm chán. Chỉ cần chọn đúng tông màu và chất liệu, bạn đã có thể mặc đẹp cả tuần.\n\nCông thức 1: áo thun trắng ngà, quần short be cát và giày trắng. Nhẹ nhàng, hợp đi biển hoặc dạo phố.\n\nCông thức 2: áo polo xanh biển nhạt phối quần kaki xám. Gọn gàng cho những buổi gặp gỡ.\n\nCông thức 3: thêm một chiếc áo khoác gió mỏng khoác ngoài khi trời nhiều gió. Chọn màu navy để dễ phối với mọi món đồ khác.', 'assets/images/banners/hero-01.jpg', TRUE, '2026-10-20 09:00:00', '2026-10-20 09:00:00'),
+  (2, 1, 'Chọn size thế nào cho vừa vặn', 'chon-size-the-nao-cho-vua-van', 'Hướng dẫn nhanh cách đo và chọn size S, M, L, XL cho đồ unisex.', 'Đồ unisex thường có form rộng hơn đồ thông thường. Nếu bạn thích mặc vừa người, hãy chọn đúng size thường mặc. Nếu thích form rộng thoải mái, hãy lên một size.\n\nNên đo vòng ngực và chiều dài áo một chiếc áo vừa người đang có, rồi đối chiếu với bảng size của từng sản phẩm.\n\nVới quần, vòng eo và chiều dài là hai số cần chú ý nhất.', 'assets/images/banners/story-01.jpg', TRUE, '2026-10-25 09:00:00', '2026-10-25 09:00:00'),
+  (3, 1, 'Bảo quản áo thun để luôn như mới', 'bao-quan-ao-thun-de-luon-nhu-moi', 'Một vài thói quen giặt và phơi giúp áo giữ form và không phai màu.', 'Hãy lộn trái áo khi giặt, dùng nước mát và chế độ giặt nhẹ. Tránh vắt quá mạnh vì sẽ làm giãn cổ áo.\n\nPhơi áo ở nơi thoáng mát, không phơi trực tiếp dưới nắng gắt để màu không bị bạc. Với áo nỉ và hoodie, nên phơi ngang trên mặt phẳng để áo không bị chảy dài.', 'assets/images/banners/hero-02.jpg', TRUE, '2026-11-01 09:00:00', '2026-11-01 09:00:00'),
+  (4, 1, 'Câu chuyện thương hiệu Saltair', 'cau-chuyen-thuong-hieu-saltair', 'Saltair bắt đầu từ mong muốn làm ra những món đồ basic mặc đẹp quanh năm.', 'Saltair lấy cảm hứng từ không khí mặn mòi của biển: nhẹ, thoáng và tự do. Chúng tôi tập trung vào những món đồ basic, ít chi tiết, chất liệu dễ chịu và màu sắc dễ phối.\n\nMỗi bộ sưu tập chỉ có một số mẫu chọn lọc, để bạn không phải đắn đo khi mở tủ đồ mỗi sáng.', 'assets/images/banners/story-01.jpg', TRUE, '2026-11-03 09:00:00', '2026-11-03 09:00:00');
 
--- Đồng bộ sequence SERIAL sau khi insert dữ liệu mẫu có sẵn id
-SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE((SELECT MAX(id) FROM users), 1));
-SELECT setval(pg_get_serial_sequence('addresses', 'id'), COALESCE((SELECT MAX(id) FROM addresses), 1));
-SELECT setval(pg_get_serial_sequence('categories', 'id'), COALESCE((SELECT MAX(id) FROM categories), 1));
-SELECT setval(pg_get_serial_sequence('colors', 'id'), COALESCE((SELECT MAX(id) FROM colors), 1));
-SELECT setval(pg_get_serial_sequence('sizes', 'id'), COALESCE((SELECT MAX(id) FROM sizes), 1));
-SELECT setval(pg_get_serial_sequence('products', 'id'), COALESCE((SELECT MAX(id) FROM products), 1));
-SELECT setval(pg_get_serial_sequence('product_variants', 'id'), COALESCE((SELECT MAX(id) FROM product_variants), 1));
-SELECT setval(pg_get_serial_sequence('cart_items', 'id'), COALESCE((SELECT MAX(id) FROM cart_items), 1));
-SELECT setval(pg_get_serial_sequence('vouchers', 'id'), COALESCE((SELECT MAX(id) FROM vouchers), 1));
-SELECT setval(pg_get_serial_sequence('orders', 'id'), COALESCE((SELECT MAX(id) FROM orders), 1));
-SELECT setval(pg_get_serial_sequence('order_details', 'id'), COALESCE((SELECT MAX(id) FROM order_details), 1));
-SELECT setval(pg_get_serial_sequence('reviews', 'id'), COALESCE((SELECT MAX(id) FROM reviews), 1));
-SELECT setval(pg_get_serial_sequence('banners', 'id'), COALESCE((SELECT MAX(id) FROM banners), 1));
-SELECT setval(pg_get_serial_sequence('blogs', 'id'), COALESCE((SELECT MAX(id) FROM blogs), 1));
+-- Dữ liệu mẫu chèn sẵn id; AUTO_INCREMENT tự đếm tiếp từ id lớn nhất nên bản ghi thêm sau không bị trùng.

@@ -37,7 +37,7 @@ import java.util.Set;
 /**
  * Đặt hàng, đơn của khách và quản lý đơn của Admin.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL. Thao tác nhiều bảng (đặt hàng, hủy đơn, đổi trạng thái) chạy
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL. Thao tác nhiều bảng (đặt hàng, hủy đơn, đổi trạng thái) chạy
  * trong một transaction qua {@link DBContext#inTransaction}; DAO nhận Connection của transaction đó. Các thao tác đổi
  * trạng thái khóa dòng đơn (SELECT ... FOR UPDATE) trước khi kiểm tra, nên hai request cùng lúc không làm sai tồn kho.
  */

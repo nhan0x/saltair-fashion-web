@@ -8,7 +8,7 @@ import com.fashionweb.util.Page;
 /**
  * Xem và tìm kiếm người dùng cho Admin.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  */
 public class UserService {
 

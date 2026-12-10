@@ -25,7 +25,7 @@ Closes #
 <!-- Sửa cấu trúc dữ liệu, file cấu hình, thư viện? Người khác cần làm gì sau khi pull? -->
 
 - [ ] Không có
-- [ ] Có (mô tả bên dưới, kèm câu `ALTER` để chạy trên máy chủ đang chạy):
+- [ ] Có (mô tả bên dưới; nếu đổi bảng thì ghi rõ để cả nhóm chạy lại `sql/saltair.sql`):
 
 ## Checklist chung
 
@@ -38,6 +38,6 @@ Closes #
 
 - [ ] Đúng luồng `Servlet -> Service -> DAO`; Servlet không viết SQL, JSP không gọi DAO/Service
 - [ ] SQL dùng `PreparedStatement`, không nối chuỗi từ dữ liệu người dùng
-- [ ] Đổi bảng thì sửa `sql/saltair.sql` và ghi kèm câu `ALTER` cho máy chủ đang chạy
+- [ ] Đổi bảng thì sửa `sql/saltair.sql` và nhắc cả nhóm chạy lại script
 - [ ] Hàm nhỏ dùng chung đặt ở `util` (`WebUtil`, `TextUtil`, `MoneyUtil`), không chép lại trong từng lớp
 - [ ] Giao diện đúng ở 1440px và 375px, Console không có lỗi đỏ

@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  *
  * <p>Khách và Admin dùng chung một form /login; vai trò quyết định trang đến sau khi đăng nhập. Sai email hay sai
  * mật khẩu đều báo cùng một câu để không lộ email nào đã có tài khoản.
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  */
 public class AuthService {
 

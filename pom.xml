@@ -46,11 +46,11 @@
             <version>3.0.1</version>
         </dependency>
 
-        <!-- PostgreSQL -->
+        <!-- MySQL (driver JDBC) -->
         <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-            <version>42.7.4</version>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>9.7.0</version>
         </dependency>
 
         <!-- Gửi email qua SMTP (chức năng Quên mật khẩu & thông báo đơn hàng). Kéo theo jakarta.mail-api và jakarta.activation -->
@@ -126,7 +126,7 @@
     <profiles>
         <!--
             Bộ Selenium UI (Page Object Model + TestNG), chạy theo file testng-ui.xml.
-            Cần Saltair và Mailpit đang chạy (lệnh khởi động ghi ở đầu file docker-compose.test.yml)
+            Cần Saltair (Tomcat + MySQL) và Mailpit đang chạy, cách dựng xem README mục "Kiểm thử và CI"
             Chạy toàn bộ:     mvn test -Pui
             Chỉ nhóm smoke:   mvn test -Pui -Dgroups=smoke
             Đổi địa chỉ:      mvn test -Pui -Dsaltair.ui.url=http://localhost:8081/saltair -Dsaltair.mailpit.url=http://localhost:8026
