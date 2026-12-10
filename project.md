@@ -71,26 +71,26 @@ File CSS dùng chung: `webapp/assets/css/style.css` (khách hàng) và `admin.cs
 
 ## Trạng thái code
 
-- Mọi Servlet lấy dữ liệu thật qua Service -> DAO -> PostgreSQL. Package `mock` và `DevPreviewFilter` đã xóa (#27).
+- Mọi Servlet lấy dữ liệu thật qua Service -> DAO -> MySQL. Package `mock` và `DevPreviewFilter` đã xóa (#27).
 - Chế độ demo (`demoMode`, `data-demo`) và mã giả lập đã bỏ.
 - Trang nào cần dữ liệu gì: đọc comment đầu mỗi file JSP (route, thuộc tính request) và Javadoc của Servlet tương ứng (các `action` của form).
 - Ảnh do Admin tải lên (danh mục, sản phẩm, banner, ảnh bìa blog) đi qua `util/ImageUploadUtil`:
   - Có `src/main/resources/cloudinary.properties` (sao chép từ `cloudinary.properties.example`, điền `cloud_name`, `api_key`, `api_secret`; file này không commit): ảnh lên Cloudinary, DB lưu URL https đã kèm thu nhỏ và nén, ảnh thumb sản phẩm 600px.
   - Không có: ảnh lưu vào `assets/images/...` của bản đang chạy, deploy lại sạch thì mất ảnh đã tải lên.
-- Cách chạy: Java 17, Tomcat 11 (Jakarta), PostgreSQL 16. Build bằng Maven (`mvn package`), deploy `target/saltair.war`, mở `/saltair/home`.
+- Cách chạy: Java 17, Tomcat 11 (Jakarta), MySQL 8. Build bằng Maven (`mvn package`), deploy `target/saltair.war`, mở `/saltair/home`.
 - File cấu hình nằm ở `src/main/resources/`, sao chép từ file `.example` cùng tên. Không commit file thật.
 
 | File | Bắt buộc | Dùng cho | Khi thiếu |
 |---|---|---|---|
-| `db.properties` | Có | Kết nối PostgreSQL | Không kết nối được database |
+| `db.properties` | Có | Kết nối MySQL | Không kết nối được database |
 | `mail.properties` | Không | Mail: quên mật khẩu, báo đăng nhập trang quản trị, cảm ơn đặt hàng | Không gửi được mail, chỉ ghi log cảnh báo. `auth.devCode=true` thì chỉ ghi log, không gửi |
 | `cloudinary.properties` | Không | Lưu ảnh tải lên | Ảnh lưu trong bản web đang chạy |
 | `payment.properties` | Không | Chuyển khoản qua payOS | Khách chỉ thấy COD, webhook từ chối mọi yêu cầu |
 
-- Database: tạo database `saltair` rồi chạy `sql/saltair.sql` (tạo 15 bảng, nạp dữ liệu mẫu). Chạy bằng Docker thì PostgreSQL tự chạy script này ở lần đầu. Script xóa bảng cũ trước khi tạo, nên **chạy lại là mất dữ liệu**; máy chủ đang chạy thật thì đổi bảng bằng câu `ALTER` sau khi sao lưu.
+- Database: chạy `sql/saltair.sql` trong MySQL Workbench hoặc bằng lệnh `mysql -u root -p < sql/saltair.sql` (tạo database `saltair`, 15 bảng, nạp dữ liệu mẫu). Script xóa database `saltair` cũ trước khi tạo, nên **chạy lại là mất dữ liệu**; muốn giữ dữ liệu thì đổi bảng bằng câu `ALTER`.
 - Tài khoản demo: xem phần chú thích "DỮ LIỆU MẪU" trong `sql/saltair.sql`.
 - Kiểm thử: `mvn test` (JUnit 5, trong `src/test/java`, không cần database): thanh toán (payOS, chữ ký, cấu hình, mã QR), mail cảm ơn đặt hàng, tính giảm giá và phí ship, đăng ký (hồi quy BUG-S01), chuẩn hóa email và quy tắc mật khẩu, băm mật khẩu, slug, phân trang, trạng thái voucher, thống kê sao, đọc tham số an toàn, nhận diện lỗi trùng khóa.
-- Kiểm thử giao diện: `mvn test -Pui` (Selenium + TestNG, gói `src/test/java/com/fashionweb/ui`), cần Saltair và Mailpit chạy bằng `docker-compose.test.yml` (xem README).
+- Kiểm thử giao diện: `mvn test -Pui` (Selenium + TestNG, gói `src/test/java/com/fashionweb/ui`), cần Saltair (Tomcat + MySQL) và Mailpit đang chạy (xem README).
 
 ## Phân quyền (Roles)
 
@@ -233,33 +233,23 @@ Hai hình thức: `COD` (mặc định) và `BANK_TRANSFER` (chuyển khoản qu
 Đã chốt:
 - **Java 17**, Servlet 6.1 / JSP 4 (**Jakarta EE, `jakarta.*`**), JSTL 3 (`jakarta.tags.core`, `jakarta.tags.fmt`, `jakarta.tags.functions`), EL (không viết Java trong JSP: `web.xml` bật `scripting-invalid`, JSP có scriptlet sẽ không biên dịch)
 - JDBC thuần với `PreparedStatement`
-- Database: **PostgreSQL 16** (script `sql/saltair.sql`)
+- Database: **MySQL 8** (script `sql/saltair.sql`)
 - Maven (`pom.xml`, đóng gói WAR `saltair.war`), **Apache Tomcat 11**
 - HTML5, CSS3, JavaScript thuần (không framework, không Bootstrap)
 - Font Manrope (Google Fonts), bộ icon đường nét kiểu Lucide (sprite SVG nội bộ)
 - Thư viện: Angus Mail (SMTP), Jackson (JSON của payOS), ZXing (mã QR)
 - Dịch vụ ngoài: SMTP Gmail, Cloudinary, payOS
-- JUnit 5 (kiểm thử)
+- JUnit 5 (kiểm thử đơn vị), Selenium + TestNG (kiểm thử giao diện)
 - Git + GitHub
-- Docker, Docker Compose (đóng gói, chạy thử và chạy trên máy chủ); Caddy (reverse proxy HTTPS trên máy chủ)
-- GitHub Actions (CI/CD)
+- GitHub Actions (chỉ CI)
+- Ngoài phạm vi: Docker và triển khai tự động lên máy chủ (CD); dự án chạy trên máy cá nhân
 
-## Chạy bằng Docker và CI
+## CI
 
-Chạy Saltair (Tomcat 11 + PostgreSQL 16) bằng một lệnh, không cần cài PostgreSQL hay cấu hình database:
-
-```
-docker compose up --build
-```
-
-Mở `http://localhost:8080/saltair`. Cổng bận thì đổi: `APP_PORT=8081 docker compose up --build`. Lần đầu volume CSDL còn trống, PostgreSQL tự chạy `sql/saltair.sql` (tạo bảng và nạp dữ liệu mẫu). Dữ liệu giữ trong volume `pg-data`; làm lại từ đầu bằng `docker compose down -v`.
-
-- Có code mới: `git pull` rồi `docker compose up --build` (thiếu `--build` sẽ chạy lại image cũ).
-- `Dockerfile` build 2 tầng: Maven ra file WAR, rồi chạy trên Tomcat. Image **không chứa mật khẩu**: các file `*.properties` được mount từ `docker/config/` vào `/config` lúc chạy (Tomcat đọc qua `bin/setenv.sh`).
-- `docker/config/db.properties` đã điền sẵn cho compose (host `db`, PostgreSQL không mở cổng ra ngoài) nên được commit.
-- Mail, payOS, Cloudinary: thêm `mail.properties`, `payment.properties`, `cloudinary.properties` vào `docker/config/` (sao chép từ file `.example` trong `src/main/resources/`). Ba file này nằm trong `.gitignore`, không bị đẩy lên GitHub và `git pull` không ghi đè. Không có file thì tính năng đó tắt, app vẫn chạy. Sửa xong chạy `docker compose restart app`.
-- CI (`.github/workflows/ci.yml`, GitHub Actions) chạy khi push lên `main` và khi mở Pull Request vào `main`: `mvn verify` (test và build WAR, không cần database), rồi dựng bằng `docker compose` và kiểm tra trang chủ, trang sản phẩm trả 200; song song đó dựng Saltair + Mailpit (`docker-compose.test.yml`) và chạy bộ Selenium bằng Chrome headless, báo cáo và ảnh lỗi lưu ở Artifacts.
-- CD: khi push lên `main` và cả 3 job CI xanh, job `deploy` SSH vào máy chủ chạy `deploy/deploy.sh` (lấy đúng commit, `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`, chờ web trả 200, lỗi thì tự quay về bản trước). Máy chủ có Caddy làm reverse proxy HTTPS (chứng chỉ Let's Encrypt tự gia hạn), Tomcat chỉ nghe ở 127.0.0.1, đọc đúng https nhờ `RemoteIpValve` trong `META-INF/context.xml`. Cài đặt máy chủ, tên miền, secrets: `deploy/README.md`.
+- CI (`.github/workflows/ci.yml`, GitHub Actions) chạy khi push lên `main` và khi mở Pull Request vào `main`, gồm 2 job:
+  - **Test và build WAR**: `mvn verify` (test JUnit và build WAR, không cần database).
+  - **Kiểm thử giao diện Selenium (Chrome headless)**: bật MySQL có sẵn trên máy ảo GitHub, nạp `sql/saltair.sql`, chạy file WAR trên Tomcat 11 kèm Mailpit, kiểm tra trang chủ và trang sản phẩm trả 200, rồi chạy bộ Selenium; báo cáo và ảnh lỗi lưu ở Artifacts.
+- Không có CD: merge vào `main` không tự triển khai đi đâu.
 
 ## Đăng nhập và bảo mật
 
@@ -285,7 +275,7 @@ Mở `http://localhost:8080/saltair`. Cổng bận thì đổi: `APP_PORT=8081 d
 
 Không dùng Front Controller: mỗi chức năng có Servlet riêng.
 
-**Luồng gọi bắt buộc:** `Servlet -> Service -> DAO -> PostgreSQL`
+**Luồng gọi bắt buộc:** `Servlet -> Service -> DAO -> MySQL`
 - Servlet không gọi thẳng DAO, không viết SQL.
 - Thao tác cần transaction (đặt hàng, đổi trạng thái đơn, thanh toán, lưu sản phẩm): Service gọi `DBContext.inTransaction`, hàm này mở `Connection`, commit hoặc rollback; Service truyền `Connection` đó xuống DAO.
 - DAO chỉ chứa SQL, không chứa nghiệp vụ.
@@ -322,7 +312,7 @@ src/main/java/com/fashionweb/
 
 src/main/resources/      mẫu file cấu hình *.properties.example
 src/test/java/           kiểm thử JUnit (util, service) và Selenium (ui)
-sql/saltair.sql          tạo bảng và dữ liệu mẫu PostgreSQL
+sql/saltair.sql          tạo database, bảng và dữ liệu mẫu MySQL
 
 src/main/webapp/
   assets/            css (style.css, admin.css, pages/), js (app.js, pages/), images, brand
@@ -437,7 +427,7 @@ Mỗi hàm trong code có một comment ngắn nói **vì sao có hàm đó**; b
 | `filter/AuthFilter` | Bắt đăng nhập cho trang của khách |
 | `filter/AdminFilter` | Chỉ ADMIN vào `/admin/*` |
 | `listener/AppStartupListener` | Lúc Tomcat khởi động: nạp danh mục cho menu và câu thông báo phí ship |
-| `util/DBContext` | Mở kết nối PostgreSQL, `inTransaction` (commit/rollback dùng chung), nhận diện lỗi trùng khóa |
+| `util/DBContext` | Mở kết nối MySQL, `inTransaction` (commit/rollback dùng chung), nhận diện lỗi trùng khóa (mã 1062) |
 | `util/WebUtil` | Người dùng trong session, giỏ session, flash, đọc tham số an toàn (số, trang, enum) |
 | `util/TextUtil` | Chuẩn hóa chuỗi nhập (trim, rỗng thành null) |
 | `util/MoneyUtil` | Định dạng tiền VNĐ (`1.250.000đ`) cho mail và thông báo |
@@ -459,16 +449,14 @@ Mỗi hàm trong code có một comment ngắn nói **vì sao có hàm đó**; b
 | `webapp/WEB-INF/views/error/` | Trang lỗi 403, 404, 500 (khai báo trong `web.xml`) |
 | `webapp/WEB-INF/tags/*.tag` | Khung trang (`layout`, `admin-layout`, `account-layout`) và thành phần lặp lại (thẻ sản phẩm, giá, sao, phân trang, icon, ảnh) |
 | `webapp/WEB-INF/web.xml` | Thứ tự filter, trang lỗi, cấm scriptlet trong JSP (`scripting-invalid`), thời hạn phiên |
-| `webapp/META-INF/context.xml` | `RemoteIpValve`: Tomcat sau Caddy vẫn biết request gốc là https |
+| `webapp/META-INF/context.xml` | `RemoteIpValve`: nếu đặt Tomcat sau proxy HTTPS thì vẫn biết request gốc là https |
 | `webapp/assets/` | CSS, JS (chung và theo trang), ảnh sản phẩm, banner, danh mục, logo |
 | `webapp/index.jsp` | Trang gốc, chuyển sang `/home` |
 | `resources/*.properties.example` | Mẫu cấu hình DB, mail, payOS, Cloudinary (file thật không commit) |
-| `sql/saltair.sql` | Tạo 15 bảng PostgreSQL và nạp dữ liệu mẫu; Docker tự chạy khi volume CSDL còn trống |
+| `sql/saltair.sql` | Tạo database `saltair`, 15 bảng MySQL và nạp dữ liệu mẫu |
 | `test/java/.../util`, `.../service` | JUnit 5: tiện ích, tính tiền, voucher, thanh toán, đăng ký, mail (không cần database) |
 | `test/java/.../ui` | Selenium + TestNG theo Page Object Model: `pages/` mô tả trang, `tests/` kịch bản, `support/Mailpit` đọc mail thử |
-| `Dockerfile`, `docker-compose*.yml`, `docker/` | Đóng gói và chạy bằng Docker (chạy thử, môi trường test có Mailpit, production có Caddy) |
-| `deploy/` | Caddyfile, `deploy.sh` (triển khai, tự rollback), `backup.sh` (sao lưu `pg_dump`), hướng dẫn máy chủ |
-| `.github/workflows/ci.yml` | CI/CD: test và build, dựng Docker, Selenium, deploy |
+| `.github/workflows/ci.yml` | CI: test và build WAR, chạy WAR trên Tomcat + MySQL rồi chạy bộ Selenium |
 | `docs/` | Ảnh chụp màn hình cho README, logo gốc (`docs/brand/`) |
 
 Mỗi package Servlet có `package-info.java` ghi: chức năng, Servlet đã có khung, thư mục JSP tương ứng.
@@ -498,7 +486,7 @@ Tên package đã chốt: `model` (thay cho `entity`), `dao` (không dùng `repo
 - [x] Gắn logo vào ảnh sản phẩm (đã xong, ảnh ở `src/main/webapp/assets/images/`)
 - [x] Màu nhấn cobalt, font Manrope, responsive điện thoại (điểm ngắt 990px và 750px)
 - [x] Giao diện JSP của toàn bộ trang và khung file (Servlet, Service, DAO, Filter)
-- [x] Database: PostgreSQL, tạo bảng và dữ liệu mẫu bằng `sql/saltair.sql`
+- [x] Database: MySQL, tạo database, bảng và dữ liệu mẫu bằng `sql/saltair.sql`
 - [ ] Code convention đầy đủ
 - [x] Quy trình GitHub: chỉ dùng nhánh `main`; mỗi tính năng tách nhánh từ `main`, mở PR vào `main` (không dùng `develop`)
 - [x] Phân công 3 thành viên: theo người được giao trên các issue GitHub, tổ chức thành Epic, User Story, Task (xem mục "Quy ước issue")
