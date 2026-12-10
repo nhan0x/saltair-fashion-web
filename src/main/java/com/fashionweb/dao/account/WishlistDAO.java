@@ -62,10 +62,11 @@ public class WishlistDAO {
     }
 
     /**
-     * INSERT ... ON CONFLICT DO NOTHING (thêm hai lần không lỗi, không trùng).
+     * INSERT ... ON DUPLICATE KEY UPDATE không đổi gì: thêm hai lần không lỗi, không trùng. Không dùng INSERT IGNORE
+     * vì lệnh đó bỏ qua cả lỗi khóa ngoại (sản phẩm không tồn tại).
      */
     public void insert(int userId, int productId) {
-        update("INSERT INTO wishlists (user_id, product_id) VALUES (?, ?) ON CONFLICT (user_id, product_id) DO NOTHING",
+        update("INSERT INTO wishlists (user_id, product_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE created_at = created_at",
                 userId, productId);
     }
 

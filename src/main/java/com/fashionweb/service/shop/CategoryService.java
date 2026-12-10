@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * Danh mục sản phẩm.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  * <p>Quy ước của nhóm: KHÔNG cho xóa mềm danh mục còn sản phẩm đang bán (báo rõ số sản phẩm),
  * để trang cửa hàng không có sản phẩm "mồ côi" danh mục.
  */

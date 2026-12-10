@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * Thanh toán chuyển khoản qua payOS: tạo link thanh toán cho đơn, và đối chiếu tiền về (webhook hoặc hỏi trạng thái)
  * với đơn hàng.
  *
- * <p>Luồng: Servlet -> PaymentService -> PayOSClient / DAO -> PostgreSQL. Phần quyết định (decide) và đổi mã (toPayOSCode,
+ * <p>Luồng: Servlet -> PaymentService -> PayOSClient / DAO -> MySQL. Phần quyết định (decide) và đổi mã (toPayOSCode,
  * fromPayOSCode) là hàm thuần, không cần database nên test được trực tiếp.
  */
 public class PaymentService {
@@ -146,12 +146,8 @@ public class PaymentService {
                 || order.getPaymentStatus() == PaymentStatus.PAID) {
             throw new ValidationException(null, "Đơn này không cần thanh toán chuyển khoản.");
         }
-        int attempt;
-        try (Connection con = DBContext.getConnection()) {
-            attempt = orderDAO.nextPaymentAttempt(con, order.getId());
-        } catch (SQLException e) {
-            throw new DataAccessException("Lỗi tạo link thanh toán", e);
-        }
+        int attempt = DBContext.inTransaction("Lỗi tạo link thanh toán",
+                con -> orderDAO.nextPaymentAttempt(con, order.getId()));
         return payOS.createPaymentLink(toPayOSCode(order.getOrderCode(), attempt), order.getTotalAmount(),
                 order.getOrderCode(), returnUrl, cancelUrl);
     }

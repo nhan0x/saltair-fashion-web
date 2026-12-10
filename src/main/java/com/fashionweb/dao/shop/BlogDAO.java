@@ -67,7 +67,7 @@ public class BlogDAO {
         String where = "";
         List<Object> params = new ArrayList<>();
         if (q != null && !q.isBlank()) {
-            where = "WHERE b.title ILIKE ? ESCAPE '!' ";
+            where = "WHERE b.title LIKE ? ESCAPE '!' ";
             params.add("%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
         }
         long total;

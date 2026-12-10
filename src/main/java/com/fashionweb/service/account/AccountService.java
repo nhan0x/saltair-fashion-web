@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 /**
  * Hồ sơ, đổi mật khẩu, sổ địa chỉ, yêu thích của khách hàng.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL. Mọi thao tác đều kiểm tra dữ liệu thuộc đúng user đang đăng nhập.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL. Mọi thao tác đều kiểm tra dữ liệu thuộc đúng user đang đăng nhập.
  */
 public class AccountService {
 

@@ -1,6 +1,7 @@
-# Sao chép file này thành db.properties (cùng thư mục) rồi điền thông tin PostgreSQL của máy bạn.
-# Trước khi chạy ứng dụng, tạo database "saltair" trong PostgreSQL rồi chạy script sql/saltair.sql.
+# Sao chép file này thành db.properties (cùng thư mục) rồi điền tài khoản MySQL của máy bạn.
+# Trước khi chạy ứng dụng, chạy script sql/saltair.sql (MySQL Workbench hoặc lệnh mysql) để tạo database "saltair" và dữ liệu mẫu.
+# Gặp lỗi "Public Key Retrieval is not allowed" thì thêm &allowPublicKeyRetrieval=true vào cuối db.url.
 # File db.properties đã nằm trong .gitignore nên sẽ không bị đẩy lên GitHub.
-db.url=jdbc:postgresql://localhost:5432/saltair
-db.username=postgres
+db.url=jdbc:mysql://localhost:3306/saltair?useUnicode=true&characterEncoding=UTF-8
+db.username=root
 db.password=

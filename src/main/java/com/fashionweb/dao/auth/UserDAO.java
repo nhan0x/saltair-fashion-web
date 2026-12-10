@@ -138,7 +138,7 @@ public class UserDAO {
         List<Object> params = new ArrayList<>();
         if (q != null && !q.isBlank()) {
             String like = "%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-            where.append("AND (u.email ILIKE ? ESCAPE '!' OR u.full_name ILIKE ? ESCAPE '!') ");
+            where.append("AND (u.email LIKE ? ESCAPE '!' OR u.full_name LIKE ? ESCAPE '!') ");
             params.add(like);
             params.add(like);
         }

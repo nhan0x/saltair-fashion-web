@@ -190,13 +190,19 @@ public class OrderDAO {
     }
 
     /**
-     * Tăng payment_attempts thêm 1 và trả số lần mới (chạy trong transaction). Mỗi lần là một link payOS mới.
+     * Tăng payment_attempts thêm 1 rồi đọc lại số lần mới. Mỗi lần là một link payOS mới.
+     * Phải chạy trong transaction: câu UPDATE khóa dòng của đơn tới lúc commit, nên hai request tạo link cùng lúc
+     * không đọc ra cùng một số.
      */
     public int nextPaymentAttempt(Connection con, int id) throws SQLException {
         try (PreparedStatement up = con.prepareStatement(
-                "UPDATE orders SET payment_attempts = payment_attempts + 1, updated_at = NOW() WHERE id = ? RETURNING payment_attempts")) {
+                "UPDATE orders SET payment_attempts = payment_attempts + 1, updated_at = NOW() WHERE id = ?")) {
             up.setInt(1, id);
-            try (ResultSet rs = up.executeQuery()) {
+            up.executeUpdate();
+        }
+        try (PreparedStatement ps = con.prepareStatement("SELECT payment_attempts FROM orders WHERE id = ?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getInt(1);
             }
@@ -245,8 +251,8 @@ public class OrderDAO {
         }
         if (q != null && !q.isBlank()) {
             String like = "%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-            where.append("AND (o.order_code ILIKE ? ESCAPE '!' OR u.full_name ILIKE ? ESCAPE '!' "
-                    + "OR o.receiver_name ILIKE ? ESCAPE '!' OR u.email ILIKE ? ESCAPE '!') ");
+            where.append("AND (o.order_code LIKE ? ESCAPE '!' OR u.full_name LIKE ? ESCAPE '!' "
+                    + "OR o.receiver_name LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!') ");
             params.add(like);
             params.add(like);
             params.add(like);

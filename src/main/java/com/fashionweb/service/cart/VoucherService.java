@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 /**
  * Mã giảm giá: kiểm tra, tính giảm giá, quản lý của Admin.
  *
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL. Quy tắc theo mục "Quy tắc voucher và phí ship" trong project.md.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL. Quy tắc theo mục "Quy tắc voucher và phí ship" trong project.md.
  */
 public class VoucherService {
 

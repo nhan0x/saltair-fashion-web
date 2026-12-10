@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * Banner trang chủ.
  *
  * <p>Trang chủ chỉ hiện banner đang bật, theo thứ tự sortOrder; Admin thêm, sửa, bật tắt, xóa.
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  */
 public class BannerService {
 

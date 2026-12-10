@@ -19,7 +19,7 @@ import java.util.Map;
  *
  * <p>Chỉ khách đã mua (có đơn Hoàn thành chứa sản phẩm) mới đánh giá được; mỗi khách một đánh giá cho mỗi sản phẩm.
  * Bình luận bị Admin ẩn không hiện ở trang sản phẩm và không tính vào điểm trung bình.
- * <p>Luồng gọi: Servlet -> Service -> DAO -> PostgreSQL.
+ * <p>Luồng gọi: Servlet -> Service -> DAO -> MySQL.
  */
 public class ReviewService {
 

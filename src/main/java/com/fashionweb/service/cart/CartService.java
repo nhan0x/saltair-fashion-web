@@ -16,7 +16,7 @@ import java.util.Map;
  *   <li>khách đã đăng nhập: giỏ lưu trong bảng cart_items, giữ lại giữa các lần đăng nhập;</li>
  *   <li>khách chưa đăng nhập: giỏ là Map variantId -&gt; số lượng trong session, gộp vào giỏ DB khi đăng nhập.</li>
  * </ul>
- * <p>Luồng gọi: Servlet -&gt; Service -&gt; DAO -&gt; PostgreSQL.
+ * <p>Luồng gọi: Servlet -&gt; Service -&gt; DAO -&gt; MySQL.
  */
 public class CartService {
 

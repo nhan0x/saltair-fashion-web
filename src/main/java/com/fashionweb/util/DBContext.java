@@ -10,13 +10,16 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Tạo kết nối PostgreSQL và chạy transaction. Đọc thông tin từ db.properties trên classpath
- * (src/main/resources khi chạy trên IntelliJ, thư mục /config khi chạy bằng Docker).
+ * Tạo kết nối MySQL và chạy transaction. Đọc thông tin từ db.properties trên classpath
+ * (src/main/resources/db.properties, sao chép từ db.properties.example).
  */
 public final class DBContext {
 
-    /** Mã SQLState khi vi phạm ràng buộc UNIQUE (chuẩn SQL, PostgreSQL trả đúng mã này). */
-    public static final String UNIQUE_VIOLATION = "23505";
+    /**
+     * Mã lỗi MySQL khi trùng giá trị ở cột UNIQUE hoặc khóa chính (ER_DUP_ENTRY). Không dùng SQLState vì MySQL trả
+     * chung SQLState 23000 cho cả lỗi trùng khóa lẫn lỗi khóa ngoại.
+     */
+    public static final int DUPLICATE_ENTRY = 1062;
 
     private static final Properties PROPS = new Properties();
 
@@ -29,9 +32,9 @@ public final class DBContext {
             throw new ExceptionInInitializerError(e);
         }
         // Tomcat không tự đăng ký driver nằm trong WEB-INF/lib với DriverManager
-        // (lỗi "No suitable driver found"), nên nạp driver PostgreSQL thủ công.
+        // (lỗi "No suitable driver found"), nên nạp driver MySQL thủ công.
         try {
-            Class.forName("org.postgresql.Driver");
+            Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -77,7 +80,7 @@ public final class DBContext {
     /** true khi lỗi (hoặc nguyên nhân của nó) là vi phạm UNIQUE: dùng để xử lý hai request trùng nhau đến cùng lúc. */
     public static boolean isUniqueViolation(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof SQLException s && UNIQUE_VIOLATION.equals(s.getSQLState())) {
+            if (t instanceof SQLException s && s.getErrorCode() == DUPLICATE_ENTRY) {
                 return true;
             }
         }

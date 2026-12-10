@@ -79,12 +79,12 @@ public class CartDAO {
     }
 
     /**
-     * INSERT ... ON CONFLICT (user_id, variant_id) DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity.
+     * INSERT ... ON DUPLICATE KEY UPDATE: giỏ đã có dòng (user_id, variant_id) thì cộng thêm số lượng.
      */
     public void upsertItem(int userId, int variantId, int quantity) {
         String sql = "INSERT INTO cart_items (user_id, variant_id, quantity) VALUES (?, ?, ?) "
-                + "ON CONFLICT (user_id, variant_id) DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity";
-        update(sql, "Lỗi thêm sản phẩm vào giỏ", userId, variantId, quantity);
+                + "ON DUPLICATE KEY UPDATE quantity = quantity + ?";
+        update(sql, "Lỗi thêm sản phẩm vào giỏ", userId, variantId, quantity, quantity);
     }
 
     /**

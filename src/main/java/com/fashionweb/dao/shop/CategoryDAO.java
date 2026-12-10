@@ -38,7 +38,7 @@ public class CategoryDAO {
             return List.of();
         }
         String sql = "SELECT c.*, " + PRODUCT_COUNT
-                + " FROM categories c WHERE c.is_deleted = FALSE AND c.name ILIKE ? ESCAPE '!' ORDER BY c.id";
+                + " FROM categories c WHERE c.is_deleted = FALSE AND c.name LIKE ? ESCAPE '!' ORDER BY c.id";
         String pattern = "%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         List<Category> list = new ArrayList<>();
         try (Connection con = DBContext.getConnection();
