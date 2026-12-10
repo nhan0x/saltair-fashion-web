@@ -6,7 +6,7 @@
 <%--
   FRAGMENT TÌM KIẾM NHANH
   Route:   GET /search/quick?q=...
-  Servlet: com.fashionweb.controller.shop.QuickSearchServlet
+  Servlet: com.fashionweb.controller.customer.QuickSearchServlet
   Request attributes:
     q           : String                   - từ khóa đã trim (rỗng nếu dưới 2 ký tự)
     suggestions : List<Map<String,String>> - tối đa 4 gợi ý từ khóa (name, prefix, match, suffix)

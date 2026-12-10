@@ -1,5 +1,5 @@
 <%@ tag description="Thẻ sản phẩm (ô ảnh xám dọc 2:3, hãng, tên, giá, sao). Rê chuột: đổi sang ảnh thứ hai nếu có (product.hoverImage), ảnh phóng nhẹ, thanh size còn hàng trượt lên ở đáy ảnh." pageEncoding="UTF-8" body-content="empty" %>
-<%@ attribute name="product" required="true" type="com.fashionweb.model.Product" %>
+<%@ attribute name="product" required="true" type="com.fashionweb.model.common.Product" %>
 <%@ attribute name="eager" required="false" type="java.lang.Boolean" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>

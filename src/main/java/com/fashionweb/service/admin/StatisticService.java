@@ -1,8 +1,7 @@
 package com.fashionweb.service.admin;
 
-import com.fashionweb.constant.OrderStatus;
-import com.fashionweb.dao.admin.StatisticDAO;
-import com.fashionweb.dto.DashboardStats;
+import com.fashionweb.model.common.OrderStatus;
+import com.fashionweb.model.admin.DashboardStats;
 
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
