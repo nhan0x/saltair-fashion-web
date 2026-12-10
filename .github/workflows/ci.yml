@@ -1,9 +1,9 @@
-# CI: mỗi lần push lên main hoặc mở Pull Request vào main thì tự kiểm tra project.
+# CI: mỗi lần push lên main hoặc mở Pull Request vào main thì tự kiểm tra project. Chỉ có CI, không có bước triển khai (CD).
 #   1. test-and-build: chạy toàn bộ test JUnit và build file WAR (không cần database, không cần file cấu hình).
-#   2. docker-smoke-test: dựng thật bằng docker compose (Tomcat + PostgreSQL) rồi kiểm tra trang web lên được.
-#   3. ui-test: dựng Tomcat + PostgreSQL + Mailpit rồi chạy bộ Selenium (Page Object Model + TestNG) bằng Chrome headless.
-#   4. deploy (CD): chỉ khi push lên main và cả 3 job trên xanh; SSH vào máy chủ chạy deploy/deploy.sh (xem deploy/README.md).
-name: CI/CD
+#   2. ui-test: bật MySQL có sẵn trên máy ảo của GitHub, nạp sql/saltair.sql, chạy file WAR của job 1 trên Tomcat 11
+#      kèm Mailpit (hộp thư giả), kiểm tra trang chủ và trang sản phẩm trả 200, rồi chạy bộ Selenium (Page Object Model
+#      + TestNG) bằng Chrome headless.
+name: CI
 
 on:
   push:
@@ -12,10 +12,9 @@ on:
     branches: [main]
 
 # Push mới lên cùng nhánh thì hủy lần chạy cũ, đỡ tốn thời gian.
-# Riêng main không hủy, để job deploy không bị cắt ngang khi đang triển khai trên máy chủ.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   test-and-build:
@@ -42,50 +41,14 @@ jobs:
           path: target/saltair.war
           retention-days: 7
 
-  docker-smoke-test:
-    name: Dựng bằng Docker và kiểm tra trang web
-    needs: test-and-build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Dựng Tomcat và PostgreSQL
-        run: docker compose up -d --build
-
-      - name: Chờ web lên (PostgreSQL chạy sql/saltair.sql lần đầu rồi Tomcat mới khởi động)
-        run: |
-          for i in $(seq 1 60); do
-            code=$(curl -s -L -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/ || true)
-            if [ "$code" = "200" ]; then
-              echo "Trang chủ trả về 200 sau $((i * 3)) giây"
-              exit 0
-            fi
-            echo "Lần $i: mã $code, chờ thêm..."
-            sleep 3
-          done
-          echo "Web không lên được. Log của app:"
-          docker compose logs app
-          exit 1
-
-      - name: Kiểm tra trang sản phẩm đọc được dữ liệu mẫu từ PostgreSQL
-        run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/products)
-          test "$code" = "200"
-
-      - name: Log của app khi lỗi
-        if: failure()
-        run: docker compose logs app
-
-      - name: Dọn dẹp
-        if: always()
-        run: docker compose down -v
-
   ui-test:
     name: Kiểm thử giao diện Selenium (Chrome headless)
     needs: test-and-build
     runs-on: ubuntu-latest
     env:
-      COMPOSE: docker compose -f docker-compose.yml -f docker-compose.test.yml
+      TOMCAT_VERSION: "11.0.27"
+      MAILPIT_VERSION: "v1.34.1"
+      CATALINA_HOME: ${{ github.workspace }}/.ci/tomcat
     steps:
       - uses: actions/checkout@v4
 
@@ -96,22 +59,69 @@ jobs:
           java-version: "17"
           cache: maven
 
-      # docker-compose.test.yml thêm Mailpit (hộp thư giả): test đọc link đặt mật khẩu trong mail qua API của Mailpit
-      - name: Dựng Tomcat, PostgreSQL và Mailpit
-        run: $COMPOSE up -d --build
+      - name: Lấy file WAR đã build ở job trước
+        uses: actions/download-artifact@v4
+        with:
+          name: saltair-war
+          path: .ci
 
-      - name: Chờ web lên
+      # MySQL 8 có sẵn trên máy ảo ubuntu của GitHub (tài khoản root, mật khẩu root), chỉ cần bật lên rồi chạy script.
+      - name: Bật MySQL và chạy sql/saltair.sql
         run: |
-          for i in $(seq 1 60); do
+          sudo systemctl start mysql.service
+          mysql -uroot -proot < sql/saltair.sql
+          mysql -uroot -proot -e "SELECT COUNT(*) AS so_san_pham FROM saltair.products"
+
+      - name: Tải Tomcat 11 và Mailpit
+        run: |
+          base="https://archive.apache.org/dist/tomcat/tomcat-11/v${TOMCAT_VERSION}/bin/apache-tomcat-${TOMCAT_VERSION}.tar.gz"
+          curl -fsSL --retry 3 -o .ci/tomcat.tar.gz "$base"
+          # Kiểm tra mã băm SHA-512 do Apache công bố trước khi giải nén
+          echo "$(curl -fsSL --retry 3 "$base.sha512" | cut -d' ' -f1)  .ci/tomcat.tar.gz" | sha512sum -c -
+          mkdir -p "$CATALINA_HOME"
+          tar -xzf .ci/tomcat.tar.gz -C "$CATALINA_HOME" --strip-components=1
+          rm -rf "$CATALINA_HOME"/webapps/*
+          curl -fsSL --retry 3 "https://github.com/axllent/mailpit/releases/download/${MAILPIT_VERSION}/mailpit-linux-amd64.tar.gz" \
+            | tar -xz -C .ci mailpit
+
+      # Đặt file cấu hình vào thư mục lib của Tomcat (nằm trên classpath) nên không phải build lại WAR.
+      # Mail gửi vào Mailpit: bộ Selenium đọc link đặt mật khẩu trong mail qua API của Mailpit.
+      - name: Cấu hình kết nối MySQL và mail
+        run: |
+          cat > "$CATALINA_HOME/lib/db.properties" <<'EOF'
+          db.url=jdbc:mysql://localhost:3306/saltair?useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+          db.username=root
+          db.password=root
+          EOF
+          cat > "$CATALINA_HOME/lib/mail.properties" <<'EOF'
+          mail.host=localhost
+          mail.port=1025
+          mail.username=no-reply@saltair.test
+          mail.password=mailpit
+          mail.from.name=Saltair
+          auth.devCode=false
+          EOF
+
+      - name: Chạy Mailpit và Tomcat
+        run: |
+          nohup .ci/mailpit --smtp-auth-accept-any --smtp-auth-allow-insecure > .ci/mailpit.log 2>&1 &
+          cp .ci/saltair.war "$CATALINA_HOME/webapps/saltair.war"
+          "$CATALINA_HOME/bin/startup.sh"
+
+      - name: Chờ web lên, kiểm tra trang chủ và trang sản phẩm đọc được dữ liệu mẫu
+        run: |
+          for i in $(seq 1 40); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/home || true)
             if [ "$code" = "200" ]; then
-              echo "Web lên sau $((i * 3)) giây"
-              exit 0
+              echo "Trang chủ trả về 200 sau $((i * 3)) giây"
+              break
             fi
+            echo "Lần $i: mã $code, chờ thêm..."
             sleep 3
           done
-          $COMPOSE logs app
-          exit 1
+          test "$code" = "200"
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/products)
+          test "$code" = "200"
 
       # Biến CI=true có sẵn trên GitHub Actions nên Chrome tự chạy ẩn (headless). Selenium Manager tự tải ChromeDriver.
       - name: Chạy bộ Selenium (POM + TestNG)
@@ -128,68 +138,10 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-      - name: Log của app khi lỗi
+      - name: Log của Tomcat khi lỗi
         if: failure()
-        run: $COMPOSE logs app
+        run: cat "$CATALINA_HOME"/logs/catalina.out || true
 
-      - name: Dọn dẹp
+      - name: Dừng Tomcat
         if: always()
-        run: $COMPOSE down -v
-
-  # CD: chỉ chạy khi push lên main, cả 3 job CI xanh và environment "production" đã có biến DEPLOY_DOMAIN.
-  # Chưa cấu hình máy chủ thì job được bỏ qua (không làm CI đỏ). Cách cấu hình: deploy/README.md.
-  deploy:
-    name: Triển khai lên máy chủ (CD)
-    needs: [test-and-build, docker-smoke-test, ui-test]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_DOMAIN != ''
-    runs-on: ubuntu-latest
-    environment:
-      name: production
-      url: https://${{ vars.DEPLOY_DOMAIN }}/saltair/
-    # Mỗi lúc chỉ một lần triển khai; lần sau chờ lần trước xong chứ không hủy giữa chừng
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-      DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/saltair' }}
-    steps:
-      - name: Nạp khóa SSH dành riêng cho CD
-        env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ]; then
-            echo "::error::Thiếu secret DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY hoặc DEPLOY_KNOWN_HOSTS (xem deploy/README.md)"
-            exit 1
-          fi
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          # Chỉ tin đúng khóa của máy chủ đã khai báo, không tự chấp nhận máy lạ
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-
-      - name: Chạy deploy.sh trên máy chủ
-        run: |
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o StrictHostKeyChecking=yes -o BatchMode=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" "bash '$DEPLOY_PATH/deploy/deploy.sh' '$GITHUB_SHA'"
-
-      - name: Kiểm tra web qua HTTPS từ Internet
-        run: |
-          for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DEPLOY_DOMAIN/saltair/home" || true)
-            if [ "$code" = "200" ]; then
-              echo "https://$DEPLOY_DOMAIN/saltair/home trả về 200"
-              exit 0
-            fi
-            echo "Lần $i: mã $code, chờ thêm..."
-            sleep 5
-          done
-          exit 1
-
-      - name: Xóa khóa SSH
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
+        run: '"$CATALINA_HOME/bin/shutdown.sh" || true'
