@@ -170,6 +170,31 @@
             ? `Tìm thấy <strong>${res.page.totalItems}</strong> sản phẩm cho "<strong>${q}</strong>"`
             : `Hiển thị <strong>${res.page.totalItems}</strong> sản phẩm từ hệ thống SALTAIR`;
         }
+        // Render pagination for all 327 products
+        if (res.page.totalPages > 1) {
+          let pag = document.getElementById('apiCatalogPagination');
+          if (!pag) {
+            pag = document.createElement('div');
+            pag.id = 'apiCatalogPagination';
+            pag.style.cssText = 'display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:28px 0 12px;';
+            target.parentNode.insertBefore(pag, target.nextSibling);
+          }
+          const cur = res.page.page;
+          const total = res.page.totalPages;
+          const makeUrl = (pg) => {
+            const np = new URLSearchParams(window.location.search);
+            np.set('page', String(pg));
+            return `${window.location.pathname}?${np.toString()}`;
+          };
+          const links = [];
+          if (cur > 1) links.push(`<a href="${makeUrl(cur - 1)}" style="padding:8px 14px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;font-weight:600;">&lsaquo; Trước</a>`);
+          for (let i = Math.max(1, cur - 3); i <= Math.min(total, cur + 3); i++) {
+            const activeStyle = i === cur ? 'background:#001f5d;color:#fff;border-color:#001f5d;' : 'background:#fff;color:#111;border-color:#d1d5db;';
+            links.push(`<a href="${makeUrl(i)}" style="padding:8px 13px;border:1px solid;border-radius:6px;font-size:13px;font-weight:600;${activeStyle}">${i}</a>`);
+          }
+          if (cur < total) links.push(`<a href="${makeUrl(cur + 1)}" style="padding:8px 14px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;font-weight:600;">Tiếp &rsaquo;</a>`);
+          pag.innerHTML = links.join('');
+        }
       }
     } catch (_) {}
   }
@@ -197,18 +222,55 @@
         priceEl.textContent = API.formatVND(p.price);
         priceEl.dataset.price = p.price;
       }
-      setTxt('pdpDynamicDesc', p.description || '');
+      const descEl = document.getElementById('pdpDynamicDesc');
+      if (descEl) {
+        const rawDesc = p.description || '';
+        if (/<[a-z][\s\S]*>/i.test(rawDesc)) {
+          descEl.innerHTML = rawDesc.replace(/<script[\s\S]*?<\/script>/gi, '');
+        } else {
+          descEl.textContent = rawDesc;
+        }
+      }
 
       const gallery = (data.gallery && data.gallery.length ? data.gallery : [p.image]).map(API.img);
+      let galIdx = 0;
       mainImg.src = gallery[0];
+      mainImg.alt = p.name || 'Sản phẩm SALTAIR';
       const thumbs = document.getElementById('pdpThumbs');
+      function setGalleryIdx(nextIdx) {
+        if (!gallery.length) return;
+        galIdx = ((nextIdx % gallery.length) + gallery.length) % gallery.length;
+        mainImg.src = gallery[galIdx];
+        thumbs?.querySelectorAll('.pdp-thumb-btn').forEach((b, i) => b.classList.toggle('active', i === galIdx));
+      }
       if (thumbs) {
         thumbs.innerHTML = gallery
           .map(
             (src, i) =>
-              `<button type="button" class="pdp-thumb-btn ${i === 0 ? 'active' : ''}" data-src="${src}"><img src="${src}" alt="Ảnh ${i + 1}" /></button>`
+              `<button type="button" class="pdp-thumb-btn ${i === 0 ? 'active' : ''}" data-idx="${i}" data-src="${src}"><img src="${src}" alt="Ảnh ${i + 1}" /></button>`
           )
           .join('');
+        thumbs.onclick = (e) => {
+          const b = e.target.closest('.pdp-thumb-btn');
+          if (b) setGalleryIdx(Number(b.dataset.idx || 0));
+        };
+      }
+      const prevImgBtn = document.getElementById('pdpPrevImg');
+      const nextImgBtn = document.getElementById('pdpNextImg');
+      if (prevImgBtn) prevImgBtn.onclick = () => setGalleryIdx(galIdx - 1);
+      if (nextImgBtn) nextImgBtn.onclick = () => setGalleryIdx(galIdx + 1);
+
+      // Highlight matching Fit bar (Slim / Skinny / Regular / Straight)
+      const fitBar = document.getElementById('pdpFitBar');
+      if (fitBar) {
+        const lowerName = (p.name || '').toLowerCase();
+        let activeFit = 'regular';
+        if (lowerName.includes('slim')) activeFit = 'slim';
+        else if (lowerName.includes('skinny')) activeFit = 'skinny';
+        else if (lowerName.includes('straight') || lowerName.includes('suông') || lowerName.includes('baggy') || lowerName.includes('loose')) activeFit = 'straight';
+        fitBar.querySelectorAll('.pdp-fit-col').forEach((col) => {
+          col.classList.toggle('active', col.dataset.fit === activeFit);
+        });
       }
 
       // Wire real variants (colorId + sizeId -> variantId + stock)
@@ -465,6 +527,21 @@
   }
 
   /* 5. Wire Real Login & Register Forms on login.html */
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-toggle-password]');
+    if (!btn) return;
+    const field = btn.closest('.password-field');
+    const input = field?.querySelector('input');
+    if (!input) return;
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    const eye = btn.querySelector('.icon-eye');
+    const eyeOff = btn.querySelector('.icon-eye-off');
+    if (eye) eye.style.display = showing ? '' : 'none';
+    if (eyeOff) eyeOff.style.display = showing ? 'none' : '';
+    btn.setAttribute('aria-label', showing ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
+  });
+
   function wireAuthForms() {
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {

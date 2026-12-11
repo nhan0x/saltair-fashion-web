@@ -124,7 +124,10 @@
       const res = await API.get(`/api/admin/orders?${qs.toString()}`);
       const page = res.page || { items: [], page: 1, totalPages: 1 };
       const counts = res.statusCounts || {};
-      const allCnt = Object.values(counts).reduce((a, b) => a + Number(b || 0), 0);
+      const allCnt =
+        counts.ALL !== undefined
+          ? Number(counts.ALL)
+          : ['PENDING', 'SHIPPING', 'COMPLETED', 'CANCELLED'].reduce((a, k) => a + Number(counts[k] || 0), 0);
 
       const keys = ['', 'PENDING', 'SHIPPING', 'COMPLETED', 'CANCELLED'];
       tabsEl.innerHTML = keys

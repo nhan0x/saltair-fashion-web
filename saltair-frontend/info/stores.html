@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=fallback" rel="stylesheet" />
   <link rel="stylesheet" href="../css/variables.css" />
   <link rel="stylesheet" href="../css/reset.css" />
-  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/layout.css?v=2" />
   <link rel="stylesheet" href="../css/components.css" />
   <link rel="stylesheet" href="../css/pages.css" />
   <link rel="stylesheet" href="../css/campaign.css" />
@@ -108,9 +108,9 @@
               DENIM
               <svg class="nav-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4l4 4 4-4" /></svg>
             </a>
-            <div class="mega-menu mega-menu--compact">
+            <div class="mega-menu mega-menu--denim">
               <div>
-                <span class="mega-col-title">Danh Mục Denim</span>
+                <a href="../shop/denim.html" class="mega-col-title">JEANS</a>
                 <ul class="mega-list">
                   <li><a href="../shop/denim.html">Tất cả sản phẩm Denim</a></li>
                   <li><a href="../shop/denim.html?sub=short">Quần Short Jeans</a></li>
@@ -118,7 +118,7 @@
                 </ul>
               </div>
               <div>
-                <span class="mega-col-title">Signature TechUrban®</span>
+                <span class="mega-col-title">SIGNATURE</span>
                 <ul class="mega-list">
                   <li><a href="../shop/denim.html#procool">ProCOOL++™</a></li>
                   <li><a href="../shop/denim.html#smart">SMART JEANS™</a></li>
@@ -127,12 +127,28 @@
                 </ul>
               </div>
               <div>
-                <span class="mega-col-title">Form Dáng</span>
+                <span class="mega-col-title">FORM DÁNG</span>
                 <ul class="mega-list">
                   <li><a href="../shop/denim.html">Smart-Fit</a></li>
                   <li><a href="../shop/denim.html">Straight (Ống Suông)</a></li>
                   <li><a href="../shop/denim.html">Slim-Fit &amp; Baggy</a></li>
                 </ul>
+              </div>
+              <div class="denim-promo-grid">
+                <div class="denim-promo-stack">
+                  <a href="../shop/denim.html#smart" class="mega-promo-card">
+                    <img src="../images/products/p06-jeans-retro.jpg" alt="Smart Jeans - Siêu co giãn" />
+                    <span class="mega-promo-caption">Smart Jeans - Siêu co giãn</span>
+                  </a>
+                  <a href="../shop/denim.html#icon105" class="mega-promo-card">
+                    <img src="../images/products/p07-jeans-light.jpg" alt="ICON105 - Siêu nhẹ" />
+                    <span class="mega-promo-caption">ICON105 - Siêu nhẹ</span>
+                  </a>
+                </div>
+                <a href="../shop/denim.html#procool" class="mega-promo-card denim-promo-tall">
+                  <img src="../images/products/p08-jeans-indigo.jpg" alt="ProCOOL - Siêu mát" />
+                  <span class="mega-promo-caption">ProCOOL - Siêu mát</span>
+                </a>
               </div>
             </div>
           </li>
@@ -141,34 +157,49 @@
             <a href="../shop/sale.html" class="nav-link nav-link--sale">SALE 12-12</a>
           </li>
 
-          <li class="nav-item nav-item--relative">
+          <li class="nav-item">
             <a href="../collections/lookbook.html" class="nav-link">
               Collection
               <svg class="nav-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4l4 4 4-4" /></svg>
             </a>
-            <div class="dropdown-menu">
-              <a href="../collections/collection-sportcation.html">FW26 Sportcation Collection</a>
-              <a href="../collections/collection-garfield.html">Garfield Collection</a>
-              <a href="../collections/collection-disney.html">Disney Collection - Mickey &amp; Friends</a>
-              <a href="../shop/do-thu-dong.html">Quần Áo Thu Đông</a>
-              <a href="../collections/lookbook.html">Xem tất cả 24 Bộ Sưu Tập</a>
-              <a href="../blog/blog.html">Tạp Chí / Blog Thời Trang</a>
+            <div class="collection-mega-menu">
+              <div class="collection-mega-grid">
+                <a href="../collections/collection-sportcation.html" class="collection-mega-card">
+                  <img src="../images/collections/c24-sportcation26.jpg" alt="FW26 Sportcation Collection" />
+                  <div class="collection-mega-title">FW26 Sportcation Collection</div>
+                  <span class="collection-mega-cta">Xem ngay</span>
+                </a>
+                <a href="../collections/collection-garfield.html" class="collection-mega-card">
+                  <img src="../images/collections/c23-garfield26.jpg" alt="Garfield Collection" />
+                  <div class="collection-mega-title">Garfield Collection</div>
+                  <span class="collection-mega-cta">Xem ngay</span>
+                </a>
+                <a href="../collections/collection-disney.html" class="collection-mega-card">
+                  <img src="../images/collections/c22-disney26.jpg" alt="Disney Collection - Mickey &amp; Friends" />
+                  <div class="collection-mega-title">Disney Collection - Mickey &amp; Friends</div>
+                  <span class="collection-mega-cta">Xem ngay</span>
+                </a>
+              </div>
+              <div class="collection-mega-footer">
+                <a href="../collections/lookbook.html" class="collection-view-all-btn">Xem tất cả &rsaquo;</a>
+                <a href="../blog/blog.html" class="collection-view-all-btn">Tạp Chí / Blog Thời Trang</a>
+              </div>
             </div>
           </li>
         </ul>
       </nav>
 
       <div class="header-actions">
-        <button class="header-action-btn" id="openSearchBtn" aria-label="Tìm kiếm" title="Tìm kiếm">
+        <button class="header-action-btn" id="openSearchBtn" aria-label="Tìm kiếm" data-tooltip="Tìm kiếm">
           <img src="../images/brand/icon-search.svg" alt="Tìm kiếm" />
         </button>
-        <a href="../auth/login.html" class="header-action-btn" aria-label="Tài khoản" title="Tài khoản / Đăng nhập">
+        <a href="../auth/login.html" class="header-action-btn" aria-label="Tài khoản" data-tooltip="Tài khoản">
           <img src="../images/brand/icon-account.svg" alt="Tài khoản" />
         </a>
-        <a href="../info/stores.html" class="header-action-btn" aria-label="Hệ thống cửa hàng" title="Hệ thống 18 cửa hàng">
+        <a href="../info/stores.html" class="header-action-btn" aria-label="Hệ thống cửa hàng" data-tooltip="Hệ thống cửa hàng">
           <img src="../images/brand/icon-store.png" alt="Cửa hàng" />
         </a>
-        <a href="../cart/cart.html" class="header-action-btn" aria-label="Giỏ hàng" title="Giỏ hàng">
+        <a href="../cart/cart.html" class="header-action-btn" aria-label="Giỏ hàng" data-tooltip="Giỏ hàng">
           <img src="../images/brand/icon-cart.svg" alt="Giỏ hàng" />
           <span class="cart-badge" id="headerCartCount">0</span>
         </a>
@@ -181,12 +212,12 @@
     <div class="search-panel">
       <div class="container">
         <form class="search-form" action="../shop/search.html" method="get">
-          <input type="text" name="q" placeholder="Tìm kiếm áo thun, quần jeans ICON105, thắt lưng, mắt kính..." />
+          <input type="text" name="q" placeholder="Tìm kiếm sản phẩm..." />
           <button type="submit" class="search-submit-btn">Tìm kiếm</button>
           <button type="button" class="search-close-btn" id="closeSearchBtn" aria-label="Đóng">&times;</button>
         </form>
+        <div class="search-suggestions-heading">Từ khóa nổi bật hôm nay</div>
         <div class="search-suggestions">
-          <span>Gợi ý:</span>
           <a href="../shop/search.html?q=ICON105" class="search-tag">Jeans ICON105</a>
           <a href="../shop/search.html?q=Wellington" class="search-tag">Áo Thun Wellington</a>
           <a href="../shop/search.html?q=Polo" class="search-tag">Áo Polo Nam</a>
@@ -266,7 +297,7 @@
 
     <div class="stores-grid" id="storesGrid">
       <article class="store-card" data-province="quangninh">
-        <div class="store-card-img"><img src="../images/stores/store-halong.jpg" alt="AEON Mall - Hạ Long" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="AEON Mall - Hạ Long" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">AEON Mall - Hạ Long <span class="badge-new-inline">New</span></div>
           <div class="store-card-meta">AEON MALL Hạ Long, Gian T215-2, 288 Cái Lân, Bãi Cháy, Quảng Ninh</div>
@@ -279,7 +310,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s02-tanphu.jpg" alt="AEON Mall - Tân Phú Pop-up Store" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="AEON Mall - Tân Phú Pop-up Store" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">AEON Mall - Tân Phú Pop-up Store <span class="badge-new-inline">New</span></div>
           <div class="store-card-meta">Tầng 1 Aeon Mall Tân Phú, 30 Tân Thắng, Celadon City, Tân Sơn Nhì, TP. Hồ Chí Minh</div>
@@ -292,7 +323,7 @@
         </div>
       </article>
       <article class="store-card" data-province="thanhhoa">
-        <div class="store-card-img"><img src="../images/stores/s03-thanhhoa.jpg" alt="AEON Mall - Thanh Hóa" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="AEON Mall - Thanh Hóa" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">AEON Mall - Thanh Hóa <span class="badge-new-inline">New</span></div>
           <div class="store-card-meta">Tầng 2 Aeon Mall Thanh Hóa, Lô 16, Khu đô thị Nam thành phố, Quảng Phú, Thanh Hóa</div>
@@ -305,7 +336,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hanoi">
-        <div class="store-card-img"><img src="../images/stores/store-hadong.jpg" alt="AEON Mall - Hà Đông" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="AEON Mall - Hà Đông" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">AEON Mall - Hà Đông</div>
           <div class="store-card-meta">Tầng 2 AEON Mall Hà Đông, Dương Nội, Hà Đông, Hà Nội</div>
@@ -318,7 +349,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s05-binhtan.jpg" alt="AEON Mall - Bình Tân" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="AEON Mall - Bình Tân" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">AEON Mall - Bình Tân</div>
           <div class="store-card-meta">Tầng 1 Aeon Mall Bình Tân, 1 Đường Số 17A, Bình Trị Đông B, Bình Tân, TP. Hồ Chí Minh</div>
@@ -331,7 +362,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s06-nguyengiatri.jpg" alt="Hồ Chí Minh - Nguyễn Gia Trí" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="Hồ Chí Minh - Nguyễn Gia Trí" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Nguyễn Gia Trí</div>
           <div class="store-card-meta">125 Nguyễn Gia Trí, Phường Thạnh Mỹ Tây, Bình Thạnh, TP. Hồ Chí Minh</div>
@@ -344,7 +375,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hanoi">
-        <div class="store-card-img"><img src="../images/stores/store-chuaboc.jpg" alt="Hà Nội - Chùa Bộc" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="Hà Nội - Chùa Bộc" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hà Nội - Chùa Bộc</div>
           <div class="store-card-meta">72 P. Chùa Bộc, Quang Trung, Quận Đống Đa, Hà Nội</div>
@@ -357,7 +388,7 @@
         </div>
       </article>
       <article class="store-card" data-province="binhduong">
-        <div class="store-card-img"><img src="../images/stores/s08-yersin.jpg" alt="Bình Dương - Yersin" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="Bình Dương - Yersin" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Bình Dương - Yersin</div>
           <div class="store-card-meta">79 Yersin, Phường Thủ Dầu Một, Bình Dương / TP. Hồ Chí Minh</div>
@@ -370,7 +401,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s09-vovanngan.jpg" alt="Hồ Chí Minh - Võ Văn Ngân" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="Hồ Chí Minh - Võ Văn Ngân" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Võ Văn Ngân</div>
           <div class="store-card-meta">96A Đ. Võ Văn Ngân, Phường Thủ Đức, TP. Hồ Chí Minh</div>
@@ -383,7 +414,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s10-nguyenanhthu.jpg" alt="Hồ Chí Minh - Nguyễn Ảnh Thủ" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="Hồ Chí Minh - Nguyễn Ảnh Thủ" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Nguyễn Ảnh Thủ</div>
           <div class="store-card-meta">3/10 Đ. Nguyễn Ảnh Thủ, Khu phố 1, Phường Trung Mỹ Tây, TP. Hồ Chí Minh</div>
@@ -396,7 +427,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s11-nguyentrai.jpg" alt="Hồ Chí Minh - Nguyễn Trãi" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="Hồ Chí Minh - Nguyễn Trãi" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Nguyễn Trãi</div>
           <div class="store-card-meta">261 Đ. Nguyễn Trãi, Phường Chợ Quán, TP. Hồ Chí Minh</div>
@@ -409,7 +440,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s12-cmt8.jpg" alt="Hồ Chí Minh - Cách Mạng Tháng 8" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="Hồ Chí Minh - Cách Mạng Tháng 8" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Cách Mạng Tháng 8</div>
           <div class="store-card-meta">12-12Bis CMT8, Phường Bến Thành, TP. Hồ Chí Minh</div>
@@ -422,7 +453,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s13-levansy.jpg" alt="Hồ Chí Minh - Lê Văn Sỹ" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="Hồ Chí Minh - Lê Văn Sỹ" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Lê Văn Sỹ</div>
           <div class="store-card-meta">484 Lê Văn Sỹ, Phường Nhiêu Lộc, TP. Hồ Chí Minh</div>
@@ -435,7 +466,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s14-suvanhanh.jpg" alt="Hồ Chí Minh - Sư Vạn Hạnh" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="Hồ Chí Minh - Sư Vạn Hạnh" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Sư Vạn Hạnh</div>
           <div class="store-card-meta">477 - 481 Sư Vạn Hạnh, Phường Hòa Hưng, TP. Hồ Chí Minh</div>
@@ -448,7 +479,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s15-quangtrung.jpg" alt="Hồ Chí Minh - Quang Trung" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="Hồ Chí Minh - Quang Trung" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Quang Trung</div>
           <div class="store-card-meta">261 Quang Trung, Phường Gò Vấp, TP. Hồ Chí Minh</div>
@@ -461,7 +492,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s16-nguyenthithap.jpg" alt="Hồ Chí Minh - Nguyễn Thị Thập" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="Hồ Chí Minh - Nguyễn Thị Thập" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Nguyễn Thị Thập</div>
           <div class="store-card-meta">420 Nguyễn Thị Thập, Phường Tân Hưng, TP. Hồ Chí Minh</div>
@@ -474,7 +505,7 @@
         </div>
       </article>
       <article class="store-card" data-province="dongnai">
-        <div class="store-card-img"><img src="../images/stores/s17-phamvanthuan.jpg" alt="Đồng Nai - Phạm Văn Thuận" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-navy.jpg" alt="Đồng Nai - Phạm Văn Thuận" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Đồng Nai - Phạm Văn Thuận</div>
           <div class="store-card-meta">1357 Phạm Văn Thuận, Phường Biên Hòa, Đồng Nai</div>
@@ -487,7 +518,7 @@
         </div>
       </article>
       <article class="store-card" data-province="hcm">
-        <div class="store-card-img"><img src="../images/stores/s18-tansonnhi.jpg" alt="Hồ Chí Minh - Tân Sơn Nhì" loading="lazy" /></div>
+        <div class="store-card-img"><img src="../images/stores/saltair-mall-wood.jpg" alt="Hồ Chí Minh - Tân Sơn Nhì" loading="lazy" /></div>
         <div class="store-card-body">
           <div class="store-card-title">Hồ Chí Minh - Tân Sơn Nhì</div>
           <div class="store-card-meta">310 Tân Sơn Nhì, Phường Tân Sơn Nhì, TP. Hồ Chí Minh</div>

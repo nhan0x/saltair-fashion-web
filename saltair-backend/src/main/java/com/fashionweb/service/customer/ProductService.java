@@ -5,8 +5,12 @@ import com.fashionweb.model.common.Page;
 import com.fashionweb.model.common.Product;
 import com.fashionweb.model.common.ProductVariant;
 import com.fashionweb.model.common.Size;
+import com.fashionweb.service.common.DBContext;
 import com.fashionweb.service.common.ProductDAO;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -78,12 +82,29 @@ public class ProductService {
     }
 
     /**
-     * Ảnh cho khung ảnh trang chi tiết. Hiện chỉ có ảnh chính; tách thành hàm để sau này thêm ảnh phụ (người mẫu mặc)
-     * thì chỉ sửa ở đây, JSP đã hiện được nhiều ảnh.
+     * Ảnh cho khung ảnh trang chi tiết: đọc toàn bộ bộ ảnh nhiều góc chụp từ bảng product_images,
+     * nếu sản phẩm chưa có ảnh phụ thì dùng ảnh chính p.getImage().
      */
     public List<String> galleryImages(Product p) {
         List<String> images = new ArrayList<>();
-        if (p.getImage() != null && !p.getImage().isBlank()) {
+        if (p != null && p.getId() > 0) {
+            String sql = "SELECT image_url FROM product_images WHERE product_id = ? ORDER BY sort_order ASC, id ASC";
+            try (Connection con = DBContext.getConnection();
+                 PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, p.getId());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String u = rs.getString(1);
+                        if (u != null && !u.isBlank()) {
+                            images.add(u);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // Fallback safely in offline unit tests
+            }
+        }
+        if (images.isEmpty() && p != null && p.getImage() != null && !p.getImage().isBlank()) {
             images.add(p.getImage());
         }
         return images;

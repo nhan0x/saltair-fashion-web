@@ -9,9 +9,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=fallback" rel="stylesheet" />
   <link rel="stylesheet" href="../css/variables.css" />
   <link rel="stylesheet" href="../css/reset.css" />
-  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/layout.css?v=2" />
   <link rel="stylesheet" href="../css/components.css" />
-  <link rel="stylesheet" href="../css/pages.css" />
+  <link rel="stylesheet" href="../css/pages.css?v=3" />
   <link rel="stylesheet" href="../css/campaign.css" />
 </head>
 <body>
@@ -33,7 +33,7 @@
       <nav class="main-nav" aria-label="Điều hướng chính">
         <ul class="nav-list">
           <li class="nav-item">
-            <a href="../shop/collections.html" class="nav-link active">
+            <a href="../shop/collections.html" class="nav-link">
               Sản phẩm
               <svg class="nav-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4l4 4 4-4" /></svg>
             </a>
@@ -108,9 +108,9 @@
               DENIM
               <svg class="nav-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4l4 4 4-4" /></svg>
             </a>
-            <div class="mega-menu mega-menu--compact">
+            <div class="mega-menu mega-menu--denim">
               <div>
-                <span class="mega-col-title">Danh Mục Denim</span>
+                <a href="../shop/denim.html" class="mega-col-title">JEANS</a>
                 <ul class="mega-list">
                   <li><a href="../shop/denim.html">Tất cả sản phẩm Denim</a></li>
                   <li><a href="../shop/denim.html?sub=short">Quần Short Jeans</a></li>
@@ -118,7 +118,7 @@
                 </ul>
               </div>
               <div>
-                <span class="mega-col-title">Signature TechUrban®</span>
+                <span class="mega-col-title">SIGNATURE</span>
                 <ul class="mega-list">
                   <li><a href="../shop/denim.html#procool">ProCOOL++™</a></li>
                   <li><a href="../shop/denim.html#smart">SMART JEANS™</a></li>
@@ -127,12 +127,28 @@
                 </ul>
               </div>
               <div>
-                <span class="mega-col-title">Form Dáng</span>
+                <span class="mega-col-title">FORM DÁNG</span>
                 <ul class="mega-list">
                   <li><a href="../shop/denim.html">Smart-Fit</a></li>
                   <li><a href="../shop/denim.html">Straight (Ống Suông)</a></li>
                   <li><a href="../shop/denim.html">Slim-Fit &amp; Baggy</a></li>
                 </ul>
+              </div>
+              <div class="denim-promo-grid">
+                <div class="denim-promo-stack">
+                  <a href="../shop/denim.html#smart" class="mega-promo-card">
+                    <img src="../images/products/p06-jeans-retro.jpg" alt="Smart Jeans - Siêu co giãn" />
+                    <span class="mega-promo-caption">Smart Jeans - Siêu co giãn</span>
+                  </a>
+                  <a href="../shop/denim.html#icon105" class="mega-promo-card">
+                    <img src="../images/products/p07-jeans-light.jpg" alt="ICON105 - Siêu nhẹ" />
+                    <span class="mega-promo-caption">ICON105 - Siêu nhẹ</span>
+                  </a>
+                </div>
+                <a href="../shop/denim.html#procool" class="mega-promo-card denim-promo-tall">
+                  <img src="../images/products/p08-jeans-indigo.jpg" alt="ProCOOL - Siêu mát" />
+                  <span class="mega-promo-caption">ProCOOL - Siêu mát</span>
+                </a>
               </div>
             </div>
           </li>
@@ -141,34 +157,49 @@
             <a href="../shop/sale.html" class="nav-link nav-link--sale">SALE 12-12</a>
           </li>
 
-          <li class="nav-item nav-item--relative">
+          <li class="nav-item">
             <a href="../collections/lookbook.html" class="nav-link">
               Collection
               <svg class="nav-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4l4 4 4-4" /></svg>
             </a>
-            <div class="dropdown-menu">
-              <a href="../collections/collection-sportcation.html">FW26 Sportcation Collection</a>
-              <a href="../collections/collection-garfield.html">Garfield Collection</a>
-              <a href="../collections/collection-disney.html">Disney Collection - Mickey &amp; Friends</a>
-              <a href="../shop/do-thu-dong.html">Quần Áo Thu Đông</a>
-              <a href="../collections/lookbook.html">Xem tất cả 24 Bộ Sưu Tập</a>
-              <a href="../blog/blog.html">Tạp Chí / Blog Thời Trang</a>
+            <div class="collection-mega-menu">
+              <div class="collection-mega-grid">
+                <a href="../collections/collection-sportcation.html" class="collection-mega-card">
+                  <img src="../images/collections/c24-sportcation26.jpg" alt="FW26 Sportcation Collection" />
+                  <div class="collection-mega-title">FW26 Sportcation Collection</div>
+                  <span class="collection-mega-cta">Xem ngay</span>
+                </a>
+                <a href="../collections/collection-garfield.html" class="collection-mega-card">
+                  <img src="../images/collections/c23-garfield26.jpg" alt="Garfield Collection" />
+                  <div class="collection-mega-title">Garfield Collection</div>
+                  <span class="collection-mega-cta">Xem ngay</span>
+                </a>
+                <a href="../collections/collection-disney.html" class="collection-mega-card">
+                  <img src="../images/collections/c22-disney26.jpg" alt="Disney Collection - Mickey &amp; Friends" />
+                  <div class="collection-mega-title">Disney Collection - Mickey &amp; Friends</div>
+                  <span class="collection-mega-cta">Xem ngay</span>
+                </a>
+              </div>
+              <div class="collection-mega-footer">
+                <a href="../collections/lookbook.html" class="collection-view-all-btn">Xem tất cả &rsaquo;</a>
+                <a href="../blog/blog.html" class="collection-view-all-btn">Tạp Chí / Blog Thời Trang</a>
+              </div>
             </div>
           </li>
         </ul>
       </nav>
 
       <div class="header-actions">
-        <button class="header-action-btn" id="openSearchBtn" aria-label="Tìm kiếm" title="Tìm kiếm">
+        <button class="header-action-btn" id="openSearchBtn" aria-label="Tìm kiếm" data-tooltip="Tìm kiếm">
           <img src="../images/brand/icon-search.svg" alt="Tìm kiếm" />
         </button>
-        <a href="../auth/login.html" class="header-action-btn" aria-label="Tài khoản" title="Tài khoản / Đăng nhập">
+        <a href="../auth/login.html" class="header-action-btn" aria-label="Tài khoản" data-tooltip="Tài khoản">
           <img src="../images/brand/icon-account.svg" alt="Tài khoản" />
         </a>
-        <a href="../info/stores.html" class="header-action-btn" aria-label="Hệ thống cửa hàng" title="Hệ thống 18 cửa hàng">
+        <a href="../info/stores.html" class="header-action-btn" aria-label="Hệ thống cửa hàng" data-tooltip="Hệ thống cửa hàng">
           <img src="../images/brand/icon-store.png" alt="Cửa hàng" />
         </a>
-        <a href="../cart/cart.html" class="header-action-btn" aria-label="Giỏ hàng" title="Giỏ hàng">
+        <a href="../cart/cart.html" class="header-action-btn" aria-label="Giỏ hàng" data-tooltip="Giỏ hàng">
           <img src="../images/brand/icon-cart.svg" alt="Giỏ hàng" />
           <span class="cart-badge" id="headerCartCount">0</span>
         </a>
@@ -181,12 +212,12 @@
     <div class="search-panel">
       <div class="container">
         <form class="search-form" action="../shop/search.html" method="get">
-          <input type="text" name="q" placeholder="Tìm kiếm áo thun, quần jeans ICON105, thắt lưng, mắt kính..." />
+          <input type="text" name="q" placeholder="Tìm kiếm sản phẩm..." />
           <button type="submit" class="search-submit-btn">Tìm kiếm</button>
           <button type="button" class="search-close-btn" id="closeSearchBtn" aria-label="Đóng">&times;</button>
         </form>
+        <div class="search-suggestions-heading">Từ khóa nổi bật hôm nay</div>
         <div class="search-suggestions">
-          <span>Gợi ý:</span>
           <a href="../shop/search.html?q=ICON105" class="search-tag">Jeans ICON105</a>
           <a href="../shop/search.html?q=Wellington" class="search-tag">Áo Thun Wellington</a>
           <a href="../shop/search.html?q=Polo" class="search-tag">Áo Polo Nam</a>
@@ -235,7 +266,7 @@
     </div>
   </div>
 
-  <main class="container">
+  <main class="pdp-container">
     <section class="pdp-layout">
       <div class="pdp-gallery">
         <div class="pdp-thumbs" id="pdpThumbs">
@@ -243,16 +274,16 @@
         </div>
         <div class="pdp-main-img-wrap">
           <img src="../images/products/p14-aothun-wellington.jpg" alt="Sản phẩm" id="pdpMainImage" />
-          <img src="../images/brand/frame-1212-2.png" alt="" class="product-frame-overlay" />
+          <button type="button" class="pdp-gal-arrow pdp-gal-arrow--prev" id="pdpPrevImg" aria-label="Ảnh trước">&lsaquo;</button>
+          <button type="button" class="pdp-gal-arrow pdp-gal-arrow--next" id="pdpNextImg" aria-label="Ảnh tiếp">&rsaquo;</button>
         </div>
       </div>
 
       <div>
         <div class="pdp-title-row">
-          <h1 class="pdp-title" id="pdpProductName">Áo Thun Nam Wellington Form Regular</h1>
-          <span class="stock-badge">Còn hàng</span>
+          <h1 class="pdp-title"><span id="pdpProductName">Áo Thun Nam Wellington Form Regular</span><span class="stock-badge">Còn hàng</span></h1>
         </div>
-        <div class="pdp-sku">Mã sản phẩm: <strong id="pdpSku">ATID0805-01</strong></div>
+        <div class="pdp-sku">Mã sản phẩm: <strong id="pdpSku">SLTR-14</strong></div>
 
         <div class="pdp-price-box">
           <span class="pdp-price" id="pdpProductPrice" data-price="349000">349,000₫</span>
@@ -299,6 +330,14 @@
           <div class="pdp-size-list" id="pdpSizeList"></div>
         </div>
 
+        <!-- 4-Column Fit Indicator Bar -->
+        <div class="pdp-fit-bar" id="pdpFitBar">
+          <div class="pdp-fit-col" data-fit="slim"><div class="pdp-fit-pill"></div><div class="pdp-fit-label">Ôm vừa<br />(Slim-Fit)</div></div>
+          <div class="pdp-fit-col" data-fit="skinny"><div class="pdp-fit-pill"></div><div class="pdp-fit-label">Ôm sát<br />(Skinny)</div></div>
+          <div class="pdp-fit-col" data-fit="regular"><div class="pdp-fit-pill"></div><div class="pdp-fit-label">Linh Hoạt<br />(Smart-Fit)</div></div>
+          <div class="pdp-fit-col active" data-fit="straight"><div class="pdp-fit-pill"></div><div class="pdp-fit-label">Dáng suông<br />(Straight)</div></div>
+        </div>
+
         <div class="pdp-buy-row">
           <div class="qty-stepper">
             <button type="button" id="qtyMinus" aria-label="Giảm">&minus;</button>
@@ -306,14 +345,17 @@
             <button type="button" id="qtyPlus" aria-label="Tăng">+</button>
           </div>
           <button type="button" class="btn btn-outline pdp-add-btn" id="pdpAddToCartBtn">THÊM VÀO GIỎ</button>
-          <button type="button" class="btn btn-outline" id="pdpWishlistBtn" title="Thêm vào yêu thích" style="min-width:48px;padding:0 14px;font-size:18px;">&#9825;</button>
+          <button type="button" class="pdp-wish-btn" id="pdpWishlistBtn" title="Thêm vào yêu thích">&#9825;</button>
         </div>
         <a href="../cart/cart.html" class="btn btn-primary pdp-buy-now-btn" id="pdpBuyNowBtn">MUA NGAY</a>
 
         <div class="store-stock-accordion" id="storeAccordion">
           <button type="button" class="accordion-trigger" id="storeAccordionTrigger">
-            <span>Có 13 cửa hàng còn sản phẩm này</span>
-            <span style="font-size:18px;">+</span>
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <img src="../images/brand/icon-store.png" alt="" style="width:18px;height:18px;object-fit:contain;" />
+              Có 18 cửa hàng còn sản phẩm này
+            </span>
+            <span style="font-size:20px;line-height:1;">+</span>
           </button>
           <div class="accordion-body">
             <ul>

@@ -1,9 +1,14 @@
 /**
- * Logic cho các trang chức năng khách hàng (kết nối trực tiếp REST API saltair-backend):
- * - profile.html, addresses.html, wishlist.html, orders.html
- * - order-pay.html (VietQR PayOS + tự động polling)
- * - forgot-password.html, reset-password.html
- * - blog.html, blog-detail.html
+ * Logic cho Member Portal (Tài khoản khách hàng SALTAIR) & các trang chức năng:
+ * - account/profile.html   (Thông tin tài khoản)
+ * - account/orders.html    (Lịch sử đơn hàng — kèm tìm kiếm & tab gạch chân)
+ * - account/addresses.html (Địa chỉ đã lưu)
+ * - account/loyalty.html   (Khách hàng thân thiết — hạng thành viên & ưu đãi)
+ * - account/reviews.html   (Đánh giá đơn hàng)
+ * - account/wishlist.html  (Sản phẩm yêu thích)
+ * - cart/order-pay.html    (VietQR PayOS + tự động polling)
+ * - auth/forgot-password.html, auth/reset-password.html
+ * - blog/blog.html, blog/blog-detail.html
  */
 (function () {
   'use strict';
@@ -15,9 +20,16 @@
   const STATUS_LABELS = {
     PENDING: 'Chờ xác nhận',
     SHIPPING: 'Đang giao hàng',
-    COMPLETED: 'Hoàn thành',
-    CANCELLED: 'Đã hủy',
+    COMPLETED: 'Đã giao',
+    CANCELLED: 'Đã huỷ',
   };
+
+  const TIERS = [
+    { name: 'Member', min: 0, next: 'SALTAIR Silver', target: 2000000, perk: 'Tích điểm thành viên & ưu đãi sinh nhật 5%' },
+    { name: 'SALTAIR Silver', min: 2000000, next: 'SALTAIR Gold', target: 5000000, perk: 'Giảm 5% toàn bộ đơn hàng & Freeship từ 99K' },
+    { name: 'SALTAIR Gold', min: 5000000, next: 'SALTAIR VIP', target: 10000000, perk: 'Giảm 10% đơn hàng, quà sinh nhật & ưu tiên đổi trả' },
+    { name: 'SALTAIR VIP', min: 10000000, next: null, target: 10000000, perk: 'Giảm tối đa 15%, Freeship mọi đơn & ưu đãi độc quyền' },
+  ];
 
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,6 +40,16 @@
     return new Date(d).toLocaleString('vi-VN');
   }
 
+  function computeTier(spent) {
+    let cur = TIERS[0];
+    for (const t of TIERS) {
+      if (spent >= t.min) cur = t;
+    }
+    const remaining = cur.next ? Math.max(0, cur.target - spent) : 0;
+    const pct = cur.next ? Math.min(100, Math.round((spent / cur.target) * 100)) : 100;
+    return { ...cur, spent, remaining, pct };
+  }
+
   function showBanner(id, msg, type) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -35,64 +57,178 @@
     el.textContent = msg;
   }
 
+  function emptyStateHtml(msg) {
+    return `
+      <div class="portal-empty-card">
+        <div class="portal-empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+          </svg>
+        </div>
+        <p class="portal-empty-text">${esc(msg)}</p>
+      </div>`;
+  }
+
   async function initAccountShell(activeKey) {
     const sidebar = document.getElementById('accountSidebar');
     if (!sidebar) return null;
 
     let user = null;
+    let totalSpent = 0;
+
     try {
       const me = await API.get('/api/auth/me');
       if (!me.authenticated || !me.user) {
-        showBanner('accountNotice', 'Bạn chưa đăng nhập. Vui lòng đăng nhập để xem thông tin tài khoản.', 'error');
-        sidebar.innerHTML = renderSidebarHtml(null, activeKey);
+        showBanner('accountNotice', 'Bạn chưa đăng nhập. Vui lòng đăng nhập để sử dụng đầy đủ tính năng tài khoản SALTAIR.', 'error');
+        sidebar.innerHTML = renderSidebarHtml(null, activeKey, 0);
         return null;
       }
       user = me.user;
+      try {
+        const ordRes = await API.get('/api/orders?status=COMPLETED&page=1');
+        const completed = ordRes.page?.items || [];
+        totalSpent = completed.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+      } catch (_) {}
     } catch (_) {
-      showBanner('accountNotice', `Chưa kết nối được Backend API (${window.SALTAIR_CONFIG?.API_BASE}). Hãy khởi động Tomcat để sử dụng đầy đủ chức năng tài khoản.`, 'info');
-      sidebar.innerHTML = renderSidebarHtml(null, activeKey);
+      showBanner('accountNotice', `Chưa kết nối được Backend API (${window.SALTAIR_CONFIG?.API_BASE}). Hãy khởi động Tomcat để đồng bộ dữ liệu thật.`, 'info');
+      sidebar.innerHTML = renderSidebarHtml(null, activeKey, 0);
       return null;
     }
 
-    sidebar.innerHTML = renderSidebarHtml(user, activeKey);
+    sidebar.innerHTML = renderSidebarHtml(user, activeKey, totalSpent);
     document.getElementById('accountLogoutBtn')?.addEventListener('click', async () => {
       try {
         await API.post('/api/auth/logout', {});
       } catch (_) {}
       window.location.href = U('auth/login.html');
     });
-    return user;
+
+    const topRight = document.getElementById('portalTopbarRight');
+    if (topRight && user) {
+      topRight.innerHTML = `
+        <span>${esc(user.fullName)}</span>
+        ${user.role === 'ADMIN' ? `<a href="${U('admin/index.html')}" class="portal-topbar-link">Trang Quản Trị</a>` : ''}`;
+    }
+
+    return { user, totalSpent };
   }
 
-  function renderSidebarHtml(user, activeKey) {
-    const adminLink =
-      user && user.role === 'ADMIN'
-        ? `<li><a href="${U('admin/index.html')}" style="color:#0b2052;font-weight:700;">Trang Quản Trị (Admin)</a></li>`
-        : '';
+  function renderSidebarHtml(user, activeKey, totalSpent) {
+    const tier = computeTier(totalSpent || 0);
+    const hintText = tier.next
+      ? `Chi tiêu thêm <strong>${API.formatVND(tier.remaining)}</strong> để lên hạng <strong>${tier.next}</strong>`
+      : `Bạn đang ở hạng cao nhất <strong>${tier.name}</strong>`;
+
+    const navItems = [
+      {
+        key: 'profile',
+        href: U('account/profile.html'),
+        label: 'Thông tin tài khoản',
+        icon: '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+      },
+      {
+        key: 'orders',
+        href: U('account/orders.html'),
+        label: 'Lịch sử đơn hàng',
+        icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/><line x1="7" y1="17" x2="11" y2="17"/>',
+      },
+      {
+        key: 'addresses',
+        href: U('account/addresses.html'),
+        label: 'Địa chỉ đã lưu',
+        icon: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+      },
+      {
+        key: 'loyalty',
+        href: U('account/loyalty.html'),
+        label: 'Khách hàng thân thiết',
+        icon: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+      },
+      {
+        key: 'reviews',
+        href: U('account/reviews.html'),
+        label: 'Đánh giá đơn hàng',
+        icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><polygon points="12 7 13.09 9.26 15.5 9.6 13.75 11.3 14.18 13.7 12 12.55 9.82 13.7 10.25 11.3 8.5 9.6 10.91 9.26 12 7" fill="currentColor" stroke="none"/>',
+      },
+      {
+        key: 'wishlist',
+        href: U('account/wishlist.html'),
+        label: 'Sản phẩm yêu thích',
+        icon: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+      },
+    ];
+
     return `
-      <div class="account-user-box">
-        <div class="account-user-name">${esc(user ? user.fullName : 'Khách chưa đăng nhập')}</div>
-        <div class="account-user-email">${esc(user ? user.email : 'Đăng nhập để đồng bộ dữ liệu')}</div>
+      <div class="member-tier-card">
+        <div class="member-tier-top">
+          <div>
+            <span class="member-tier-pill">${esc(tier.name)}</span>
+            <div class="member-tier-name">${esc(user ? user.fullName : 'Khách chưa đăng nhập')}</div>
+          </div>
+          <div class="member-tier-emblem" title="${esc(tier.name)}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+        </div>
+        <div class="member-spend-box">
+          <div class="member-spend-label">Chi tiêu trong kỳ</div>
+          <div class="member-spend-val">${API.formatVND(totalSpent || 0)}</div>
+          <div class="member-progress-track">
+            <div class="member-progress-fill" style="width:${tier.pct}%;"></div>
+            <span class="member-progress-dot">&#9733;</span>
+          </div>
+          <div class="member-spend-hint">${hintText}</div>
+        </div>
       </div>
-      <ul class="account-nav">
-        ${adminLink}
-        <li><a href="${U('account/profile.html')}" class="${activeKey === 'profile' ? 'active' : ''}">Thông tin tài khoản</a></li>
-        <li><a href="${U('account/orders.html')}" class="${activeKey === 'orders' ? 'active' : ''}">Đơn hàng của tôi</a></li>
-        <li><a href="${U('account/addresses.html')}" class="${activeKey === 'addresses' ? 'active' : ''}">Sổ địa chỉ</a></li>
-        <li><a href="${U('account/wishlist.html')}" class="${activeKey === 'wishlist' ? 'active' : ''}">Sản phẩm yêu thích</a></li>
-        ${
-          user
-            ? '<li><button type="button" id="accountLogoutBtn" class="logout-btn">Đăng xuất</button></li>'
-            : `<li><a href="${U('auth/login.html')}" style="color:#0b2052;font-weight:700;">Đăng nhập ngay &rarr;</a></li>`
-        }
-      </ul>`;
+
+      <ul class="portal-nav">
+        ${navItems
+          .map(
+            (it) => `
+          <li>
+            <a href="${it.href}" class="${activeKey === it.key ? 'active' : ''}">
+              <span class="portal-nav-left">
+                <svg class="portal-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${it.icon}</svg>
+                <span>${it.label}</span>
+              </span>
+              <span class="portal-nav-chevron">&rsaquo;</span>
+            </a>
+          </li>`
+          )
+          .join('')}
+      </ul>
+
+      <div class="portal-contact-list">
+        <div class="portal-contact-row">
+          <span class="portal-nav-left">
+            <svg class="portal-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span>Email liên hệ</span>
+          </span>
+          <a href="javascript:void(0)" class="portal-contact-val">cskh@saltair.vn</a>
+        </div>
+        <div class="portal-contact-row">
+          <span class="portal-nav-left">
+            <svg class="portal-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Website</span>
+          </span>
+          <a href="javascript:void(0)" class="portal-contact-val">https://saltair.vn</a>
+        </div>
+      </div>
+
+      <a href="${U('index.html')}" class="portal-home-btn">Trở lại trang chủ</a>
+      ${
+        user
+          ? '<button type="button" id="accountLogoutBtn" class="portal-logout-btn">Đăng xuất</button>'
+          : `<a href="${U('auth/login.html')}" class="portal-logout-btn" style="text-align:center;color:#0072e5;border-color:#bfdbfe;">Đăng nhập ngay</a>`
+      }`;
   }
 
   /* ==================== 1. PROFILE PAGE ==================== */
   async function initProfile() {
     if (document.body.dataset.page !== 'profile') return;
-    const user = await initAccountShell('profile');
-    if (!user) return;
+    const ctx = await initAccountShell('profile');
+    if (!ctx) return;
+    const user = ctx.user;
 
     const nameEl = document.getElementById('profileFullName');
     const phoneEl = document.getElementById('profilePhone');
@@ -133,8 +269,8 @@
   /* ==================== 2. ADDRESSES PAGE ==================== */
   async function initAddresses() {
     if (document.body.dataset.page !== 'addresses') return;
-    const user = await initAccountShell('addresses');
-    if (!user) return;
+    const ctx = await initAccountShell('addresses');
+    if (!ctx) return;
 
     const listEl = document.getElementById('addressList');
     const form = document.getElementById('addressForm');
@@ -142,7 +278,7 @@
 
     function render() {
       if (!addresses.length) {
-        listEl.innerHTML = '<p style="color:#666;">Bạn chưa lưu địa chỉ giao hàng nào.</p>';
+        listEl.innerHTML = emptyStateHtml('Bạn chưa lưu địa chỉ giao hàng nào');
         return;
       }
       listEl.innerHTML = `<div class="address-grid">${addresses
@@ -150,11 +286,11 @@
           (a) => `
           <div class="address-item ${a.defaultAddress ? 'is-default' : ''}">
             <div>
-              <div style="font-weight:700;font-size:15px;margin-bottom:4px;">
+              <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">
                 ${esc(a.receiverName)} ${a.defaultAddress ? '<span class="address-badge">Mặc định</span>' : ''}
               </div>
-              <div style="font-size:13.5px;color:#4b5563;margin-bottom:4px;">SĐT: ${esc(a.phone)}</div>
-              <div style="font-size:13.5px;color:#374151;line-height:1.5;">
+              <div style="font-size:13px;color:#4b5563;margin-bottom:4px;">SĐT: ${esc(a.phone)}</div>
+              <div style="font-size:13px;color:#374151;line-height:1.5;">
                 ${esc(a.fullAddress || [a.addressLine, a.ward, a.district, a.city].filter(Boolean).join(', '))}
               </div>
             </div>
@@ -238,15 +374,15 @@
   /* ==================== 3. WISHLIST PAGE ==================== */
   async function initWishlist() {
     if (document.body.dataset.page !== 'wishlist') return;
-    const user = await initAccountShell('wishlist');
-    if (!user) return;
+    const ctx = await initAccountShell('wishlist');
+    if (!ctx) return;
 
     const grid = document.getElementById('wishlistGrid');
     async function load() {
       const res = await API.get('/api/account/wishlist');
       const items = res.products || [];
       if (!items.length) {
-        grid.innerHTML = `<p style="color:#666;">Bạn chưa có sản phẩm yêu thích nào. <a href="${U('shop/collections.html')}" style="color:#0b2052;font-weight:600;">Khám phá ngay &rarr;</a></p>`;
+        grid.innerHTML = emptyStateHtml('Bạn chưa có sản phẩm yêu thích nào');
         return;
       }
       grid.innerHTML = `<div class="product-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">${items
@@ -284,46 +420,43 @@
     await load();
   }
 
-  /* ==================== 4. ORDERS PAGE ==================== */
+  /* ==================== 4. ORDERS PAGE (MATCHING REFERENCE) ==================== */
   async function initOrders() {
     if (document.body.dataset.page !== 'orders') return;
-    const user = await initAccountShell('orders');
-    if (!user) return;
+    const ctx = await initAccountShell('orders');
+    if (!ctx) return;
 
     const tabsEl = document.getElementById('orderStatusTabs');
     const listEl = document.getElementById('ordersList');
     const pagEl = document.getElementById('ordersPagination');
+    const searchEl = document.getElementById('orderSearchInput');
     let currentStatus = '';
     let currentPage = 1;
+    let cachedItems = [];
 
-    async function load() {
-      const res = await API.get(`/api/orders?status=${encodeURIComponent(currentStatus)}&page=${currentPage}`);
-      const page = res.page || { items: [], page: 1, totalPages: 1 };
-      const counts = res.statusCounts || {};
-      const totalAll = Object.values(counts).reduce((a, b) => a + Number(b || 0), 0);
+    function renderItems() {
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      const filtered = q
+        ? cachedItems.filter(
+            (o) =>
+              (o.orderCode || '').toLowerCase().includes(q) ||
+              (o.receiverName || '').toLowerCase().includes(q) ||
+              (o.shippingAddress || '').toLowerCase().includes(q)
+          )
+        : cachedItems;
 
-      const statuses = ['', 'PENDING', 'SHIPPING', 'COMPLETED', 'CANCELLED'];
-      tabsEl.innerHTML = statuses
-        .map((st) => {
-          const label = st ? STATUS_LABELS[st] : 'Tất cả';
-          const cnt = st ? counts[st] || 0 : totalAll;
-          return `<button type="button" class="order-tab ${currentStatus === st ? 'active' : ''}" data-st="${st}">${label} (${cnt})</button>`;
-        })
-        .join('');
-
-      if (!page.items.length) {
-        listEl.innerHTML = '<p style="color:#666;padding:24px 0;">Chưa có đơn hàng nào ở trạng thái này.</p>';
-        pagEl.innerHTML = '';
+      if (!filtered.length) {
+        listEl.innerHTML = emptyStateHtml('Bạn chưa có đơn hàng nào');
         return;
       }
 
-      listEl.innerHTML = page.items
+      listEl.innerHTML = filtered
         .map(
           (o) => `
           <div class="order-card" data-order-code="${esc(o.orderCode)}">
             <div class="order-card-head">
               <div>
-                <strong style="color:#0b2052;">#${esc(o.orderCode)}</strong>
+                <strong style="color:#0072e5;">#${esc(o.orderCode)}</strong>
                 <span style="margin-left:10px;font-size:12.5px;color:#6b7280;">${fmtDate(o.createdAt)}</span>
               </div>
               <div style="display:flex;align-items:center;gap:10px;">
@@ -332,7 +465,7 @@
               </div>
             </div>
             <div class="order-card-body">
-              <div style="font-size:13.5px;color:#4b5563;margin-bottom:12px;">
+              <div style="font-size:13px;color:#4b5563;margin-bottom:12px;">
                 Người nhận: <strong>${esc(o.receiverName)}</strong> (${esc(o.receiverPhone)}) — ${esc(o.shippingAddress)}<br />
                 Thanh toán: <strong>${o.paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản VietQR' : 'Thanh toán khi nhận hàng (COD)'}</strong>
                 (${o.paymentStatus === 'PAID' ? '<span style="color:#059669;font-weight:700;">Đã thanh toán</span>' : 'Chưa thanh toán'})
@@ -360,6 +493,28 @@
           </div>`
         )
         .join('');
+    }
+
+    async function load() {
+      const res = await API.get(`/api/orders?status=${encodeURIComponent(currentStatus)}&page=${currentPage}`);
+      const page = res.page || { items: [], page: 1, totalPages: 1 };
+      cachedItems = page.items || [];
+      const counts = res.statusCounts || {};
+      const totalAll =
+        counts.ALL !== undefined
+          ? Number(counts.ALL)
+          : ['PENDING', 'SHIPPING', 'COMPLETED', 'CANCELLED'].reduce((a, k) => a + Number(counts[k] || 0), 0);
+
+      const statuses = ['', 'PENDING', 'SHIPPING', 'COMPLETED', 'CANCELLED'];
+      tabsEl.innerHTML = statuses
+        .map((st) => {
+          const label = st ? STATUS_LABELS[st] : 'Tất cả';
+          const cnt = st ? counts[st] || 0 : totalAll;
+          return `<button type="button" class="order-tab ${currentStatus === st ? 'active' : ''}" data-st="${st}">${label}${cnt ? ` (${cnt})` : ''}</button>`;
+        })
+        .join('');
+
+      renderItems();
 
       pagEl.innerHTML =
         page.totalPages > 1
@@ -371,6 +526,8 @@
               .join(' ')
           : '';
     }
+
+    searchEl?.addEventListener('input', renderItems);
 
     tabsEl?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-st]');
@@ -435,7 +592,128 @@
     await load();
   }
 
-  /* ==================== 5. VIETQR PAYMENT PAGE ==================== */
+  /* ==================== 5. LOYALTY / KHÁCH HÀNG THÂN THIẾT ==================== */
+  async function initLoyalty() {
+    if (document.body.dataset.page !== 'loyalty') return;
+    const ctx = await initAccountShell('loyalty');
+    if (!ctx) return;
+
+    const tier = computeTier(ctx.totalSpent);
+    const tierBox = document.getElementById('loyaltyTiersGrid');
+    if (tierBox) {
+      tierBox.innerHTML = TIERS.map(
+        (t) => `
+        <div class="loyalty-tier-item ${t.name === tier.name ? 'current' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="color:#0b2052;font-size:15px;">${esc(t.name)}</strong>
+            ${t.name === tier.name ? '<span class="address-badge">Hạng hiện tại</span>' : `<span style="font-size:12px;color:#6b7280;">Từ ${API.formatVND(t.min)}</span>`}
+          </div>
+          <p style="margin:0;font-size:13px;color:#4b5563;line-height:1.5;">${esc(t.perk)}</p>
+        </div>`
+      ).join('');
+    }
+
+    const vBox = document.getElementById('loyaltyVouchersList');
+    if (vBox) {
+      try {
+        const home = await API.get('/api/home');
+        const vouchers = home.vouchers || [];
+        if (!vouchers.length) {
+          vBox.innerHTML = emptyStateHtml('Hiện chưa có mã ưu đãi thành viên nào');
+        } else {
+          vBox.innerHTML = `<div class="address-grid">${vouchers
+            .map((v) => {
+              const disc = v.discountType === 'PERCENT' ? `Giảm ${v.discountValue}%` : `Giảm ${API.formatVND(v.discountValue)}`;
+              return `
+                <div class="address-item">
+                  <div>
+                    <div style="font-weight:700;color:#0072e5;font-size:15px;margin-bottom:4px;">${esc(v.code)} — ${disc}</div>
+                    <div style="font-size:13px;color:#4b5563;">${esc(v.description || '')}</div>
+                  </div>
+                  <div>
+                    <button type="button" class="btn-xs btn-xs--primary" data-copy-v="${esc(v.code)}">Sao chép mã</button>
+                  </div>
+                </div>`;
+            })
+            .join('')}</div>`;
+          vBox.onclick = (e) => {
+            const b = e.target.closest('[data-copy-v]');
+            if (!b) return;
+            navigator.clipboard?.writeText(b.dataset.copyV).catch(() => {});
+            showBanner('accountNotice', `Đã sao chép mã ưu đãi: ${b.dataset.copyV}`, 'success');
+          };
+        }
+      } catch (_) {}
+    }
+  }
+
+  /* ==================== 6. ORDER REVIEWS / ĐÁNH GIÁ ĐƠN HÀNG ==================== */
+  async function initAccountReviews() {
+    if (document.body.dataset.page !== 'account-reviews') return;
+    const ctx = await initAccountShell('reviews');
+    if (!ctx) return;
+
+    const root = document.getElementById('accountReviewsRoot');
+    try {
+      const res = await API.get('/api/orders?status=COMPLETED&page=1');
+      const completedOrders = res.page?.items || [];
+      if (!completedOrders.length) {
+        root.innerHTML = emptyStateHtml('Bạn chưa có đơn hàng đã giao nào để đánh giá');
+        return;
+      }
+
+      // Fetch item details for completed orders
+      const details = await Promise.all(
+        completedOrders.slice(0, 6).map((o) => API.get(`/api/orders/${encodeURIComponent(o.orderCode)}`).catch(() => null))
+      );
+
+      const items = [];
+      for (const d of details) {
+        const ord = d?.order;
+        if (!ord || !ord.items) continue;
+        for (const it of ord.items) {
+          items.push({ ...it, orderCode: ord.orderCode, createdAt: ord.createdAt });
+        }
+      }
+
+      if (!items.length) {
+        root.innerHTML = emptyStateHtml('Bạn chưa có sản phẩm nào để đánh giá');
+        return;
+      }
+
+      root.innerHTML = items
+        .map(
+          (it) => `
+          <div class="order-card">
+            <div class="order-card-head">
+              <span>Đơn hàng <strong style="color:#0072e5;">#${esc(it.orderCode)}</strong></span>
+              <span style="font-size:12.5px;color:#6b7280;">${fmtDate(it.createdAt)}</span>
+            </div>
+            <div class="order-card-body">
+              <div class="order-item-row" style="padding:0;">
+                <img src="${API.img(it.image)}" alt="${esc(it.productName)}" />
+                <div style="flex:1;">
+                  <div style="font-weight:700;font-size:14.5px;margin-bottom:3px;">${esc(it.productName)}</div>
+                  <div style="font-size:12.5px;color:#6b7280;">${esc(it.colorName)} / ${esc(it.sizeName)} &times; ${it.quantity} — ${API.formatVND(it.lineTotal)}</div>
+                </div>
+                <div>
+                  ${
+                    it.productSlug
+                      ? `<a href="${U('shop/product-detail.html?slug=' + encodeURIComponent(it.productSlug))}#tab-danhgia" class="btn-xs btn-xs--primary">${it.reviewed ? 'Sửa đánh giá' : 'Viết đánh giá'}</a>`
+                      : `<span class="badge badge--green">Đã hoàn thành</span>`
+                  }
+                </div>
+              </div>
+            </div>
+          </div>`
+        )
+        .join('');
+    } catch (err) {
+      root.innerHTML = emptyStateHtml(err.message || 'Không thể tải danh sách đánh giá');
+    }
+  }
+
+  /* ==================== 7. VIETQR PAYMENT PAGE ==================== */
   async function initOrderPay() {
     if (document.body.dataset.page !== 'order-pay') return;
     const params = new URLSearchParams(window.location.search);
@@ -506,7 +784,7 @@
 
       const poll = setInterval(async () => {
         try {
-          const chk = await API.get(`/api/checkout/order?code=${encodeURIComponent(code)}`);
+          const chk = await API.get(`/api/checkout/order?code=${encodeURIComponent(code)}`, { silent: true });
           if (chk.order?.paymentStatus === 'PAID') {
             clearInterval(poll);
             clearInterval(tick);
@@ -527,7 +805,7 @@
     }
   }
 
-  /* ==================== 6. FORGOT / RESET PASSWORD ==================== */
+  /* ==================== 8. FORGOT / RESET PASSWORD ==================== */
   function initPasswordRecovery() {
     if (document.body.dataset.page === 'forgot-password') {
       document.getElementById('forgotForm')?.addEventListener('submit', async (e) => {
@@ -580,7 +858,7 @@
     }
   }
 
-  /* ==================== 7. BLOG LIST & DETAIL ==================== */
+  /* ==================== 9. BLOG LIST & DETAIL ==================== */
   async function initBlogs() {
     if (document.body.dataset.page === 'blog') {
       const grid = document.getElementById('blogListGrid');
@@ -654,6 +932,8 @@
     initAddresses();
     initWishlist();
     initOrders();
+    initLoyalty();
+    initAccountReviews();
     initOrderPay();
     initPasswordRecovery();
     initBlogs();
