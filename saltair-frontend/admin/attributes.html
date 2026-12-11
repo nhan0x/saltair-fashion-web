@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Màu Sắc & Kích Thước | SALTAIR Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=fallback" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body data-admin-page="attributes">
+  <div class="adm-layout">
+    <aside class="adm-sidebar" id="admSidebar"></aside>
+    <div class="adm-main">
+      <header class="adm-topbar">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <h1 class="adm-page-title">Màu Sắc & Kích Thước</h1>
+          
+        </div>
+        <div class="adm-user-pill" id="admUserBadge">Đang kiểm tra phiên...</div>
+      </header>
+      <main class="adm-content">
+        <div class="adm-alert" id="admGlobalAlert"></div>
+        <div class="grid-2">
+          <section class="adm-card">
+            <h2 class="adm-card-title" style="margin-bottom:14px;">Quản lý Màu sắc</h2>
+            <form id="colorForm" class="adm-toolbar">
+              <input type="hidden" id="colId" value="0" />
+              <input type="text" id="colName" class="adm-input" placeholder="Tên màu (VD: Đen)" required style="flex:1;" />
+              <input type="text" id="colCode" class="adm-input" placeholder="Mã (BLK)" style="width:90px;" />
+              <input type="color" id="colHex" value="#0b2052" class="adm-input" style="width:54px;padding:3px;" />
+              <button type="submit" class="adm-btn adm-btn--primary">Lưu</button>
+            </form>
+            <table class="adm-table">
+              <thead><tr><th>Màu</th><th>Mã / Hex</th><th>Thao tác</th></tr></thead>
+              <tbody id="admColorsBody"></tbody>
+            </table>
+          </section>
+
+          <section class="adm-card">
+            <h2 class="adm-card-title" style="margin-bottom:14px;">Quản lý Kích thước (Size)</h2>
+            <form id="sizeForm" class="adm-toolbar">
+              <input type="hidden" id="szId" value="0" />
+              <input type="text" id="szName" class="adm-input" placeholder="Size (S, M, L, XL...)" required style="flex:1;" />
+              <input type="number" id="szOrder" class="adm-input" placeholder="Thứ tự" value="0" style="width:90px;" />
+              <button type="submit" class="adm-btn adm-btn--primary">Lưu</button>
+            </form>
+            <table class="adm-table">
+              <thead><tr><th>Kích thước</th><th>Thứ tự</th><th>Thao tác</th></tr></thead>
+              <tbody id="admSizesBody"></tbody>
+            </table>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/admin/admin-common.js"></script>
+  <script src="../js/admin/admin-catalog.js"></script>
+</body>
+</html>

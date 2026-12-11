@@ -1,0 +1,494 @@
+/* ==================== HERO SLIDER (Exact match to step_4) ==================== */
+.hero-slider {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background-color: #f3f4f6;
+}
+
+.hero-track {
+  display: flex;
+  transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.hero-slide {
+  min-width: 100%;
+  display: block;
+}
+
+.hero-slide img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.hero-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.78);
+  color: #222222;
+  font-size: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  z-index: 5;
+  transition: all var(--transition-fast);
+}
+
+.hero-nav-btn:hover {
+  background: var(--color-white);
+  color: var(--color-black);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.hero-nav-btn--prev {
+  left: 16px;
+}
+
+.hero-nav-btn--next {
+  right: 16px;
+}
+
+/* Exact horizontal slim bar indicators at bottom center */
+.hero-dots {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 5;
+}
+
+.hero-dot {
+  width: 20px;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: all var(--transition-fast);
+}
+
+.hero-dot.active {
+  background: #111111;
+  width: 24px;
+}
+
+/* ==================== HOME SECTION SPACING ==================== */
+.home-section {
+  padding: 26px 0 34px;
+}
+
+/* ==================== DOUBLE DEAL 12.12 BLUE BOX (Exact match to step_18_1) ==================== */
+.double-deal-box {
+  background: linear-gradient(180deg, #6ba1f7 0%, #5a8ef0 100%);
+  border-radius: 14px;
+  overflow: hidden;
+  padding-bottom: 24px;
+}
+
+.double-deal-banner {
+  display: block;
+  width: 100%;
+}
+
+.double-deal-banner img {
+  width: 100%;
+  display: block;
+}
+
+.double-deal-inner {
+  padding: 16px 14px 0;
+  position: relative;
+}
+
+.double-deal-box .product-card {
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+/* ==================== TECHURBAN JEANS BANNER + OVERLAPPING TABS (Exact match to step_18_2) ==================== */
+.jeans-hero-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.jeans-hero-wrap > a > img {
+  width: 100%;
+  display: block;
+}
+
+.jeans-tabs-overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  z-index: 4;
+  width: max-content;
+  max-width: 96%;
+}
+
+.jeans-tab-btn {
+  display: block;
+  transition: transform var(--transition-fast), filter var(--transition-fast);
+  padding: 0;
+  border: none;
+}
+
+.jeans-tab-btn img {
+  height: 46px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.jeans-tab-btn:hover {
+  transform: translateY(-2px);
+}
+
+/* Carousel wrapper with circular left/right arrows */
+.carousel-wrap {
+  position: relative;
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: 40%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  color: #333;
+  font-size: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+  transition: all var(--transition-fast);
+}
+
+.carousel-arrow:hover {
+  background: var(--color-white);
+  color: var(--color-black);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.carousel-arrow--prev {
+  left: 6px;
+}
+
+.carousel-arrow--next {
+  right: 6px;
+}
+
+/* ==================== TABBED FEATURED GRID ==================== */
+.editorial-banner {
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 18px;
+  display: block;
+}
+
+.editorial-banner img {
+  width: 100%;
+  display: block;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+/* ==================== SPLIT SHOWCASE (Exact 5-column equal grid: Banner + 4 Cards, step_22) ==================== */
+.split-5col {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+  position: relative;
+}
+
+.split-banner {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  display: block;
+  height: 100%;
+  min-height: 380px;
+}
+
+.split-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.55s ease;
+}
+
+.split-banner:hover img {
+  transform: scale(1.04);
+}
+
+/* ==================== BỘ SƯU TẬP MỚI NHẤT (Exact 3-column large square cards, step_31_1) ==================== */
+.bst-carousel-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.bst-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.bst-card {
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+  display: block;
+  aspect-ratio: 1 / 1.04;
+}
+
+.bst-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.55s ease;
+}
+
+.bst-card:hover img {
+  transform: scale(1.05);
+}
+
+.bst-card-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 40px 20px 20px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
+  color: var(--color-white);
+}
+
+.bst-card-sub {
+  font-size: 16px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-bottom: 4px;
+}
+
+.bst-card-title {
+  font-size: 22px;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+/* ==================== COMBO MIX & MATCH (Exact match to step_31_2: clean photos + circular bag btn bottom-right) ==================== */
+.lookbook-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.lookbook-card {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 3 / 4.2;
+  background: #f4f4f5;
+  display: block;
+}
+
+.lookbook-card > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.55s ease;
+}
+
+.lookbook-card:hover > img {
+  transform: scale(1.05);
+}
+
+.lookbook-cart-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.lookbook-cart-btn:hover {
+  transform: scale(1.1);
+  background: var(--color-navy);
+}
+
+.lookbook-cart-btn:hover img {
+  filter: brightness(0) invert(1);
+}
+
+.lookbook-cart-btn img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+/* ==================== VIDEO SECTION (Exact match to step_31_3) ==================== */
+.video-box {
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+.video-box > img.video-poster {
+  width: 100%;
+  display: block;
+  transition: transform 0.55s ease;
+}
+
+.video-box:hover > img.video-poster {
+  transform: scale(1.02);
+}
+
+.video-play-circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90px;
+  height: 90px;
+  border-radius: var(--radius-pill);
+  border: 3px solid var(--color-white);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(2px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.video-play-circle::after {
+  content: '';
+  display: block;
+  margin-left: 7px;
+  border-style: solid;
+  border-width: 18px 0 18px 30px;
+  border-color: transparent transparent transparent var(--color-white);
+}
+
+.video-box:hover .video-play-circle {
+  transform: translate(-50%, -50%) scale(1.1);
+  background: rgba(11, 32, 82, 0.65);
+}
+
+/* ==================== INSTAGRAM GRID (Exact 5 square tiles, step_26) ==================== */
+.ig-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.ig-item {
+  position: relative;
+  aspect-ratio: 1 / 1.05;
+  overflow: hidden;
+  display: block;
+}
+
+.ig-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.ig-item:hover img {
+  transform: scale(1.06);
+}
+
+.ig-item::after {
+  content: '@SALTAIR';
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 32, 82, 0.45);
+  color: var(--color-white);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.ig-item:hover::after {
+  opacity: 1;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 1120px) {
+  .split-5col {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .jeans-tabs-overlay {
+    position: static;
+    transform: none;
+    margin-top: 10px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .bst-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .lookbook-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .split-5col {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .split-banner {
+    grid-column: 1 / -1;
+    min-height: 220px;
+    max-height: 280px;
+  }
+
+  .bst-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ig-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

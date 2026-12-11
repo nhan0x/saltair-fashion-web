@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Đơn Hàng | SALTAIR Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=fallback" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body data-admin-page="orders">
+  <div class="adm-layout">
+    <aside class="adm-sidebar" id="admSidebar"></aside>
+    <div class="adm-main">
+      <header class="adm-topbar">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <h1 class="adm-page-title">Quản Lý Đơn Hàng</h1>
+          
+        </div>
+        <div class="adm-user-pill" id="admUserBadge">Đang kiểm tra phiên...</div>
+      </header>
+      <main class="adm-content">
+        <div class="adm-alert" id="admGlobalAlert"></div>
+        <div class="adm-card">
+          <div class="adm-tabs" id="admOrderTabs"></div>
+          <form class="adm-toolbar" id="admOrderFilterForm">
+            <input type="text" id="ordSearchQ" class="adm-input" placeholder="Tìm mã đơn, tên hoặc SĐT khách..." style="min-width:260px;" />
+            <select id="ordPaymentFilter" class="adm-select">
+              <option value="">Tất cả thanh toán</option>
+              <option value="PAID">Đã thanh toán</option>
+              <option value="UNPAID">Chưa thanh toán</option>
+            </select>
+            <button type="submit" class="adm-btn adm-btn--primary">Lọc</button>
+          </form>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Mã đơn</th><th>Khách nhận</th><th>Thanh toán</th><th>Trạng thái</th><th>Tổng tiền</th><th>Ngày đặt</th><th></th></tr></thead>
+              <tbody id="admOrdersBody"><tr><td colspan="7" style="color:#6b7280;">Đang tải...</td></tr></tbody>
+            </table>
+          </div>
+          <div class="adm-pagination" id="admOrdersPag"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/admin/admin-common.js"></script>
+  <script src="../js/admin/admin-commerce.js"></script>
+</body>
+</html>

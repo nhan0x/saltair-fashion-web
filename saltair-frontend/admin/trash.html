@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thùng Rác & Khôi Phục | SALTAIR Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=fallback" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body data-admin-page="trash">
+  <div class="adm-layout">
+    <aside class="adm-sidebar" id="admSidebar"></aside>
+    <div class="adm-main">
+      <header class="adm-topbar">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <h1 class="adm-page-title">Thùng Rác & Khôi Phục</h1>
+          
+        </div>
+        <div class="adm-user-pill" id="admUserBadge">Đang kiểm tra phiên...</div>
+      </header>
+      <main class="adm-content">
+        <div class="adm-alert" id="admGlobalAlert"></div>
+        <div id="admTrashRoot"><p style="color:#6b7280;">Đang tải dữ liệu thùng rác...</p></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/admin/admin-common.js"></script>
+  <script src="../js/admin/admin-catalog.js"></script>
+</body>
+</html>

@@ -1,0 +1,665 @@
+/**
+ * Cầu nối dữ liệu thật từ saltair-backend (/api/*) vào giao diện Storefront SALTAIR.
+ * Khi Backend Tomcat đang chạy tại SALTAIR_CONFIG.API_BASE:
+ * - Tự động nạp dữ liệu sản phẩm, hình ảnh thật (assets/images/products hoặc Cloudinary),
+ *   danh mục, banner, giỏ hàng, phiên đăng nhập và đơn hàng từ MySQL.
+ * - Khi chưa bật Backend: giao diện vẫn hiển thị mượt dữ liệu mẫu cục bộ.
+ */
+(function () {
+  'use strict';
+
+  const API = window.SaltairAPI;
+  if (!API) return;
+  const U = (p) => (window.saltairUrl ? window.saltairUrl(p) : p);
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function cardHtmlFromApi(p, frameMode) {
+    const imgUrl = API.img(p.imageThumb || p.image);
+    const hoverUrl = p.hoverImage ? API.img(p.hoverImage) : imgUrl;
+    const badge = p.featured ? '<span class="product-badge product-badge--new">NỔI BẬT</span>' : '';
+    const frameSrc =
+      frameMode === 'sale'
+        ? U('images/brand/frame-1212-1.png')
+        : frameMode === 'voucher'
+        ? U('images/brand/frame-1212-2.png')
+        : '';
+    const frameHtml = frameSrc ? `<img src="${frameSrc}" alt="" class="product-frame-overlay" />` : '';
+
+    const swatches =
+      p.colors && p.colors.length
+        ? `<div class="product-swatches">${p.colors
+            .slice(0, 5)
+            .map(
+              (c, idx) =>
+                `<span class="swatch-btn ${idx === 0 ? 'active' : ''}" title="${c.name}" style="background:${c.hexCode || '#111'};padding:0;display:inline-block;"></span>`
+            )
+            .join('')}</div>`
+        : '';
+
+    const firstVariantId = p.variants && p.variants.length ? p.variants[0].id : 0;
+
+    return `
+      <article class="product-card" data-api-slug="${p.slug}" data-variant-id="${firstVariantId}" data-name="${p.name}" data-price="${p.price}" data-image="${imgUrl}">
+        <div class="product-thumb">
+          ${badge}
+          <a href="${U('shop/product-detail.html?slug=' + encodeURIComponent(p.slug))}">
+            <img src="${imgUrl}" data-hover="${hoverUrl}" alt="${p.name}" class="product-img" loading="lazy" />
+          </a>
+          ${frameHtml}
+          <div class="product-actions">
+            <a href="${U('shop/product-detail.html?slug=' + encodeURIComponent(p.slug))}" class="product-action-btn" title="Chọn size &amp; thêm giỏ"><img src="${U('images/brand/icon-bag.png')}" alt="Mua" /></a>
+            <a href="${U('shop/product-detail.html?slug=' + encodeURIComponent(p.slug))}" class="product-action-btn" title="Xem chi tiết"><img src="${U('images/brand/icon-eye.png')}" alt="Xem" /></a>
+          </div>
+        </div>
+        <div class="product-info">
+          <a href="${U('shop/product-detail.html?slug=' + encodeURIComponent(p.slug))}" class="product-name">${p.name}</a>
+          <div class="product-price-row">
+            <span class="product-price">${API.formatVND(p.price)}</span>
+          </div>
+          ${swatches}
+        </div>
+      </article>
+    `;
+  }
+
+  /* 1. Sync Auth Session & Header Account Link */
+  async function syncAuthHeader() {
+    try {
+      const me = await API.get('/api/auth/me');
+      window.SALTAIR_USER = me.user || null;
+      document.querySelectorAll('#headerCartCount').forEach((el) => {
+        el.textContent = me.cartCount ?? 0;
+      });
+      // Update header account link if logged in
+      const accLink = document.querySelector('a[href$="login.html"].header-action-btn');
+      if (accLink && me.authenticated && me.user) {
+        accLink.href = me.user.role === 'ADMIN' ? U('admin/index.html') : U('account/profile.html');
+        accLink.title = `${me.user.fullName} (${me.user.role})`;
+      }
+      return me;
+    } catch (_) {
+      // Backend offline -> fallback gracefully
+      return null;
+    }
+  }
+
+  /* 2. Hydrate Homepage from GET /api/home */
+  async function hydrateHome() {
+    if (!document.getElementById('heroSlider')) return;
+    try {
+      const data = await API.get('/api/home');
+      // Hydrate Hero banners if DB has active banners
+      if (data.banners && data.banners.length) {
+        const track = document.getElementById('heroTrack');
+        const dots = document.getElementById('heroDots');
+        if (track && dots) {
+          track.innerHTML = data.banners
+            .map(
+              (b) =>
+                `<a href="${U(b.linkUrl || 'shop/collections.html')}" class="hero-slide"><img src="${API.img(b.image)}" alt="${b.title || 'SALTAIR'}" /></a>`
+            )
+            .join('');
+          dots.innerHTML = data.banners
+            .map(
+              (_, i) =>
+                `<button type="button" class="hero-dot ${i === 0 ? 'active' : ''}" data-slide="${i}" aria-label="Slide ${i + 1}"></button>`
+            )
+            .join('');
+          if (typeof window.initHeroSlider === 'function') {
+            window.initHeroSlider();
+          }
+        }
+      }
+
+      // Hydrate real product grids from MySQL (matching Admin categories & flags)
+      const grids = {
+        '[data-catalog-grid="sale"]': data.featuredProducts,
+        '#homeJeansGrid': data.denimProducts?.length ? data.denimProducts : data.bestSellers,
+        '#tab-dodong [data-catalog-grid]': data.winterProducts?.length ? data.winterProducts : data.featuredProducts,
+        '#tab-banchay [data-catalog-grid]': data.bestSellers,
+        '#tab-hangmoi [data-catalog-grid]': data.newProducts,
+      };
+      for (const [sel, list] of Object.entries(grids)) {
+        const el = document.querySelector(sel);
+        if (el && list && list.length) {
+          const max = Number(el.dataset.maxItems || 10);
+          const fm = el.dataset.frameMode || '';
+          el.innerHTML = list.slice(0, max).map((p) => cardHtmlFromApi(p, fm)).join('');
+        }
+      }
+      console.info('[SALTAIR] Đã kết nối dữ liệu thật từ Backend:', window.SALTAIR_CONFIG.API_BASE);
+    } catch (_) {}
+  }
+
+  /* 3. Hydrate Collections / Category / Search pages from GET /api/products */
+  async function hydrateCatalogPage() {
+    const grid = document.querySelector('main [data-catalog-grid]:not([data-max-items])');
+    const searchGrid = document.getElementById('searchResultsGrid');
+    if (!grid && !searchGrid) return;
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('q') || '';
+      const pageFile = (window.location.pathname.split('/').pop() || '').toLowerCase();
+      const autoCatMap = {
+        'ao-nam.html': 'ao-nam',
+        'do-thu-dong.html': 'do-thu-dong',
+        'denim.html': 'denim',
+        'quan-nam.html': 'quan-nam',
+        'phu-kien.html': 'phu-kien',
+      };
+      const cat = params.get('category') || params.get('cat') || autoCatMap[pageFile] || '';
+      const sort = params.get('sort') || (pageFile === 'ban-chay.html' ? 'bestseller' : 'newest');
+      const page = params.get('page') || '1';
+
+      const res = await API.get(
+        `/api/products?q=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&sort=${encodeURIComponent(sort)}&page=${page}&pageSize=20`
+      );
+      const target = searchGrid || grid;
+      if (res.page && res.page.items && res.page.items.length) {
+        const fm = target.dataset.frameMode || '';
+        target.innerHTML = res.page.items.map((p) => cardHtmlFromApi(p, fm)).join('');
+        const countEl = document.getElementById('visibleCount');
+        if (countEl) countEl.textContent = res.page.totalItems;
+        const summary = document.getElementById('searchSummaryText');
+        if (summary) {
+          summary.innerHTML = q
+            ? `Tìm thấy <strong>${res.page.totalItems}</strong> sản phẩm cho "<strong>${q}</strong>"`
+            : `Hiển thị <strong>${res.page.totalItems}</strong> sản phẩm từ hệ thống SALTAIR`;
+        }
+      }
+    } catch (_) {}
+  }
+
+  /* 4. Hydrate Product Detail Page from GET /api/products/{slug} */
+  async function hydrateProductDetail() {
+    const mainImg = document.getElementById('pdpMainImage');
+    if (!mainImg) return;
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('slug');
+    if (!slug) return;
+
+    try {
+      const data = await API.get(`/api/products/${encodeURIComponent(slug)}`);
+      const p = data.product;
+      if (!p) return;
+
+      document.title = `${p.name} | SALTAIR`;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('pdpProductName', p.name);
+      setTxt('pdpBreadcrumbName', p.name);
+      setTxt('pdpSku', `SLTR-${p.id}`);
+      const priceEl = document.getElementById('pdpProductPrice');
+      if (priceEl) {
+        priceEl.textContent = API.formatVND(p.price);
+        priceEl.dataset.price = p.price;
+      }
+      setTxt('pdpDynamicDesc', p.description || '');
+
+      const gallery = (data.gallery && data.gallery.length ? data.gallery : [p.image]).map(API.img);
+      mainImg.src = gallery[0];
+      const thumbs = document.getElementById('pdpThumbs');
+      if (thumbs) {
+        thumbs.innerHTML = gallery
+          .map(
+            (src, i) =>
+              `<button type="button" class="pdp-thumb-btn ${i === 0 ? 'active' : ''}" data-src="${src}"><img src="${src}" alt="Ảnh ${i + 1}" /></button>`
+          )
+          .join('');
+      }
+
+      // Wire real variants (colorId + sizeId -> variantId + stock)
+      let selectedColorId = p.colors && p.colors.length ? p.colors[0].id : 0;
+      let selectedSizeId = p.sizes && p.sizes.length ? p.sizes[0].id : 0;
+
+      const colorWrap = document.getElementById('pdpColorList');
+      const sizeWrap = document.getElementById('pdpSizeList');
+      const colorLabel = document.getElementById('selectedColorLabel');
+      const sizeLabel = document.getElementById('selectedSizeLabel');
+
+      if (colorWrap && p.colors && p.colors.length) {
+        if (colorLabel) colorLabel.textContent = p.colors[0].name;
+        colorWrap.innerHTML = p.colors
+          .map(
+            (c, i) =>
+              `<button type="button" class="pdp-color-btn ${i === 0 ? 'active' : ''}" data-cid="${c.id}" data-cname="${c.name}" title="${c.name}" style="background:${c.hexCode || '#111'};"></button>`
+          )
+          .join('');
+        colorWrap.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cid]');
+          if (!btn) return;
+          selectedColorId = Number(btn.dataset.cid);
+          if (colorLabel) colorLabel.textContent = btn.dataset.cname;
+          colorWrap.querySelectorAll('.pdp-color-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      }
+
+      if (sizeWrap && p.sizes && p.sizes.length) {
+        if (sizeLabel) sizeLabel.textContent = p.sizes[0].name;
+        sizeWrap.innerHTML = p.sizes
+          .map(
+            (s, i) =>
+              `<button type="button" class="size-btn ${i === 0 ? 'active' : ''}" data-sid="${s.id}" data-sname="${s.name}">${s.name}</button>`
+          )
+          .join('');
+        sizeWrap.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-sid]');
+          if (!btn) return;
+          selectedSizeId = Number(btn.dataset.sid);
+          if (sizeLabel) sizeLabel.textContent = btn.dataset.sname;
+          sizeWrap.querySelectorAll('.size-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      }
+
+      function findVariant() {
+        if (!p.variants || !p.variants.length) return null;
+        return (
+          p.variants.find((v) => v.colorId === selectedColorId && v.sizeId === selectedSizeId) ||
+          p.variants.find((v) => v.stock > 0) ||
+          p.variants[0]
+        );
+      }
+
+      function refreshStockBadge() {
+        const badgeEl = document.querySelector('.pdp-title-row .stock-badge');
+        if (!badgeEl) return;
+        const v = findVariant();
+        if (v && v.stock > 0) {
+          badgeEl.textContent = `Còn hàng (${v.stock})`;
+          badgeEl.style.background = '';
+          badgeEl.style.color = '';
+        } else {
+          badgeEl.textContent = 'Tạm hết phân loại này';
+          badgeEl.style.background = '#fee2e2';
+          badgeEl.style.color = '#b91c1c';
+        }
+      }
+      refreshStockBadge();
+      colorWrap?.addEventListener('click', refreshStockBadge);
+      sizeWrap?.addEventListener('click', refreshStockBadge);
+
+      // Hydrate active Admin vouchers on PDP
+      if (data.vouchers && data.vouchers.length) {
+        const vRow = document.querySelector('.voucher-row');
+        if (vRow) {
+          vRow.innerHTML = data.vouchers
+            .slice(0, 5)
+            .map((v) => {
+              const lbl = v.discountType === 'PERCENT' ? `GIẢM ${v.discountValue}%` : `GIẢM ${Math.round(v.discountValue / 1000)}K`;
+              return `<button type="button" class="voucher-pill js-copy-voucher" data-code="${esc(v.code)}" title="${esc(v.description || '')}">${esc(v.code)} (${lbl})</button>`;
+            })
+            .join('');
+          vRow.onclick = (e) => {
+            const btn = e.target.closest('.js-copy-voucher');
+            if (!btn) return;
+            navigator.clipboard?.writeText(btn.dataset.code).catch(() => {});
+            alert(`Đã sao chép mã giảm giá: ${btn.dataset.code}`);
+          };
+        }
+        const pList = document.querySelector('.pdp-promo-list');
+        if (pList) {
+          pList.innerHTML = data.vouchers
+            .slice(0, 5)
+            .map(
+              (v) =>
+                `<li><span class="pdp-promo-ticket-icon">%</span><span>Nhập mã <strong>${esc(v.code)}</strong> — ${esc(v.description || '')}</span></li>`
+            )
+            .join('');
+        }
+      }
+
+      // Hydrate related products from MySQL
+      const relGrid = document.querySelector('main section:last-of-type .product-grid');
+      if (relGrid && data.related && data.related.length) {
+        relGrid.innerHTML = data.related.slice(0, 5).map((rp) => cardHtmlFromApi(rp, 'voucher')).join('');
+      }
+
+      // Override Add-to-Cart button to call REAL POST /api/cart/items
+      const addBtn = document.getElementById('pdpAddToCartBtn');
+      if (addBtn) {
+        const clone = addBtn.cloneNode(true);
+        addBtn.parentNode.replaceChild(clone, addBtn);
+        clone.addEventListener('click', async () => {
+          const v = findVariant();
+          if (!v) return alert('Sản phẩm tạm hết biến thể.');
+          const qty = Number(document.getElementById('pdpQty')?.value || 1);
+          try {
+            const res = await API.post('/api/cart/items', { variantId: v.id, quantity: qty });
+            document.querySelectorAll('#headerCartCount').forEach((el) => (el.textContent = res.cartCount));
+            alert(`Đã thêm "${p.name}" vào giỏ hàng!`);
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      }
+
+      const buyNowBtn = document.getElementById('pdpBuyNowBtn');
+      if (buyNowBtn) {
+        const bClone = buyNowBtn.cloneNode(true);
+        buyNowBtn.parentNode.replaceChild(bClone, buyNowBtn);
+        bClone.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const v = findVariant();
+          if (!v) return alert('Sản phẩm tạm hết biến thể.');
+          const qty = Number(document.getElementById('pdpQty')?.value || 1);
+          try {
+            await API.post('/api/cart/items', { variantId: v.id, quantity: qty });
+            window.location.href = U('cart/cart.html');
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      }
+
+      // Wire Wishlist toggle
+      const wishBtn = document.getElementById('pdpWishlistBtn');
+      if (wishBtn) {
+        let inWish = Boolean(data.inWishlist);
+        const renderWish = () => {
+          wishBtn.innerHTML = inWish ? '&#9829;' : '&#9825;';
+          wishBtn.style.color = inWish ? '#e11d48' : '';
+          wishBtn.style.borderColor = inWish ? '#e11d48' : '';
+          wishBtn.title = inWish ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích';
+        };
+        renderWish();
+        wishBtn.addEventListener('click', async () => {
+          try {
+            if (inWish) {
+              await API.del(`/api/account/wishlist?productId=${p.id}`);
+              inWish = false;
+            } else {
+              await API.post('/api/account/wishlist', { productId: p.id });
+              inWish = true;
+            }
+            renderWish();
+          } catch (err) {
+            if (err.status === 401) {
+              if (confirm('Vui lòng đăng nhập để lưu sản phẩm yêu thích. Chuyển đến trang đăng nhập?')) {
+                window.location.href = U('auth/login.html');
+              }
+            } else {
+              alert(err.message);
+            }
+          }
+        });
+      }
+
+      // Wire Product Reviews
+      const revListEl = document.getElementById('pdpReviewList');
+      const revCountEl = document.getElementById('pdpReviewCount');
+      const revFormWrap = document.getElementById('pdpReviewFormWrap');
+      function renderReviews(list) {
+        if (revCountEl) revCountEl.textContent = (list || []).length;
+        if (!revListEl) return;
+        if (!list || !list.length) {
+          revListEl.innerHTML = '<p style="color:#666;">Chưa có đánh giá nào cho sản phẩm này.</p>';
+          return;
+        }
+        revListEl.innerHTML = list
+          .map((r) => {
+            const stars = '★'.repeat(r.rating || 5) + '☆'.repeat(Math.max(0, 5 - (r.rating || 5)));
+            const dt = r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : '';
+            return `
+              <div style="border-bottom:1px solid #eee;padding:14px 0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <strong>${esc(r.userName || 'Khách hàng')}</strong>
+                  <span style="font-size:12px;color:#888;">${dt}</span>
+                </div>
+                <div style="color:#f59e0b;letter-spacing:2px;margin-bottom:6px;">${stars}</div>
+                <p style="margin:0;color:#333;line-height:1.6;">${esc(r.comment || '')}</p>
+              </div>`;
+          })
+          .join('');
+      }
+      renderReviews(data.reviews || []);
+
+      if (revFormWrap && data.canReview) {
+        revFormWrap.style.display = 'block';
+        const my = data.myReview;
+        revFormWrap.innerHTML = `
+          <form id="pdpReviewForm" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;">
+            <h4 style="margin:0 0 10px;font-size:15px;">${my ? 'Cập nhật đánh giá của bạn' : 'Viết đánh giá sản phẩm'}</h4>
+            <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px;">
+              <label style="font-size:13px;font-weight:600;">Số sao:</label>
+              <select id="pdpReviewRating" class="form-control" style="width:auto;height:36px;">
+                ${[5, 4, 3, 2, 1].map((s) => `<option value="${s}" ${(my?.rating || 5) === s ? 'selected' : ''}>${s} sao</option>`).join('')}
+              </select>
+            </div>
+            <textarea id="pdpReviewComment" class="form-control" rows="3" placeholder="Chia sẻ cảm nhận về chất liệu, phom dáng..." required>${esc(my?.comment || '')}</textarea>
+            <div style="margin-top:10px;display:flex;gap:10px;">
+              <button type="submit" class="btn btn-primary" style="height:38px;padding:0 18px;">${my ? 'Lưu đánh giá' : 'Gửi đánh giá'}</button>
+              ${my ? '<button type="button" id="pdpDeleteReviewBtn" class="btn btn-outline" style="height:38px;padding:0 16px;">Xóa đánh giá</button>' : ''}
+            </div>
+          </form>`;
+        document.getElementById('pdpReviewForm')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          try {
+            const res = await API.post('/api/reviews', {
+              productId: p.id,
+              rating: Number(document.getElementById('pdpReviewRating').value),
+              comment: document.getElementById('pdpReviewComment').value.trim(),
+            });
+            renderReviews(res.reviews || []);
+            alert(res.message || 'Đã gửi đánh giá.');
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+        document.getElementById('pdpDeleteReviewBtn')?.addEventListener('click', async () => {
+          if (!confirm('Xóa đánh giá của bạn?')) return;
+          try {
+            const res = await API.del(`/api/reviews?productId=${p.id}`);
+            renderReviews(res.reviews || []);
+            document.getElementById('pdpReviewComment').value = '';
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
+  /* 5. Wire Real Login & Register Forms on login.html */
+  function wireAuthForms() {
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+      const clone = loginForm.cloneNode(true);
+      loginForm.parentNode.replaceChild(clone, loginForm);
+      clone.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('loginPhone')?.value.trim();
+        const password = document.getElementById('loginPassword')?.value;
+        try {
+          const res = await API.post('/api/auth/login', { email, password });
+          if (res.user?.role === 'ADMIN') {
+            window.location.href = U('admin/index.html');
+          } else {
+            window.location.href = U('account/profile.html');
+          }
+        } catch (err) {
+          alert(err.message || 'Email hoặc mật khẩu không đúng.');
+        }
+      });
+    }
+
+    const regForm = document.getElementById('registerForm');
+    if (regForm) {
+      const clone = regForm.cloneNode(true);
+      regForm.parentNode.replaceChild(clone, regForm);
+      clone.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inputs = clone.querySelectorAll('input');
+        const fullName = `${inputs[0]?.value || ''} ${inputs[1]?.value || ''}`.trim();
+        const email = clone.querySelector('input[type="email"]')?.value.trim();
+        try {
+          const res = await API.post('/api/auth/register', {
+            email,
+            fullName,
+            frontendBaseUrl: window.location.origin,
+          });
+          alert(res.message || 'Đăng ký thành công! Vui lòng kiểm tra email để đặt mật khẩu.');
+        } catch (err) {
+          alert(err.message || 'Không thể đăng ký.');
+        }
+      });
+    }
+  }
+
+  /* 6. Wire Real Cart & Checkout on cart.html when Backend is live */
+  async function hydrateLiveCart() {
+    if (!document.getElementById('cartItemsContainer')) return;
+    try {
+      let state = await API.get('/api/cart');
+      let appliedVoucher = null;
+      let discountAmount = 0;
+
+      // Clone checkout form FIRST so container & voucher buttons inside it aren't detached later
+      const origForm = document.getElementById('cartOrderForm');
+      let liveForm = origForm;
+      if (origForm) {
+        liveForm = origForm.cloneNode(true);
+        origForm.parentNode.replaceChild(liveForm, origForm);
+      }
+
+      const container = document.getElementById('cartItemsContainer');
+      if (!container) return;
+
+      function renderLive() {
+        const cart = state.cart || { items: [], subtotal: 0, itemCount: 0 };
+        const countEl = document.getElementById('cartItemCountTitle');
+        if (countEl) countEl.textContent = cart.itemCount || 0;
+        document.querySelectorAll('#headerCartCount').forEach((el) => (el.textContent = cart.itemCount || 0));
+
+        if (!cart.items || !cart.items.length) {
+          container.innerHTML = '<p style="padding:24px 0;color:#666;">Giỏ hàng của bạn đang trống.</p>';
+        } else {
+          container.innerHTML = cart.items
+            .map(
+              (item) => `
+            <div class="cart-item">
+              <img src="${API.img(item.image)}" alt="${esc(item.productName)}" class="cart-item-img" />
+              <div>
+                <a href="${U('shop/product-detail.html?slug=' + encodeURIComponent(item.productSlug))}" class="cart-item-title">${esc(item.productName)}</a>
+                <div><span class="cart-return-tag">Đổi ý 15 ngày</span></div>
+                <div class="cart-item-variant">${esc(item.colorName)} / ${esc(item.sizeName)}</div>
+                <div class="qty-stepper" style="height:34px;border-color:#d1d5db;">
+                  <button type="button" data-live-dec="${item.id}" data-vid="${item.variantId}" data-q="${item.quantity}">-</button>
+                  <input type="text" value="${item.quantity}" readonly style="width:36px;" />
+                  <button type="button" data-live-inc="${item.id}" data-vid="${item.variantId}" data-q="${item.quantity}">+</button>
+                </div>
+              </div>
+              <div style="text-align:right;display:flex;flex-direction:column;justify-content:space-between;height:100%;">
+                <button type="button" class="cart-remove-btn" data-live-del="${item.id}" data-vid="${item.variantId}">&times;</button>
+                <div class="cart-item-price">${API.formatVND(item.lineTotal)}</div>
+              </div>
+            </div>`
+            )
+            .join('');
+        }
+
+        const ship = state.shippingFee ?? 30000;
+        const total = Math.max(0, (cart.subtotal || 0) - discountAmount + (cart.items?.length ? ship : 0));
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('cartSubtotal', API.formatVND(cart.subtotal || 0));
+        setTxt('cartDiscountAmount', '-' + API.formatVND(discountAmount));
+        setTxt('cartTotal', API.formatVND(total));
+        setTxt('cartFixedTotal', API.formatVND(total));
+        setTxt('cartFixedSaved', `Đã Giảm: ${API.formatVND(discountAmount)}`);
+      }
+
+      container.addEventListener('click', async (e) => {
+        const inc = e.target.closest('[data-live-inc]');
+        const dec = e.target.closest('[data-live-dec]');
+        const del = e.target.closest('[data-live-del]');
+        try {
+          if (inc) {
+            state = await API.put('/api/cart/items', {
+              itemId: Number(inc.dataset.liveInc),
+              variantId: Number(inc.dataset.vid),
+              quantity: Number(inc.dataset.q) + 1,
+            });
+            renderLive();
+          } else if (dec) {
+            const nextQ = Math.max(1, Number(dec.dataset.q) - 1);
+            state = await API.put('/api/cart/items', {
+              itemId: Number(dec.dataset.liveDec),
+              variantId: Number(dec.dataset.vid),
+              quantity: nextQ,
+            });
+            renderLive();
+          } else if (del) {
+            state = await API.del(`/api/cart/items?itemId=${del.dataset.liveDel}&variantId=${del.dataset.vid}`);
+            renderLive();
+          }
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+
+      const vBtn = document.getElementById('applyVoucherBtn');
+      if (vBtn) {
+        const vClone = vBtn.cloneNode(true);
+        vBtn.parentNode.replaceChild(vClone, vBtn);
+        vClone.addEventListener('click', async () => {
+          const code = document.getElementById('voucherInput')?.value.trim();
+          try {
+            const res = await API.post('/api/cart/voucher', { code });
+            appliedVoucher = res.voucher;
+            discountAmount = res.discountAmount;
+            renderLive();
+            alert(`Áp dụng voucher ${res.voucher.code} thành công (-${API.formatVND(discountAmount)})`);
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      }
+
+      if (liveForm) {
+        liveForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const inputs = liveForm.querySelectorAll('input[type="text"], input[type="tel"]');
+          const city = liveForm.querySelector('select')?.selectedOptions[0]?.textContent || 'TP. Hồ Chí Minh';
+          const payMethod = liveForm.querySelector('input[name="payMethod"]:checked')?.value === 'vnpay' ? 'BANK_TRANSFER' : 'COD';
+          try {
+            const res = await API.post('/api/checkout', {
+              receiverName: inputs[0]?.value.trim(),
+              phone: inputs[1]?.value.trim(),
+              addressLine: inputs[2]?.value.trim(),
+              district: inputs[3]?.value.trim(),
+              ward: inputs[4]?.value.trim(),
+              city,
+              note: inputs[5]?.value.trim(),
+              voucherCode: appliedVoucher ? appliedVoucher.code : null,
+              paymentMethod: payMethod,
+            });
+            if (payMethod === 'BANK_TRANSFER' && res.paymentEnabled) {
+              window.location.href = U(`cart/order-pay.html?code=${encodeURIComponent(res.order.orderCode)}`);
+            } else {
+              const codeEl = document.getElementById('orderSuccessCode');
+              if (codeEl) codeEl.textContent = res.order.orderCode;
+              document.getElementById('orderSuccessModal')?.classList.add('open');
+            }
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      }
+
+      renderLive();
+    } catch (_) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    syncAuthHeader();
+    hydrateHome();
+    hydrateCatalogPage();
+    hydrateProductDetail();
+    wireAuthForms();
+    hydrateLiveCart();
+  });
+})();

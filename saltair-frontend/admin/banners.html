@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Banner Trang Chủ | SALTAIR Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=fallback" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body data-admin-page="banners">
+  <div class="adm-layout">
+    <aside class="adm-sidebar" id="admSidebar"></aside>
+    <div class="adm-main">
+      <header class="adm-topbar">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <h1 class="adm-page-title">Quản Lý Banner Trang Chủ</h1>
+          
+        </div>
+        <div class="adm-user-pill" id="admUserBadge">Đang kiểm tra phiên...</div>
+      </header>
+      <main class="adm-content">
+        <div class="adm-alert" id="admGlobalAlert"></div>
+        <div class="grid-2">
+          <section class="adm-card">
+            <h2 class="adm-card-title" style="margin-bottom:14px;">Danh sách Banner</h2>
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Ảnh</th><th>Tiêu đề &amp; Link</th><th>Thứ tự</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody id="admBannersBody"><tr><td colspan="5" style="color:#6b7280;">Đang tải...</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="adm-card">
+            <h2 class="adm-card-title" style="margin-bottom:14px;">Thêm / Cập nhật Banner</h2>
+            <form id="bannerForm">
+              <input type="hidden" id="banId" value="0" />
+              <div class="form-field"><label for="banTitle">Tiêu đề Banner *</label><input type="text" id="banTitle" class="adm-input" required /></div>
+              <div class="form-field">
+                <label for="banLink">Đường dẫn đích trên Storefront</label>
+                <input type="text" id="banLink" list="storefrontRoutes" class="adm-input" placeholder="collections/collection-sportcation.html" />
+                <datalist id="storefrontRoutes">
+                  <option value="collections/collection-sportcation.html">BST FW26 Sportcation</option>
+                  <option value="collections/collection-garfield.html">BST Garfield</option>
+                  <option value="collections/collection-disney.html">BST Disney</option>
+                  <option value="shop/do-thu-dong.html">Đồ Thu Đông</option>
+                  <option value="shop/sale.html">Sale 12.12</option>
+                  <option value="shop/denim.html">Denim &amp; Jeans</option>
+                  <option value="shop/ao-nam.html">Áo Nam</option>
+                  <option value="shop/quan-nam.html">Quần Nam</option>
+                  <option value="shop/phu-kien.html">Giày &amp; Phụ Kiện</option>
+                  <option value="info/stores.html">Hệ Thống 18 Cửa Hàng</option>
+                  <option value="blog/blog.html">Blog Thời Trang</option>
+                </datalist>
+              </div>
+              <div class="form-field"><label for="banOrder">Thứ tự hiển thị</label><input type="number" id="banOrder" class="adm-input" value="0" /></div>
+              <div class="form-field">
+                <label for="banImageFile">Ảnh Banner</label>
+                <input type="file" id="banImageFile" accept="image/*" class="adm-input" style="padding-top:7px;" />
+                <img id="banImagePreview" alt="Preview Banner" style="display:none;margin-top:10px;width:100%;max-height:150px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;" />
+              </div>
+              <div class="form-field">
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="banActive" checked /> Hiển thị trên trang chủ
+                </label>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="submit" class="adm-btn adm-btn--primary">Lưu Banner</button>
+                <button type="button" id="banResetBtn" class="adm-btn">Làm mới</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/admin/admin-common.js"></script>
+  <script src="../js/admin/admin-content.js"></script>
+</body>
+</html>

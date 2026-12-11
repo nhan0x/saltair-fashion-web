@@ -1,0 +1,29 @@
+// Cấu hình kết nối duy nhất giữa Frontend (saltair-frontend) và Backend (saltair-backend)
+window.SALTAIR_CONFIG = {
+  // Đổi URL này khi deploy lên server thật (VD: 'https://api.saltair.vn')
+  API_BASE: localStorage.getItem('saltair_api_base') || 'http://localhost:8080/saltair',
+};
+
+// Tự động nhận biết độ sâu thư mục module (depth 1: shop/, collections/, cart/, auth/, account/, blog/, info/, admin/)
+window.SALTAIR_ROOT = (function () {
+  const path = window.location.pathname || '';
+  return /\/(shop|collections|cart|auth|account|blog|info|admin)\/[^/]*$/i.test(path) ? '../' : '';
+})();
+
+// Tạo đường dẫn tương đối chuẩn từ gốc saltair-frontend/ cho cả link HTML và ảnh cục bộ
+window.saltairUrl = function (relPath) {
+  if (!relPath) return window.SALTAIR_ROOT + 'index.html';
+  if (/^(https?:|data:|javascript:|#|mailto:|tel:)/i.test(relPath)) return relPath;
+  const clean = String(relPath).replace(/^(\.\.\/)+/, '').replace(/^\.\//, '').replace(/^\/+/, '');
+  return window.SALTAIR_ROOT + clean;
+};
+
+window.resolveAssetUrl = function (path) {
+  if (!path) return window.saltairUrl('images/brand/logo-saltair-navy.svg');
+  if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path;
+  if (path.startsWith('assets/') || path.startsWith('/assets/')) {
+    const clean = path.replace(/^\/+/, '');
+    return `${window.SALTAIR_CONFIG.API_BASE.replace(/\/+$/, '')}/${clean}`;
+  }
+  return window.saltairUrl(path);
+};

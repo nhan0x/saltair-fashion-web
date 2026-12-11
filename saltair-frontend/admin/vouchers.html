@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Mã Giảm Giá | SALTAIR Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=fallback" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body data-admin-page="vouchers">
+  <div class="adm-layout">
+    <aside class="adm-sidebar" id="admSidebar"></aside>
+    <div class="adm-main">
+      <header class="adm-topbar">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <h1 class="adm-page-title">Quản Lý Mã Giảm Giá</h1>
+          <button type="button" id="openVoucherModalBtn" class="adm-btn adm-btn--primary adm-btn--sm">+ Tạo Voucher</button>
+        </div>
+        <div class="adm-user-pill" id="admUserBadge">Đang kiểm tra phiên...</div>
+      </header>
+      <main class="adm-content">
+        <div class="adm-alert" id="admGlobalAlert"></div>
+        <div class="adm-card">
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Mã &amp; Mô tả</th><th>Mức giảm</th><th>Điều kiện</th><th>Đã dùng</th><th>Hiệu lực</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+              <tbody id="admVouchersBody"><tr><td colspan="7" style="color:#6b7280;">Đang tải...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="adm-modal-backdrop" id="voucherModal">
+          <div class="adm-modal">
+            <div class="adm-modal-head">
+              <h2 class="adm-card-title">Thêm / Chỉnh sửa Voucher</h2>
+              <button type="button" class="adm-modal-close" data-close-modal>&times;</button>
+            </div>
+            <form id="voucherForm">
+              <input type="hidden" id="vId" value="0" />
+              <div class="form-grid">
+                <div class="form-field"><label for="vCode">Mã Voucher *</label><input type="text" id="vCode" class="adm-input" required /></div>
+                <div class="form-field">
+                  <label for="vType">Loại giảm giá</label>
+                  <select id="vType" class="adm-select">
+                    <option value="AMOUNT">Giảm tiền cố định (VNĐ)</option>
+                    <option value="PERCENT">Giảm theo phần trăm (%)</option>
+                  </select>
+                </div>
+                <div class="form-field"><label for="vValue">Giá trị giảm *</label><input type="number" id="vValue" class="adm-input" min="1" required /></div>
+                <div class="form-field"><label for="vMaxDiscount">Giảm tối đa (nếu %)</label><input type="number" id="vMaxDiscount" class="adm-input" /></div>
+                <div class="form-field"><label for="vMinOrder">Đơn tối thiểu (VNĐ)</label><input type="number" id="vMinOrder" class="adm-input" value="0" /></div>
+                <div class="form-field"><label for="vCategoryId">Áp dụng danh mục</label><select id="vCategoryId" class="adm-select"></select></div>
+                <div class="form-field"><label for="vStartDate">Ngày bắt đầu *</label><input type="date" id="vStartDate" class="adm-input" required /></div>
+                <div class="form-field"><label for="vEndDate">Ngày kết thúc *</label><input type="date" id="vEndDate" class="adm-input" required /></div>
+                <div class="form-field"><label for="vUsageLimit">Giới hạn lượt (0 = không GH)</label><input type="number" id="vUsageLimit" class="adm-input" value="100" /></div>
+                <div class="form-field"><label for="vPerUserLimit">Lượt / khách</label><input type="number" id="vPerUserLimit" class="adm-input" value="1" /></div>
+              </div>
+              <div class="form-field"><label for="vDesc">Mô tả ngắn</label><input type="text" id="vDesc" class="adm-input" /></div>
+              <div class="form-field">
+                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+                  <input type="checkbox" id="vActive" checked /> Kích hoạt ngay
+                </label>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" class="adm-btn" data-close-modal>Đóng</button>
+                <button type="submit" class="adm-btn adm-btn--primary">Lưu Voucher</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/admin/admin-common.js"></script>
+  <script src="../js/admin/admin-commerce.js"></script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+/* ==================== POLICY & MEMBERSHIP PAGES ==================== */
+.policy-page-wrap {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 36px;
+  padding: 36px 0 56px;
+  align-items: start;
+}
+
+.policy-sidebar {
+  position: sticky;
+  top: calc(var(--header-height) + 20px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--color-white);
+}
+
+.policy-sidebar-title {
+  background: var(--color-navy);
+  color: var(--color-white);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 15px 18px;
+}
+
+.policy-nav li {
+  border-bottom: 1px solid var(--color-bg-gray);
+}
+
+.policy-nav li:last-child {
+  border-bottom: none;
+}
+
+.policy-nav a {
+  display: block;
+  padding: 13px 18px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.policy-nav a:hover {
+  background: var(--color-bg-light);
+  color: var(--color-navy);
+  padding-left: 22px;
+}
+
+.policy-nav a.active {
+  background: #eff6ff;
+  color: var(--color-navy);
+  font-weight: 700;
+  border-left: 3px solid var(--color-navy);
+}
+
+.policy-article {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 34px 38px;
+}
+
+.policy-article-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--color-navy);
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--color-navy);
+  text-transform: uppercase;
+}
+
+.policy-lead {
+  font-size: 14.5px;
+  color: var(--color-text-secondary);
+  line-height: 1.75;
+  margin-bottom: 24px;
+}
+
+.policy-article h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-navy);
+  margin: 26px 0 10px;
+}
+
+.policy-article h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 18px 0 8px;
+}
+
+.policy-article p {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  margin-bottom: 12px;
+}
+
+.policy-article ul,
+.policy-article ol {
+  padding-left: 22px;
+  margin-bottom: 16px;
+}
+
+.policy-article ul {
+  list-style: disc;
+}
+
+.policy-article ol {
+  list-style: decimal;
+}
+
+.policy-article li {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  line-height: 1.75;
+  margin-bottom: 7px;
+}
+
+.policy-info-box {
+  background: var(--color-bg-light);
+  border-left: 4px solid var(--color-navy);
+  border-radius: var(--radius-sm);
+  padding: 18px 22px;
+  margin: 20px 0;
+}
+
+.policy-info-box p {
+  margin-bottom: 6px;
+}
+
+.policy-info-box p:last-child {
+  margin-bottom: 0;
+}
+
+.policy-infographics {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.policy-infographics img {
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.guide-step-img {
+  max-width: 680px;
+  width: 100%;
+  margin: 14px 0 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Membership Lookup Widget */
+.member-lookup-box {
+  background: linear-gradient(135deg, var(--color-navy), var(--color-navy-light));
+  color: var(--color-white);
+  border-radius: var(--radius-lg);
+  padding: 26px 28px;
+  margin-bottom: 26px;
+}
+
+.member-lookup-box h2 {
+  color: var(--color-white);
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.member-lookup-box p {
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 16px;
+  font-size: 13.5px;
+}
+
+.member-lookup-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.member-lookup-form input {
+  flex: 1;
+  min-width: 220px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: none;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.member-lookup-result {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 13.5px;
+  display: none;
+}
+
+.payment-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin: 20px 0 26px;
+}
+
+.payment-method-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--color-bg-light);
+}
+
+.payment-method-card img {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 900px) {
+  .policy-page-wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .policy-sidebar {
+    position: static;
+  }
+
+  .policy-article {
+    padding: 22px 18px;
+  }
+
+  .payment-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}

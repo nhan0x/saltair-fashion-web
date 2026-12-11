@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viết / Chỉnh Sửa Bài Viết | SALTAIR Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=fallback" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body data-admin-page="blog-form">
+  <div class="adm-layout">
+    <aside class="adm-sidebar" id="admSidebar"></aside>
+    <div class="adm-main">
+      <header class="adm-topbar">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <h1 class="adm-page-title" id="blogFormTitle">Viết / Chỉnh Sửa Bài Viết</h1>
+          <a href="blogs.html" class="adm-btn adm-btn--sm">&larr; Danh sách Blog</a>
+        </div>
+        <div class="adm-user-pill" id="admUserBadge">Đang kiểm tra phiên...</div>
+      </header>
+      <main class="adm-content">
+        <div class="adm-alert" id="admGlobalAlert"></div>
+        <form id="blogForm" class="adm-card">
+          <input type="hidden" id="bfId" value="0" />
+          <div class="form-grid">
+            <div class="form-field"><label for="bfTitle">Tiêu đề bài viết *</label><input type="text" id="bfTitle" class="adm-input" required /></div>
+            <div class="form-field"><label for="bfSlug">Slug (để trống tự tạo)</label><input type="text" id="bfSlug" class="adm-input" /></div>
+          </div>
+          <div class="form-field"><label for="bfSummary">Tóm tắt ngắn</label><textarea id="bfSummary" class="adm-textarea" rows="2"></textarea></div>
+          <div class="form-field"><label for="bfContent">Nội dung bài viết *</label><textarea id="bfContent" class="adm-textarea" rows="10" required></textarea></div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="bfImageFile">Ảnh bìa bài viết</label>
+              <input type="file" id="bfImageFile" accept="image/*" class="adm-input" style="padding-top:7px;" />
+              <img id="bfCoverPreview" alt="Preview" style="display:none;margin-top:10px;max-height:140px;border-radius:8px;border:1px solid #e5e7eb;" />
+            </div>
+            <div class="form-field" style="display:flex;align-items:center;">
+              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+                <input type="checkbox" id="bfPublished" checked /> Xuất bản công khai
+              </label>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:12px;">
+            <button type="submit" class="adm-btn adm-btn--primary">Lưu bài viết</button>
+            <a href="blogs.html" class="adm-btn">Hủy</a>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/admin/admin-common.js"></script>
+  <script src="../js/admin/admin-content.js"></script>
+</body>
+</html>
