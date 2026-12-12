@@ -121,11 +121,11 @@ public class AuthApiServlet extends HttpServlet {
                 "message", "Đăng ký thành công! Vui lòng kiểm tra email để đặt mật khẩu."));
     }
 
+    /**
+     * Địa chỉ gốc của giao diện để ghép liên kết trong mail. Chỉ nhận frontendBaseUrl / Origin thuộc danh sách được phép
+     * ({@link FrontendOrigins}); địa chỉ lạ bị bỏ qua để mail không chứa liên kết sang trang của người khác.
+     */
     private String resolveFrontendBase(HttpServletRequest req, JsonNode body) {
-        String custom = ApiUtil.str(body, "frontendBaseUrl");
-        if (custom != null && !custom.isBlank()) return custom.replaceAll("/+$", "");
-        String origin = req.getHeader("Origin");
-        if (origin != null && !origin.isBlank()) return origin.replaceAll("/+$", "");
-        return req.getScheme() + "://" + req.getServerName() + ":" + req.getServerPort() + req.getContextPath();
+        return FrontendOrigins.resolveBase(ApiUtil.str(body, "frontendBaseUrl"), req.getHeader("Origin"));
     }
 }

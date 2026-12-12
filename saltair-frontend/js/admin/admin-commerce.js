@@ -61,6 +61,31 @@
         )
         .join('');
 
+      // Top 5 best sellers (stats.topProducts: không tính đơn đã hủy, xếp theo số lượng bán)
+      const topBody = document.getElementById('dashTopProducts');
+      const top = st.topProducts || [];
+      if (topBody) {
+        topBody.innerHTML = top.length
+          ? top
+              .map(
+                (p, i) => `
+              <tr>
+                <td style="font-weight:700;color:#0b2052;">${i + 1}</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <img src="${UI.img(p.imageThumb || p.image)}" class="adm-thumb" alt="" />
+                    <a href="product-form.html?id=${p.id}" style="color:#0b2052;font-weight:600;">${UI.esc(p.name)}</a>
+                  </div>
+                </td>
+                <td>${UI.esc(p.categoryName || '—')}</td>
+                <td style="text-align:right;">${UI.fmtMoney(p.price)}</td>
+                <td style="text-align:right;font-weight:700;">${p.soldCount ?? 0}</td>
+              </tr>`
+              )
+              .join('')
+          : '<tr><td colspan="5" style="color:#6b7280;">Chưa có sản phẩm nào được bán trong khoảng thời gian này.</td></tr>';
+      }
+
       // Latest orders
       const latestBody = document.getElementById('dashLatestOrders');
       const latest = data.latestOrders || [];

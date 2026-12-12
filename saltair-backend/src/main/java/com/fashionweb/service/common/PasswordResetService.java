@@ -22,6 +22,9 @@ public class PasswordResetService {
 
     public static final int TOKEN_MINUTES = 30;
 
+    /** Trang đặt mật khẩu của giao diện (saltair-frontend/auth/reset-password.html), tính từ địa chỉ gốc của giao diện. */
+    public static final String RESET_PAGE = "/auth/reset-password.html";
+
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AuthService authService = new AuthService();
@@ -29,7 +32,7 @@ public class PasswordResetService {
     private final PasswordResetDAO resetDAO = new PasswordResetDAO();
 
     /**
-     * Tạo token và gửi link {@code baseUrl}/reset-password?token=... cho email. Sai định dạng email thì ném
+     * Tạo token và gửi link {@code baseUrl}/auth/reset-password.html?token=... cho email. Sai định dạng email thì ném
      * ValidationException field "email". Email không có tài khoản thì không làm gì và không báo lỗi.
      */
     public void requestReset(String email, String baseUrl) {
@@ -43,7 +46,7 @@ public class PasswordResetService {
 
     /**
      * Đăng ký: gửi link đặt mật khẩu lần đầu tới email của tài khoản vừa đăng ký (hoặc tài khoản khách vãng lai).
-     * Dùng chung token và trang /reset-password với Quên mật khẩu.
+     * Dùng chung token và trang auth/reset-password.html với Quên mật khẩu.
      */
     public void sendSetPasswordLink(User user, String baseUrl) {
         sendLink(user, baseUrl, true);
@@ -59,7 +62,7 @@ public class PasswordResetService {
         resetDAO.invalidateAllForUser(user.getId());
         resetDAO.insert(user.getId(), hash(token), TOKEN_MINUTES);
 
-        String link = baseUrl + "/reset-password?token=" + token;
+        String link = baseUrl + RESET_PAGE + "?token=" + token;
         String validity = " (có hiệu lực trong " + TOKEN_MINUTES + " phút, chỉ dùng được một lần):\n\n";
         String subject;
         String body;
@@ -82,7 +85,7 @@ public class PasswordResetService {
         MailUtil.sendAsync(e, subject, body);
     }
 
-    /** true nếu token còn hiệu lực (chưa dùng, chưa hết hạn): trang /reset-password kiểm tra trước khi hiện form. */
+    /** true nếu token còn hiệu lực (chưa dùng, chưa hết hạn): trang auth/reset-password.html kiểm tra trước khi hiện form. */
     public boolean isValid(String token) {
         return token != null && !token.isBlank() && resetDAO.isValid(hash(token.trim()));
     }

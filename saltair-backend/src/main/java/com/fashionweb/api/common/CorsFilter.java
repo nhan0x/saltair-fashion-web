@@ -9,26 +9,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * Cho phép Frontend HTML/CSS/JS độc lập (chạy ở port/domain riêng) gọi REST API kèm Session Cookie.
- * Mặc định cho phép localhost / 127.0.0.1 mọi port; có thể cấu hình thêm qua biến môi trường CORS_ALLOWED_ORIGINS.
+ * Mặc định cho phép localhost / 127.0.0.1 mọi port; có thể cấu hình thêm qua biến môi trường CORS_ALLOWED_ORIGINS
+ * (xem {@link FrontendOrigins}).
  */
 public class CorsFilter implements Filter {
-
-    private static final Set<String> EXTRA_ORIGINS = loadExtraOrigins();
-
-    private static Set<String> loadExtraOrigins() {
-        Set<String> set = new HashSet<>();
-        String env = System.getenv("CORS_ALLOWED_ORIGINS");
-        if (env != null && !env.isBlank()) {
-            Arrays.stream(env.split(",")).map(String::trim).filter(s -> !s.isEmpty()).forEach(set::add);
-        }
-        return set;
-    }
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -53,12 +40,8 @@ public class CorsFilter implements Filter {
         chain.doFilter(request, response);
     }
 
+    /** "null" là trang mở trực tiếp từ file; còn lại theo danh sách chung trong {@link FrontendOrigins}. */
     private boolean isAllowed(String origin) {
-        if (origin.startsWith("http://localhost:") || origin.equals("http://localhost")
-                || origin.startsWith("http://127.0.0.1:") || origin.equals("http://127.0.0.1")
-                || origin.startsWith("https://localhost:") || origin.equals("null")) {
-            return true;
-        }
-        return EXTRA_ORIGINS.contains(origin);
+        return origin.equals("null") || FrontendOrigins.isAllowedOrigin(origin);
     }
 }

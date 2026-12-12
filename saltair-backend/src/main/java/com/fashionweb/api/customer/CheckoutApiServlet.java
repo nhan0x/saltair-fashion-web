@@ -142,9 +142,13 @@ public class CheckoutApiServlet extends HttpServlet {
             return;
         }
 
-        // POST /api/checkout : place order
+        // POST /api/checkout : place order (bắt buộc đăng nhập để lưu đơn & giỏ hàng ổn định trong DB)
         try {
             User u = ApiUtil.currentUser(req);
+            if (u == null) {
+                ApiUtil.writeError(resp, HttpServletResponse.SC_UNAUTHORIZED, "Vui lòng đăng nhập để tiến hành đặt hàng.");
+                return;
+            }
             String methodStr = ApiUtil.str(body, "paymentMethod");
             PaymentMethod method = "BANK_TRANSFER".equalsIgnoreCase(methodStr)
                     ? PaymentMethod.BANK_TRANSFER
@@ -154,7 +158,7 @@ public class CheckoutApiServlet extends HttpServlet {
 
             Address addr;
             int addressId = ApiUtil.intVal(body, "addressId", 0);
-            if (u != null && addressId > 0) {
+            if (addressId > 0) {
                 addr = accountService.findAddress(u.getId(), addressId);
                 if (addr == null) throw new ValidationException("addressId", "Địa chỉ giao hàng không tồn tại.");
             } else {
@@ -165,23 +169,30 @@ public class CheckoutApiServlet extends HttpServlet {
                 addr.setWard(TextUtil.trim(ApiUtil.str(body, "ward")));
                 addr.setDistrict(TextUtil.trim(ApiUtil.str(body, "district")));
                 addr.setCity(TextUtil.trim(ApiUtil.str(body, "city")));
+                String fullAddr = java.util.stream.Stream.of(
+                                addr.getAddressLine(), addr.getWard(), addr.getDistrict(), addr.getCity())
+                        .filter(s -> s != null && !s.isBlank())
+                        .collect(java.util.stream.Collectors.joining(", "));
+                if (addr.getReceiverName().isEmpty()) throw new ValidationException("receiverName", "Vui lòng nhập họ tên người nhận.");
+                if (addr.getPhone().isEmpty()) throw new ValidationException("phone", "Vui lòng nhập số điện thoại.");
+                if (fullAddr.isEmpty()) throw new ValidationException("addressLine", "Vui lòng nhập địa chỉ giao hàng.");
+                addr.setFullAddress(fullAddr);
             }
 
             Order placed;
-            if (u != null) {
-                placed = orderService.placeOrder(u.getId(), addr, voucherCode, note, method);
-                ApiUtil.cartCount(req, cartService);
+            Cart dbCart = cartService.getCart(u.getId());
+            if (dbCart.getItems().isEmpty()) {
+                Map<Integer, Integer> fallbackLines = parseFallbackItems(body);
+                if (!fallbackLines.isEmpty()) {
+                    Cart fallbackCart = cartService.getGuestCart(fallbackLines);
+                    placed = orderService.placeGuestOrder(u.getId(), fallbackCart, addr, voucherCode, note, method);
+                } else {
+                    placed = orderService.placeOrder(u.getId(), addr, voucherCode, note, method);
+                }
             } else {
-                String email = TextUtil.trim(ApiUtil.str(body, "email"));
-                if (email.isEmpty()) email = addr.getPhone() + "@guest.saltair.vn";
-                Map<Integer, Integer> guestLines = ApiUtil.guestCart(req, false);
-                Cart guestCart = cartService.getGuestCart(guestLines == null ? Map.of() : guestLines);
-                User guestUser = authService.findOrCreateCustomer(email, addr.getReceiverName(), addr.getPhone());
-                placed = orderService.placeGuestOrder(guestUser.getId(), guestCart, addr, voucherCode, note, method);
-                HttpSession s = req.getSession(true);
-                s.removeAttribute(AppConstant.SESSION_GUEST_CART);
-                s.setAttribute(AppConstant.SESSION_GUEST_ORDER, placed.getOrderCode());
+                placed = orderService.placeOrder(u.getId(), addr, voucherCode, note, method);
             }
+            ApiUtil.cartCount(req, cartService);
 
             orderMailService.sendThankYouAsync(placed.getOrderCode());
             Map<String, Object> out = new LinkedHashMap<>();
@@ -191,6 +202,19 @@ public class CheckoutApiServlet extends HttpServlet {
         } catch (ValidationException e) {
             ApiUtil.writeValidation(resp, e);
         }
+    }
+
+    private Map<Integer, Integer> parseFallbackItems(JsonNode body) {
+        Map<Integer, Integer> map = new LinkedHashMap<>();
+        if (body == null || !body.has("items") || !body.get("items").isArray()) return map;
+        for (JsonNode it : body.get("items")) {
+            int vid = it.path("variantId").asInt(0);
+            int qty = it.path("quantity").asInt(0);
+            if (vid > 0 && qty > 0) {
+                map.merge(vid, Math.min(qty, 99), Integer::sum);
+            }
+        }
+        return map;
     }
 
     private Order findVisibleOrder(HttpServletRequest req, String code) {
@@ -216,10 +240,7 @@ public class CheckoutApiServlet extends HttpServlet {
         if (cached != null && cached.expiredAt() - nowSec > 60) {
             return cached;
         }
-        long payCode = PaymentService.toPayOSCode(order.getOrderCode(), Math.max(1, order.getPaymentAttempts() + 1));
-        PayOSClient client = new PayOSClient();
-        PaymentLink created = client.createPaymentLink(
-                payCode, order.getTotalAmount(), "SALTAIR " + order.getOrderCode(), returnUrl, returnUrl);
+        PaymentLink created = paymentService.startPayment(order, returnUrl, returnUrl);
         session.setAttribute(key, created);
         return created;
     }

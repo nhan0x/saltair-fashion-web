@@ -104,7 +104,10 @@ public class Address {
     }
 
     public String getFullAddress() {
-        return fullAddress;
+        if (fullAddress != null && !fullAddress.isBlank()) return fullAddress;
+        return java.util.stream.Stream.of(addressLine, ward, district, city)
+                .filter(s -> s != null && !s.isBlank())
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     public void setFullAddress(String fullAddress) {

@@ -697,13 +697,182 @@
       }
 
       if (liveForm) {
+        // Check login state: require login before placing order
+        let currentUser = null;
+        try {
+          const me = await API.get('/api/auth/me', { silent: true });
+          currentUser = me && me.user ? me.user : null;
+        } catch (_) {}
+
+        if (!currentUser) {
+          const notice = document.createElement('div');
+          notice.style.cssText = 'margin:0 0 18px;padding:14px 16px;border-radius:10px;background:#f0f6ff;border:1px solid #bfdbfe;color:#0b2052;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13.5px;';
+          notice.innerHTML = `
+            <span>Vui lòng <strong>đăng nhập tài khoản SALTAIR</strong> để tiến hành đặt hàng (giỏ hàng của bạn sẽ được giữ nguyên sau khi đăng nhập).</span>
+            <a href="${U('auth/login.html?next=cart/cart.html')}" class="btn btn-primary" style="padding:8px 16px;font-size:12.5px;white-space:nowrap;">Đăng nhập ngay</a>`;
+          liveForm.prepend(notice);
+        }
+
+        // Load saved addresses for logged-in user & auto-fill default address
+        let savedAddresses = [];
+        let selectedAddressId = 0;
+        const inputs = liveForm.querySelectorAll('input[type="text"], input[type="tel"]');
+        const citySelect = liveForm.querySelector('select');
+
+        function fillFormFromAddress(a) {
+          if (!a) return;
+          if (inputs[0]) inputs[0].value = a.receiverName || '';
+          if (inputs[1]) inputs[1].value = a.phone || '';
+          if (inputs[2]) inputs[2].value = a.addressLine || '';
+          if (inputs[3]) inputs[3].value = a.district || '';
+          if (inputs[4]) inputs[4].value = a.ward || '';
+          if (citySelect && a.city) {
+            const target = a.city.trim().toLowerCase();
+            let matched = false;
+            for (const opt of citySelect.options) {
+              if (opt.textContent.trim().toLowerCase() === target) {
+                citySelect.value = opt.value;
+                matched = true;
+                break;
+              }
+            }
+            if (!matched) {
+              const opt = document.createElement('option');
+              opt.value = a.city;
+              opt.textContent = a.city;
+              citySelect.appendChild(opt);
+              citySelect.value = a.city;
+            }
+          }
+        }
+
+        if (currentUser) {
+          try {
+            const addrRes = await API.get('/api/account/addresses', { silent: true });
+            savedAddresses = addrRes?.addresses || [];
+          } catch (_) {}
+
+          if (savedAddresses.length) {
+            const defAddr = savedAddresses.find((a) => a.defaultAddress) || savedAddresses[0];
+            selectedAddressId = defAddr.id;
+            fillFormFromAddress(defAddr);
+
+            const pickerWrap = document.createElement('div');
+            pickerWrap.id = 'savedAddressPicker';
+            pickerWrap.style.cssText = 'margin:0 0 18px;';
+            const renderPicker = () => {
+              pickerWrap.innerHTML = `
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span style="font-size:13.5px;font-weight:700;color:#0b2052;">Địa chỉ giao hàng đã lưu</span>
+                  <a href="${U('account/addresses.html')}" style="font-size:12.5px;color:#0072e5;font-weight:600;text-decoration:underline;">Quản lý địa chỉ</a>
+                </div>
+                <div style="display:grid;gap:10px;">
+                  ${savedAddresses
+                    .map(
+                      (a) => `
+                    <label data-pick-addr="${a.id}" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:10px;border:1.5px solid ${selectedAddressId === a.id ? '#0b2052' : '#e2e8f0'};background:${selectedAddressId === a.id ? '#f8fafc' : '#fff'};cursor:pointer;transition:border-color .15s ease;">
+                      <input type="radio" name="savedAddressPick" value="${a.id}" ${selectedAddressId === a.id ? 'checked' : ''} style="margin-top:3px;accent-color:#0b2052;" />
+                      <div style="flex:1;min-width:0;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;font-weight:700;color:#0f172a;">
+                          <span>${esc(a.receiverName)}</span>
+                          <span style="font-weight:500;color:#475569;">| ${esc(a.phone)}</span>
+                          ${a.defaultAddress ? '<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#dbeafe;color:#1d4ed8;">Mặc định</span>' : ''}
+                        </div>
+                        <div style="font-size:12.5px;color:#475569;margin-top:3px;line-height:1.45;">
+                          ${esc(a.fullAddress || [a.addressLine, a.ward, a.district, a.city].filter(Boolean).join(', '))}
+                        </div>
+                      </div>
+                    </label>`
+                    )
+                    .join('')}
+                  <label data-pick-addr="0" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;border:1.5px dashed ${selectedAddressId === 0 ? '#0b2052' : '#cbd5e1'};background:${selectedAddressId === 0 ? '#f8fafc' : '#fff'};cursor:pointer;font-size:13px;font-weight:600;color:#0b2052;">
+                    <input type="radio" name="savedAddressPick" value="0" ${selectedAddressId === 0 ? 'checked' : ''} style="accent-color:#0b2052;" />
+                    <span>+ Giao đến địa chỉ khác</span>
+                  </label>
+                </div>`;
+            };
+            renderPicker();
+
+            pickerWrap.addEventListener('change', (e) => {
+              const radio = e.target.closest('input[name="savedAddressPick"]');
+              if (!radio) return;
+              const id = Number(radio.value);
+              selectedAddressId = id;
+              if (id > 0) {
+                const found = savedAddresses.find((a) => a.id === id);
+                fillFormFromAddress(found);
+              } else {
+                for (let i = 0; i <= 4; i++) {
+                  if (inputs[i]) inputs[i].value = '';
+                }
+                if (inputs[0]) inputs[0].focus();
+              }
+              renderPicker();
+            });
+
+            // If user manually edits any address field, switch to custom address mode
+            for (let i = 0; i <= 4; i++) {
+              inputs[i]?.addEventListener('input', () => {
+                if (selectedAddressId !== 0) {
+                  selectedAddressId = 0;
+                  renderPicker();
+                }
+              });
+            }
+            citySelect?.addEventListener('change', () => {
+              if (selectedAddressId !== 0) {
+                selectedAddressId = 0;
+                renderPicker();
+              }
+            });
+
+            const firstFormGroup = liveForm.querySelector('.form-group');
+            if (firstFormGroup && firstFormGroup.parentNode) {
+              firstFormGroup.parentNode.insertBefore(pickerWrap, firstFormGroup);
+            }
+          } else {
+            // No saved address yet: at least prefill user's fullName & phone
+            if (inputs[0] && !inputs[0].value) inputs[0].value = currentUser.fullName || '';
+            if (inputs[1] && !inputs[1].value) inputs[1].value = currentUser.phone || '';
+          }
+        }
+
+        // Sync radio selection styling & fixed bottom bar badge/label
+        const payRadios = liveForm.querySelectorAll('input[name="payMethod"], input[name="paymentMethod"]');
+        const syncPayBar = () => {
+          const checked = liveForm.querySelector('input[name="paymentMethod"]:checked, input[name="payMethod"]:checked');
+          const isQR = !!(checked && (checked.value === 'vnpay' || checked.value === 'BANK_TRANSFER' || checked.value === 'payos'));
+          liveForm.querySelectorAll('label.radio-option[data-radio-group="payment"]').forEach((lbl) => {
+            const inp = lbl.querySelector('input[type="radio"]');
+            lbl.classList.toggle('selected', !!(inp && inp.checked));
+          });
+          const badgeEl = document.getElementById('cartFixedPayBadge');
+          const labelEl = document.getElementById('cartFixedPayLabel');
+          if (badgeEl) badgeEl.textContent = isQR ? 'VietQR' : 'COD';
+          if (labelEl) labelEl.textContent = isQR ? 'Chuyển khoản ngân hàng VietQR (PayOS)' : 'Thanh toán khi giao hàng (COD)';
+        };
+        payRadios.forEach((r) => r.addEventListener('change', syncPayBar));
+        syncPayBar();
+
         liveForm.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const inputs = liveForm.querySelectorAll('input[type="text"], input[type="tel"]');
-          const city = liveForm.querySelector('select')?.selectedOptions[0]?.textContent || 'TP. Hồ Chí Minh';
-          const payMethod = liveForm.querySelector('input[name="payMethod"]:checked')?.value === 'vnpay' ? 'BANK_TRANSFER' : 'COD';
+          if (!currentUser) {
+            alert('Vui lòng đăng nhập để tiến hành đặt hàng.');
+            window.location.href = U('auth/login.html?next=cart/cart.html');
+            return;
+          }
+          const city = citySelect?.selectedOptions[0]?.textContent || 'TP. Hồ Chí Minh';
+          const checkedPay = liveForm.querySelector('input[name="paymentMethod"]:checked, input[name="payMethod"]:checked');
+          const payMethod = (checkedPay && (checkedPay.value === 'vnpay' || checkedPay.value === 'BANK_TRANSFER' || checkedPay.value === 'payos'))
+            ? 'BANK_TRANSFER'
+            : 'COD';
+          const fallbackItems = (state.cart?.items || []).map((it) => ({
+            variantId: it.variantId,
+            quantity: it.quantity,
+          }));
           try {
-            const res = await API.post('/api/checkout', {
+            const payload = {
+              addressId: selectedAddressId || 0,
               receiverName: inputs[0]?.value.trim(),
               phone: inputs[1]?.value.trim(),
               addressLine: inputs[2]?.value.trim(),
@@ -713,7 +882,9 @@
               note: inputs[5]?.value.trim(),
               voucherCode: appliedVoucher ? appliedVoucher.code : null,
               paymentMethod: payMethod,
-            });
+              items: fallbackItems,
+            };
+            const res = await API.post('/api/checkout', payload);
             if (payMethod === 'BANK_TRANSFER' && res.paymentEnabled) {
               window.location.href = U(`cart/order-pay.html?code=${encodeURIComponent(res.order.orderCode)}`);
             } else {
@@ -722,7 +893,8 @@
               document.getElementById('orderSuccessModal')?.classList.add('open');
             }
           } catch (err) {
-            alert(err.message);
+            if (window.API && API.hideLoading) API.hideLoading();
+            setTimeout(() => alert(err.message), 50);
           }
         });
       }

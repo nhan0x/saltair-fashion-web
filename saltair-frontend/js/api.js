@@ -2,20 +2,29 @@
 (function () {
   'use strict';
 
-  /* ==================== SALTAIR® BRANDED LOADING UI ==================== */
+  /* ==================== SALTAIR® LUXURY EDITORIAL LOADING UI ==================== */
   const LOADER_CSS = `
     #saltairTopBar {
       position: fixed;
       top: 0;
       left: 0;
-      height: 3px;
+      height: 2px;
       width: 0%;
       z-index: 99999;
-      background: linear-gradient(90deg, #0b2052 0%, #0072e5 55%, #38bdf8 100%);
-      box-shadow: 0 0 10px rgba(0, 114, 229, 0.55);
+      background: #0b2052;
       opacity: 0;
       pointer-events: none;
-      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transition: width 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+    }
+    #saltairTopBar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 80px;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
+      opacity: 0.7;
     }
     #saltairTopBar.active { opacity: 1; }
 
@@ -26,71 +35,76 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(11, 24, 58, 0.28);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
+      transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s ease;
     }
     #saltairOverlay.show {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
     }
-    .saltair-loader-card {
-      background: #ffffff;
-      border: 1px solid rgba(11, 32, 82, 0.08);
-      border-radius: 16px;
-      padding: 26px 34px 22px;
-      min-width: 240px;
+    .saltair-loader-stage {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
-      box-shadow: 0 20px 50px rgba(11, 32, 82, 0.18);
-      transform: scale(0.96);
-      transition: transform 0.2s ease;
+      gap: 20px;
+      transform: translateY(6px);
+      opacity: 0;
+      transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.32s ease;
     }
-    #saltairOverlay.show .saltair-loader-card {
-      transform: scale(1);
+    #saltairOverlay.show .saltair-loader-stage {
+      transform: translateY(0);
+      opacity: 1;
     }
-    .saltair-loader-ring-wrap {
+    .saltair-loader-brand {
       position: relative;
-      width: 54px;
-      height: 54px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .saltair-loader-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 3px solid #e5ecf6;
-      border-top-color: #0b2052;
-      border-right-color: #0072e5;
-      animation: saltairSpin 0.8s linear infinite;
-    }
-    .saltair-loader-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #0b2052;
-      animation: saltairPulse 1.1s ease-in-out infinite;
+      overflow: hidden;
+      padding: 4px 6px;
     }
     .saltair-loader-logo {
-      height: 20px;
+      height: 26px;
       width: auto;
       display: block;
+      letter-spacing: 0.08em;
+    }
+    .saltair-loader-brand::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.72) 50%, transparent 70%);
+      transform: translateX(-120%);
+      animation: saltairSheen 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .saltair-loader-track {
+      position: relative;
+      width: 148px;
+      height: 1.5px;
+      background: rgba(11, 32, 82, 0.12);
+      overflow: hidden;
+      border-radius: 1px;
+    }
+    .saltair-loader-runner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 44%;
+      background: #0b2052;
+      animation: saltairGlide 1.15s cubic-bezier(0.65, 0, 0.35, 1) infinite;
     }
     .saltair-loader-text {
       font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 13px;
+      font-size: 10.5px;
       font-weight: 600;
-      color: #334155;
-      margin: 0;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #64748b;
+      margin: -4px 0 0;
       text-align: center;
     }
 
@@ -98,26 +112,30 @@
     .saltair-btn-loading {
       position: relative;
       pointer-events: none;
-      opacity: 0.82 !important;
+      opacity: 0.78 !important;
     }
     .saltair-btn-spinner {
       display: inline-block;
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       margin-right: 8px;
-      border: 2px solid currentColor;
+      border: 1.5px solid currentColor;
       border-right-color: transparent;
       border-radius: 50%;
       vertical-align: -2px;
-      animation: saltairSpin 0.7s linear infinite;
+      animation: saltairSpin 0.65s linear infinite;
     }
 
     @keyframes saltairSpin {
       to { transform: rotate(360deg); }
     }
-    @keyframes saltairPulse {
-      0%, 100% { transform: scale(0.82); opacity: 0.6; }
-      50% { transform: scale(1.15); opacity: 1; }
+    @keyframes saltairGlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+    @keyframes saltairSheen {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
     }
   `;
 
@@ -149,13 +167,14 @@
       overlayEl = document.createElement('div');
       overlayEl.id = 'saltairOverlay';
       overlayEl.innerHTML = `
-        <div class="saltair-loader-card" role="status" aria-live="polite">
-          <img src="${logoSrc}" alt="SALTAIR" class="saltair-loader-logo" />
-          <div class="saltair-loader-ring-wrap">
-            <div class="saltair-loader-ring"></div>
-            <div class="saltair-loader-dot"></div>
+        <div class="saltair-loader-stage" role="status" aria-live="polite">
+          <div class="saltair-loader-brand">
+            <img src="${logoSrc}" alt="SALTAIR" class="saltair-loader-logo" />
           </div>
-          <p class="saltair-loader-text" id="saltairOverlayText">Đang tải dữ liệu...</p>
+          <div class="saltair-loader-track">
+            <div class="saltair-loader-runner"></div>
+          </div>
+          <p class="saltair-loader-text" id="saltairOverlayText">SALTAIR STUDIO</p>
         </div>`;
       document.body.appendChild(overlayEl);
       textEl = document.getElementById('saltairOverlayText');

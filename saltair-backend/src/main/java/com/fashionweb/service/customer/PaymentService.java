@@ -146,10 +146,23 @@ public class PaymentService {
                 || order.getPaymentStatus() == PaymentStatus.PAID) {
             throw new ValidationException(null, "Đơn này không cần thanh toán chuyển khoản.");
         }
-        int attempt = DBContext.inTransaction("Lỗi tạo link thanh toán",
-                con -> orderDAO.nextPaymentAttempt(con, order.getId()));
-        return payOS.createPaymentLink(toPayOSCode(order.getOrderCode(), attempt), order.getTotalAmount(),
-                order.getOrderCode(), returnUrl, cancelUrl);
+        PayOSClient.PayOSException lastDuplicate = null;
+        for (int tries = 0; tries < 5; tries++) {
+            int attempt = DBContext.inTransaction("Lỗi tạo link thanh toán",
+                    con -> orderDAO.nextPaymentAttempt(con, order.getId()));
+            try {
+                return payOS.createPaymentLink(toPayOSCode(order.getOrderCode(), attempt), order.getTotalAmount(),
+                        order.getOrderCode(), returnUrl, cancelUrl);
+            } catch (PayOSClient.PayOSException e) {
+                String msg = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
+                if (msg.contains("đã tồn tại") || msg.contains("already exist")) {
+                    lastDuplicate = e;
+                    continue;
+                }
+                throw e;
+            }
+        }
+        throw lastDuplicate != null ? lastDuplicate : new PayOSClient.PayOSException("Không tạo được link thanh toán PayOS.");
     }
 
     /**

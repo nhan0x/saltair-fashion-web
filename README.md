@@ -60,6 +60,8 @@ python3 -m http.server 5500
 - **Trang Quản trị (Admin):** `http://localhost:5500/admin/index.html`
 
 > Đổi URL Backend khi deploy bằng cách chỉnh `API_BASE` tại `saltair-frontend/js/config.js`.
+>
+> Giao diện chạy ở tên miền khác localhost thì khai cho Tomcat biến môi trường `CORS_ALLOWED_ORIGINS=https://<tên miền>` và `FRONTEND_BASE_URL=https://<tên miền>` (ví dụ trong `bin/setenv.sh`). Backend chỉ ghép liên kết trong mail đặt mật khẩu với địa chỉ được phép; thiếu hai biến này thì liên kết trỏ về `http://localhost:5500`.
 
 ## Tài khoản mẫu
 
