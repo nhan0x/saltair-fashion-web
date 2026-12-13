@@ -25,3 +25,13 @@ Với các issue không xác định được một PR cụ thể, ghi rõ là t
 - **#124** [US-02.04] Profile and change password — Triển khai ở giai đoạn phát triển ban đầu của dự án, trước PR #92; không có PR mã nguồn riêng vì issue được viết sau khi code đã có.
 - **#125** [US-02.05] Shipping address book — Tương tự #124: triển khai ở giai đoạn đầu dự án, trước PR #92.
 - **#135** [US-02.06] Wishlist — Triển khai ở giai đoạn đầu dự án, trước PR #92.
+
+## EPIC-03 (#151): Storefront: browse, search and choose products
+
+- **#107** [TASK-03.00.1][QA] Acceptance testing: storefront and content — Kiểm thử nghiệm thu dựa trên các chức năng đã triển khai ở PR #46, #62, #64, #66 (trang chủ, danh mục) và PR #76, #77 (tìm kiếm), PR #47 (blog).
+- **#108** [TASK-03.00.2][BACKEND] Polish: storefront and content (data review, tests, docs) — `SlugUtilTest` và `PageTest` đã có sẵn trong `src/test/java` (thêm từ PR #80).
+- **#109** [TASK-03.00.3][DOCS] Defense preparation: storefront and content — Tài liệu bảo vệ tổng hợp từ báo cáo mục 5.1.
+- **#126** [US-03.01] Home page and about page — Triển khai ở PR #46 (dữ liệu thật), PR #62 (bố cục a-dam.com) và PR #66 (khối danh mục).
+- **#127** [US-03.02] Product list: pagination, filter, sort and search — Triển khai ở PR #64 (nút size trên thẻ sản phẩm), PR #76 (endpoint tìm kiếm nhanh) và PR #77 (khung tìm kiếm trượt).
+- **#128** [US-03.03] Product detail — Triển khai ở giai đoạn phát triển ban đầu của dự án, trước khi nhóm áp dụng quy trình Pull Request chính thức (trước PR #92).
+- **#129** [US-03.04] Blog — Triển khai ở PR #47 (khách xem blog, Admin quản lý bài viết).
