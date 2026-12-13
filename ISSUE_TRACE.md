@@ -13,3 +13,15 @@ Với các issue không xác định được một PR cụ thể, ghi rõ là t
 - **#118** [US-01.04] UI shell, Saltair branding and design system — Triển khai qua PR #62, #64, #66 (bố cục trang chủ, nút size, khối danh mục theo phong cách a-dam.com).
 - **#119** [US-01.05] Sample data and product images for demo — Dữ liệu mẫu ban đầu ở migration V2; sinh thêm sản phẩm và ảnh ở PR #68 (prompt gen sản phẩm) và PR #71 (thêm 50 sản phẩm lô 02–06); dọn file thừa ở PR #100.
 - **#120** [US-01.06] External services: mail, Cloudinary and payOS configuration — Cấu hình Cloudinary thêm ở PR #60; cấu hình mail và payOS thực hiện ở giai đoạn đầu dự án, trước PR #92.
+
+## EPIC-02 (#150): Accounts and authorization
+
+- **#110** [TASK-02.00.1][QA] Acceptance testing: accounts and authorization — Rà soát lại theo code hiện tại (bỏ cột `is_active`, đăng ký đổi sang gửi link đặt mật khẩu để sửa BUG-S01) trong đợt hoàn thiện trước bảo vệ, PR #148.
+- **#111** [TASK-02.00.2][BACKEND] Polish: accounts and authorization (tests, docs, cleanup) — Các lớp test `PasswordUtilTest`, `AuthServiceTest`, `AuthServiceRegisterTest` được thêm trong đợt hoàn thiện trước bảo vệ, PR #148.
+- **#112** [TASK-02.00.3][DOCS] Defense preparation: accounts and authorization — Tài liệu bảo vệ tổng hợp từ báo cáo mục 5.5; kịch bản demo "khóa tài khoản" cũ đã thay bằng tìm/lọc người dùng theo code hiện tại (PR #54, #148).
+- **#121** [US-02.01] Register, log in and log out — Triển khai qua nhiều vòng lặp: PR #78, #79 (đăng nhập bằng mã 6 số), PR #96, #97, #98 (mật khẩu, giao diện dùng chung); lỗi BUG-S01 (đăng ký đặt sẵn mật khẩu cho khách vãng lai) được sửa bằng cách đổi sang gửi link đặt mật khẩu ở PR #148.
+- **#122** [US-02.02] Forgot password and reset password by email — Triển khai ở PR #48 và PR #103; bảng `password_reset_tokens` (V5) sau đó gộp vào cột `reset_token_hash` của bảng `users`.
+- **#123** [US-02.03] Authorization: AuthFilter, AdminFilter and admin session — Khách và Admin dùng chung một trang đăng nhập ở PR #98; `ApiAuthFilter`/`ApiAdminFilter` dựng ở giai đoạn đầu dự án, trước khi nhóm áp dụng quy trình Pull Request chính thức (trước PR #92).
+- **#124** [US-02.04] Profile and change password — Triển khai ở giai đoạn phát triển ban đầu của dự án, trước PR #92; không có PR mã nguồn riêng vì issue được viết sau khi code đã có.
+- **#125** [US-02.05] Shipping address book — Tương tự #124: triển khai ở giai đoạn đầu dự án, trước PR #92.
+- **#135** [US-02.06] Wishlist — Triển khai ở giai đoạn đầu dự án, trước PR #92.
