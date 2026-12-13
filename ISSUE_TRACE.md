@@ -57,3 +57,10 @@ Với các issue không xác định được một PR cụ thể, ghi rõ là t
 - **#139** [US-05.04] Banners and blog — Quản lý banner triển khai ở PR #55; quản lý bài viết triển khai ở PR #47.
 - **#140** [US-05.05] Order management — Triển khai ở PR #50 (danh sách, chi tiết đơn) và PR #51 (cập nhật trạng thái, hủy đơn).
 - **#142** [US-05.06] Statistics dashboard — Triển khai ở PR #57 (dashboard thống kê từ DB); lỗi biểu đồ tràn khối khi chọn khoảng ngày dài được sửa trong đợt hoàn thiện trước bảo vệ, PR #148.
+
+## EPIC-06 (#154): Polish, deployment and defense
+
+- **#114** [TASK-06.00.1][DOCS] Shared slides and demo script for the defense — Nội dung slide cập nhật theo đợt hoàn thiện (CI/CD, Selenium), rồi rút gọn lại khi bỏ Docker và CD khỏi phạm vi ở PR #158.
+- **#144** [US-06.01] Automated testing with JUnit 5 — Bộ JUnit ban đầu thêm ở PR #80; mở rộng và chuẩn hóa cấu trúc test ở PR #94; mở rộng thêm và thêm bộ Selenium trong đợt hoàn thiện trước bảo vệ, PR #148; CSDL chuyển về MySQL 8 ở PR #158.
+- **#146** [US-06.03] CI with GitHub Actions — CI ban đầu triển khai ở giai đoạn đầu dự án; thêm job `ui-test` (Selenium) và `deploy` (CD) ở PR #148; bỏ nhánh `develop` ở PR #157; bỏ Docker và CD, chỉ còn 2 job ở PR #158.
+- **#147** [US-06.04] README, About page and screenshots — Cập nhật README theo cấu hình MySQL 8 + Tomcat 11 sau khi bỏ Docker ở PR #158.
