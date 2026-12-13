@@ -48,3 +48,12 @@ Với các issue không xác định được một PR cụ thể, ghi rõ là t
 - **#134** [US-04.05] Customer orders: history, details, cancel and confirm received — Triển khai ở giai đoạn phát triển ban đầu của dự án, trước PR #92.
 - **#141** [US-04.06] Product reviews and comment moderation — Khách viết/sửa/xóa đánh giá triển khai ở PR #44; Admin ẩn/hiện bình luận triển khai ở PR #52.
 - **#143** [US-04.07] Thank-you email after a successful order — Triển khai cùng luồng thanh toán ở PR #101; hoàn thiện lại trong đợt dọn dữ liệu giả và kiểm thử toàn luồng ở PR #58.
+
+## EPIC-05 (#153): Admin area
+
+- **#136** [US-05.01] User management — Triển khai ở PR #54 (quản lý người dùng); chức năng khóa/mở khóa/đổi vai trò cũ đã bỏ theo code hiện tại (không còn cột `is_active`), chỉ còn xem/tìm/lọc.
+- **#137** [US-05.02] Products and variants (color, size, stock) — Triển khai ở PR #45 (quản lý sản phẩm, biến thể và tồn kho).
+- **#138** [US-05.03] Categories, colors, sizes and shared trash — Thùng rác chung triển khai ở PR #56; CRUD danh mục/màu/size triển khai ở giai đoạn phát triển ban đầu của dự án, trước PR #92.
+- **#139** [US-05.04] Banners and blog — Quản lý banner triển khai ở PR #55; quản lý bài viết triển khai ở PR #47.
+- **#140** [US-05.05] Order management — Triển khai ở PR #50 (danh sách, chi tiết đơn) và PR #51 (cập nhật trạng thái, hủy đơn).
+- **#142** [US-05.06] Statistics dashboard — Triển khai ở PR #57 (dashboard thống kê từ DB); lỗi biểu đồ tràn khối khi chọn khoảng ngày dài được sửa trong đợt hoàn thiện trước bảo vệ, PR #148.
