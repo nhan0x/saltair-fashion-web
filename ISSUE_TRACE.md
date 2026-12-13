@@ -1,0 +1,15 @@
+# Truy vết đóng issue theo hồi tố
+
+Các issue trong file này được nhóm tạo **sau khi code đã hoàn thành** (chuẩn hóa lại ngày 06/12/2026 thành Epic / User Story / Task, xem mục 9.2 báo cáo). File này ghi lại **issue nào tương ứng với phần nào đã làm**, dẫn tới Pull Request đã merge trước đó (nếu xác định được), để đóng issue đúng theo Definition of Done (merge qua Pull Request) thay vì đóng tay không có truy vết.
+
+Với các issue không xác định được một PR cụ thể, ghi rõ là triển khai trong giai đoạn phát triển ban đầu của dự án — trước khi nhóm áp dụng quy trình Pull Request chính thức (bắt đầu từ PR #92, xem mục 9.2 báo cáo) — thay vì suy đoán một PR không chắc chắn.
+
+## EPIC-01 (#149): Foundation and shared environment
+
+- **#113** [TASK-01.00.1][DEVOPS] Make sure the whole team can run the project and sync the repo — Xác nhận cả nhóm chạy được dự án thực hiện ở giai đoạn đầu; cấu hình sau đó đổi theo PR #148 (chuyển PostgreSQL 16 + Docker) rồi PR #158 (quay lại MySQL 8, bỏ Docker).
+- **#115** [US-01.01] Initialize Maven project, 3-layer structure and GitHub workflow — Khởi tạo project Maven 3 tầng thực hiện ở giai đoạn đầu dự án, trước khi nhóm áp dụng quy trình Pull Request chính thức (từ PR #92); quy trình Git/GitHub sau đó được chuẩn hóa thêm ở PR #93 (đổi tầng repository thành dao), PR #148 (PostgreSQL, Selenium) và PR #157 (bỏ nhánh develop, chỉ còn main).
+- **#116** [US-01.02] Database: table schema and init script — Thiết kế CSDL ban đầu dùng Flyway (V1–V5), trước PR #92. Gộp thành một script `sql/saltair.sql` ở PR #148 (PostgreSQL), sau đó quay lại MySQL 8 ở PR #158.
+- **#117** [US-01.03] Shared layer: model, constant, exception, util, base filters — Dựng từ đầu dự án, trước PR #92; đổi tên tầng repository thành dao ở PR #93.
+- **#118** [US-01.04] UI shell, Saltair branding and design system — Triển khai qua PR #62, #64, #66 (bố cục trang chủ, nút size, khối danh mục theo phong cách a-dam.com).
+- **#119** [US-01.05] Sample data and product images for demo — Dữ liệu mẫu ban đầu ở migration V2; sinh thêm sản phẩm và ảnh ở PR #68 (prompt gen sản phẩm) và PR #71 (thêm 50 sản phẩm lô 02–06); dọn file thừa ở PR #100.
+- **#120** [US-01.06] External services: mail, Cloudinary and payOS configuration — Cấu hình Cloudinary thêm ở PR #60; cấu hình mail và payOS thực hiện ở giai đoạn đầu dự án, trước PR #92.
