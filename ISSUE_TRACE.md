@@ -35,3 +35,16 @@ Với các issue không xác định được một PR cụ thể, ghi rõ là t
 - **#127** [US-03.02] Product list: pagination, filter, sort and search — Triển khai ở PR #64 (nút size trên thẻ sản phẩm), PR #76 (endpoint tìm kiếm nhanh) và PR #77 (khung tìm kiếm trượt).
 - **#128** [US-03.03] Product detail — Triển khai ở giai đoạn phát triển ban đầu của dự án, trước khi nhóm áp dụng quy trình Pull Request chính thức (trước PR #92).
 - **#129** [US-03.04] Blog — Triển khai ở PR #47 (khách xem blog, Admin quản lý bài viết).
+
+## EPIC-04 (#152): Cart, ordering and payment
+
+- **#104** [TASK-04.00.1][QA] Acceptance testing: cart, orders and payment — Rà soát theo code hiện tại (bỏ cột `is_active` ở phần đặt hàng khi chưa đăng nhập) trong đợt hoàn thiện trước bảo vệ, PR #148.
+- **#105** [TASK-04.00.2][BACKEND] Polish: cart, orders and payment (tests, real mail, known limitations) — `VoucherServiceTest`, `VoucherStatusTest` đã có sẵn (thêm từ PR #80); danh sách hạn chế cập nhật theo `README.md` hiện tại.
+- **#106** [TASK-04.00.3][DOCS] Defense preparation: cart, orders and payment — Tài liệu bảo vệ tổng hợp từ báo cáo mục 5.2–5.4.
+- **#130** [US-04.01] Shopping cart for guests and logged-in customers — Triển khai ở giai đoạn phát triển ban đầu của dự án, trước khi nhóm áp dụng quy trình Pull Request chính thức (trước PR #92).
+- **#131** [US-04.02] Voucher: rules, discount calculation, shipping fee and admin page — Trang quản trị voucher triển khai ở PR #53; `VoucherServiceTest` thêm ở PR #80.
+- **#132** [US-04.03] Checkout and guest checkout — Triển khai ở giai đoạn đầu dự án, trước PR #92; điều kiện "tài khoản bị khóa" cũ đã bỏ theo code hiện tại (không còn cột `is_active`).
+- **#133** [US-04.04] Bank transfer via payOS: QR, webhook and transaction recording — Triển khai ở PR #101 (thanh toán chuyển khoản qua payOS) và PR #102 (sửa flow thanh toán QR); bảng `payment_transactions` (V3, V4) sau đó gộp vào cột `payment_tx_id` của bảng `orders`.
+- **#134** [US-04.05] Customer orders: history, details, cancel and confirm received — Triển khai ở giai đoạn phát triển ban đầu của dự án, trước PR #92.
+- **#141** [US-04.06] Product reviews and comment moderation — Khách viết/sửa/xóa đánh giá triển khai ở PR #44; Admin ẩn/hiện bình luận triển khai ở PR #52.
+- **#143** [US-04.07] Thank-you email after a successful order — Triển khai cùng luồng thanh toán ở PR #101; hoàn thiện lại trong đợt dọn dữ liệu giả và kiểm thử toàn luồng ở PR #58.
