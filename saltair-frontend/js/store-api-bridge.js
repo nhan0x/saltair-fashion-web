@@ -104,6 +104,15 @@
             const next = data.banners.map((b) => baseName(b.image));
             return cur.length === next.length && cur.every((n, i) => n === next[i]);
           })();
+        if (sameHero) {
+          // Giữ ảnh, nhưng vẫn đồng bộ link và alt theo dữ liệu admin vừa sửa
+          track.querySelectorAll('.hero-slide').forEach((a, i) => {
+            const b = data.banners[i];
+            a.setAttribute('href', U(b.linkUrl || 'shop/collections.html'));
+            const im = a.querySelector('img');
+            if (im) im.alt = b.title || 'SALTAIR';
+          });
+        }
         if (track && dots && !sameHero) {
           track.innerHTML = data.banners
             .map(
