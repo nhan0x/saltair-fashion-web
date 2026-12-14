@@ -95,7 +95,16 @@
       if (data.banners && data.banners.length) {
         const track = document.getElementById('heroTrack');
         const dots = document.getElementById('heroDots');
-        if (track && dots) {
+        // Nếu ảnh banner trong HTML đã đúng thứ tự với dữ liệu API thì giữ nguyên, tránh tải lại ảnh hero lần 2
+        const baseName = (u) => String(u || '').split('?')[0].split('/').pop();
+        const sameHero =
+          track &&
+          (() => {
+            const cur = [...track.querySelectorAll('.hero-slide img')].map((i) => baseName(i.getAttribute('src')));
+            const next = data.banners.map((b) => baseName(b.image));
+            return cur.length === next.length && cur.every((n, i) => n === next[i]);
+          })();
+        if (track && dots && !sameHero) {
           track.innerHTML = data.banners
             .map(
               (b) =>
