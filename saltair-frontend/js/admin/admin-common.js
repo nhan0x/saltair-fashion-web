@@ -107,7 +107,10 @@ window.AdminUI = (function () {
     el.innerHTML = `
       <div class="adm-brand">
         <a href="index.html"><img src="../images/brand/logo-saltair-white.svg" alt="SALTAIR" /></a>
-        <span class="adm-brand-tag">ADMIN</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="adm-brand-tag">ADMIN</span>
+          <button type="button" class="adm-sidebar-close" id="admSidebarClose" aria-label="Đóng menu">&times;</button>
+        </div>
       </div>
       <div class="adm-nav-group">
         <div class="adm-nav-label">Tổng quan</div>
@@ -136,6 +139,47 @@ window.AdminUI = (function () {
         <a href="../index.html" class="adm-nav-link">&larr; Xem Storefront</a>
         <button type="button" id="admLogoutBtn" class="adm-nav-link" style="border:none;background:transparent;cursor:pointer;text-align:left;color:#fca5a5;">Đăng xuất</button>
       </div>`;
+
+    // Mobile drawer backdrop & hamburger toggle in topbar
+    let backdrop = document.getElementById('admSidebarBackdrop');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'admSidebarBackdrop';
+      backdrop.className = 'adm-sidebar-backdrop';
+      document.body.appendChild(backdrop);
+    }
+
+    const topbar = document.querySelector('.adm-topbar');
+    if (topbar && !document.getElementById('admMenuToggle')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'admMenuToggle';
+      btn.className = 'adm-menu-toggle';
+      btn.setAttribute('aria-label', 'Mở menu quản trị');
+      btn.innerHTML = '<span></span><span></span><span></span>';
+      const leftSlot = topbar.firstElementChild;
+      if (leftSlot) leftSlot.prepend(btn);
+      else topbar.prepend(btn);
+    }
+
+    const closeDrawer = () => {
+      el.classList.remove('open');
+      backdrop.classList.remove('open');
+      document.body.classList.remove('adm-drawer-open');
+    };
+    const openDrawer = () => {
+      el.classList.add('open');
+      backdrop.classList.add('open');
+      document.body.classList.add('adm-drawer-open');
+    };
+
+    document.getElementById('admMenuToggle')?.addEventListener('click', () => {
+      if (el.classList.contains('open')) closeDrawer();
+      else openDrawer();
+    });
+    document.getElementById('admSidebarClose')?.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+    el.querySelectorAll('a.adm-nav-link').forEach((a) => a.addEventListener('click', closeDrawer));
 
     document.getElementById('admLogoutBtn')?.addEventListener('click', async () => {
       try {

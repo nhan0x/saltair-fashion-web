@@ -91,6 +91,23 @@ if "%NEED_BUILD%"=="1" (
     echo       ^(Muon build lai code Java, chay: start-saltair.bat rebuild^)
 )
 
+REM --- 2b. Tu dong nap du lieu thong ke demo vao MySQL (chi nap 1 lan neu chua co; truyen "reseed" de nap lai) ---
+set "SEED_SRC=%BE_DIR%\sql\SeedDemoAnalytics.java"
+set "MYSQL_JAR="
+for %%J in ("%BE_DIR%\target\saltair\WEB-INF\lib\mysql-connector-j-*.jar") do (
+    if "!MYSQL_JAR!"=="" set "MYSQL_JAR=%%~fJ"
+)
+if exist "%SEED_SRC%" if not "%MYSQL_JAR%"=="" (
+    set "SEED_OUT=%TEMP%\saltair-seed"
+    if not exist "!SEED_OUT!" mkdir "!SEED_OUT!"
+    set "SEED_FLAG="
+    if /i "%~1"=="reseed" set "SEED_FLAG=--force"
+    javac -encoding UTF-8 -cp "%MYSQL_JAR%" -d "!SEED_OUT!" "%SEED_SRC%" >nul 2>&1
+    if not errorlevel 1 (
+        java -Dfile.encoding=UTF-8 -cp "!SEED_OUT!;%MYSQL_JAR%" SeedDemoAnalytics !SEED_FLAG! "%DB_PROP%"
+    )
+)
+
 REM --- 3. Tu dong tim Tomcat 10/11 tren may ---
 set "TOMCAT_HOME=%CATALINA_HOME%"
 if not "%TOMCAT_HOME%"=="" if not exist "%TOMCAT_HOME%\bin\catalina.bat" set "TOMCAT_HOME="

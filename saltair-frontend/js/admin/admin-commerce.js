@@ -187,7 +187,7 @@
                 },
               },
               scales: {
-                x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+                x: { grid: { display: false }, ticks: { maxTicksLimit: window.innerWidth < 640 ? 6 : 12 } },
                 y: {
                   position: 'left',
                   beginAtZero: true,
@@ -439,7 +439,7 @@
               responsive: true,
               maintainAspectRatio: false,
               plugins: {
-                legend: { position: 'right', labels: { boxWidth: 12 } },
+                legend: { position: window.innerWidth < 640 ? 'bottom' : 'right', labels: { boxWidth: 12 } },
                 tooltip: {
                   callbacks: {
                     label: (c) => {

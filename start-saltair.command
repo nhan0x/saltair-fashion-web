@@ -52,6 +52,21 @@ else
   echo "[2/5] Đã có sẵn saltair.war (muốn build lại Java: ./start-saltair.command rebuild)"
 fi
 
+# 2b. Tự động nạp dữ liệu thống kê demo vào MySQL (chỉ nạp 1 lần nếu chưa có; truyền 'reseed' để nạp lại)
+SEED_SRC="$BE_DIR/sql/SeedDemoAnalytics.java"
+MYSQL_JAR="$(ls "$BE_DIR"/target/saltair/WEB-INF/lib/mysql-connector-j-*.jar 2>/dev/null | head -n 1 || true)"
+if [ -f "$SEED_SRC" ] && [ -n "$MYSQL_JAR" ] && command -v javac >/dev/null 2>&1; then
+  SEED_OUT="/tmp/saltair-seed"
+  mkdir -p "$SEED_OUT"
+  SEED_FLAG=""
+  if [ "${1:-}" = "reseed" ]; then
+    SEED_FLAG="--force"
+  fi
+  if javac -encoding UTF-8 -cp "$MYSQL_JAR" -d "$SEED_OUT" "$SEED_SRC" >/dev/null 2>&1; then
+    java -Dfile.encoding=UTF-8 -cp "$SEED_OUT:$MYSQL_JAR" SeedDemoAnalytics $SEED_FLAG "$DB_PROP" || true
+  fi
+fi
+
 # 3. Tự động tìm Tomcat (ưu tiên CATALINA_HOME -> .tomcat -> Homebrew -> các thư mục phổ biến)
 TOMCAT_HOME="${CATALINA_HOME:-}"
 if [ -n "$TOMCAT_HOME" ] && [ ! -x "$TOMCAT_HOME/bin/catalina.sh" ]; then
