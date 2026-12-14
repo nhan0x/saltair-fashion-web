@@ -19,6 +19,7 @@
 .hero-slide img {
   width: 100%;
   height: auto;
+  aspect-ratio: 2500 / 991;
   display: block;
   object-fit: cover;
 }
