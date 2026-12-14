@@ -40,4 +40,6 @@ src/main/resources/payment.properties
 docker/
 .env
 backups/
+.tomcat/
+
 

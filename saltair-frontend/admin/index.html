@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=fallback" rel="stylesheet" />
   <link rel="stylesheet" href="../css/admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body data-admin-page="dashboard">
   <div class="adm-layout">
@@ -15,52 +16,256 @@
     <div class="adm-main">
       <header class="adm-topbar">
         <div style="display:flex;align-items:center;gap:14px;">
-          <h1 class="adm-page-title">Dashboard Tổng Quan</h1>
-          
+          <h1 class="adm-page-title">Dashboard Tổng Quan &amp; Thống Kê</h1>
         </div>
         <div class="adm-user-pill" id="admUserBadge">Đang kiểm tra phiên...</div>
       </header>
       <main class="adm-content">
         <div class="adm-alert" id="admGlobalAlert"></div>
-        <form class="adm-toolbar" id="dashFilterForm">
-          <label style="font-size:13px;font-weight:600;">Từ ngày:</label>
-          <input type="date" id="dashFrom" class="adm-input" />
-          <label style="font-size:13px;font-weight:600;">Đến ngày:</label>
-          <input type="date" id="dashTo" class="adm-input" />
-          <button type="submit" class="adm-btn adm-btn--primary">Lọc thống kê</button>
+
+        <!-- Bộ lọc ngày + Chọn nhanh -->
+        <form class="adm-toolbar dash-toolbar" id="dashFilterForm">
+          <div class="dash-date-group">
+            <label style="font-size:13px;font-weight:600;">Từ ngày:</label>
+            <input type="date" id="dashFrom" class="adm-input" />
+            <label style="font-size:13px;font-weight:600;">Đến ngày:</label>
+            <input type="date" id="dashTo" class="adm-input" />
+            <button type="submit" class="adm-btn adm-btn--primary">Lọc thống kê</button>
+          </div>
+          <div class="dash-presets" id="dashPresets">
+            <button type="button" class="dash-preset-btn" data-days="7">7 ngày</button>
+            <button type="button" class="dash-preset-btn active" data-days="30">30 ngày</button>
+            <button type="button" class="dash-preset-btn" data-days="90">90 ngày</button>
+            <button type="button" class="dash-preset-btn" data-days="180">6 tháng</button>
+          </div>
         </form>
 
-        <section class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-label">Tổng doanh thu</div><div class="kpi-value" id="kpiRevenue">0₫</div></div>
-          <div class="kpi-card"><div class="kpi-label">Tổng đơn hàng</div><div class="kpi-value" id="kpiOrders">0</div></div>
-          <div class="kpi-card"><div class="kpi-label">Đơn chờ xác nhận</div><div class="kpi-value" id="kpiPending">0</div></div>
-          <div class="kpi-card"><div class="kpi-label">Khách hàng</div><div class="kpi-value" id="kpiCustomers">0</div></div>
+        <!-- 8 Thẻ KPI tổng quan -->
+        <section class="kpi-grid kpi-grid--8">
+          <div class="kpi-card kpi-card--accent-navy">
+            <div class="kpi-top">
+              <div class="kpi-label">Tổng doanh thu</div>
+              <span class="kpi-trend" id="kpiRevenueTrend"></span>
+            </div>
+            <div class="kpi-value" id="kpiRevenue">0₫</div>
+            <div class="kpi-sub">Đơn hàng đã hoàn thành</div>
+          </div>
+          <div class="kpi-card kpi-card--accent-blue">
+            <div class="kpi-top">
+              <div class="kpi-label">Tổng đơn hàng</div>
+              <span class="kpi-trend" id="kpiOrdersTrend"></span>
+            </div>
+            <div class="kpi-value" id="kpiOrders">0</div>
+            <div class="kpi-sub">Tất cả trạng thái trong kỳ</div>
+          </div>
+          <div class="kpi-card kpi-card--accent-emerald">
+            <div class="kpi-top">
+              <div class="kpi-label">Giá trị đơn TB (AOV)</div>
+              <span class="kpi-pill kpi-pill--green" id="kpiCompletionRate">0%</span>
+            </div>
+            <div class="kpi-value" id="kpiAov">0₫</div>
+            <div class="kpi-sub">Tỷ lệ hoàn thành đơn</div>
+          </div>
+          <div class="kpi-card kpi-card--accent-amber">
+            <div class="kpi-top">
+              <div class="kpi-label">Đơn chờ xác nhận</div>
+              <span class="kpi-pill kpi-pill--amber">Cần xử lý</span>
+            </div>
+            <div class="kpi-value" id="kpiPending">0</div>
+            <div class="kpi-sub">Đang chờ duyệt ngay</div>
+          </div>
+          <div class="kpi-card kpi-card--accent-indigo">
+            <div class="kpi-top">
+              <div class="kpi-label">Khách hàng</div>
+              <span class="kpi-pill kpi-pill--blue" id="kpiNewCustomers">+0 mới</span>
+            </div>
+            <div class="kpi-value" id="kpiCustomers">0</div>
+            <div class="kpi-sub">Tổng tài khoản khách hàng</div>
+          </div>
+          <div class="kpi-card kpi-card--accent-teal">
+            <div class="kpi-top">
+              <div class="kpi-label">Sản phẩm đã bán</div>
+              <span class="kpi-pill kpi-pill--teal">Thực bán</span>
+            </div>
+            <div class="kpi-value" id="kpiItemsSold">0</div>
+            <div class="kpi-sub">Tổng số sản phẩm xuất kho</div>
+          </div>
+          <div class="kpi-card kpi-card--accent-gold">
+            <div class="kpi-top">
+              <div class="kpi-label">Đánh giá trung bình</div>
+              <span class="kpi-pill kpi-pill--gold" id="kpiReviewsCount">0 đánh giá</span>
+            </div>
+            <div class="kpi-value" id="kpiAvgRating">0.0 ★</div>
+            <div class="kpi-sub">Mức độ hài lòng khách hàng</div>
+          </div>
+          <div class="kpi-card kpi-card--accent-rose">
+            <div class="kpi-top">
+              <div class="kpi-label">Kỳ so sánh trước</div>
+              <span class="kpi-pill kpi-pill--slate">Đối chiếu</span>
+            </div>
+            <div class="kpi-value" id="kpiPrevRevenue">0₫</div>
+            <div class="kpi-sub" id="kpiPrevOrdersSub">0 đơn hàng kỳ trước</div>
+          </div>
         </section>
 
-        <div class="grid-2">
+        <!-- Hàng biểu đồ 1: Combo Area+Bar (Doanh thu & Đơn theo ngày) + Doughnut (Trạng thái đơn) -->
+        <div class="grid-2-1">
           <section class="adm-card">
-            <div class="adm-card-head"><h2 class="adm-card-title">Doanh thu theo ngày</h2></div>
-            <div class="rev-chart" id="revChart"></div>
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Doanh thu &amp; Số đơn hàng theo ngày</h2>
+                <div class="chart-sub">Biểu đồ kết hợp Đường (Area) doanh thu VNĐ và Cột (Bar) số đơn hàng</div>
+              </div>
+              <span class="chart-type-tag">Combo Area + Bar</span>
+            </div>
+            <div class="chart-box chart-box--tall">
+              <canvas id="chartDailyCombo"></canvas>
+            </div>
           </section>
+
           <section class="adm-card">
-            <div class="adm-card-head"><h2 class="adm-card-title">Đơn hàng theo trạng thái</h2></div>
-            <div id="dashStatusBreakdown"></div>
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Tỷ trọng trạng thái đơn</h2>
+                <div class="chart-sub">Phân bổ đơn hàng trong khoảng ngày lọc</div>
+              </div>
+              <span class="chart-type-tag">Doughnut</span>
+            </div>
+            <div class="chart-box chart-box--donut">
+              <canvas id="chartStatusDoughnut"></canvas>
+            </div>
+            <div class="status-mini-grid" id="dashStatusBreakdown"></div>
           </section>
         </div>
 
+        <!-- Hàng biểu đồ 2: Xu hướng 6 tháng (Grouped Bar+Line) + Doanh thu theo Danh mục (Horizontal Bar) -->
+        <div class="grid-2">
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Xu hướng Doanh thu &amp; Đơn hàng 6 tháng</h2>
+                <div class="chart-sub">So sánh tốc độ tăng trưởng từng tháng gần nhất</div>
+              </div>
+              <span class="chart-type-tag">Monthly Bar + Line</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chartMonthlyTrend"></canvas>
+            </div>
+          </section>
+
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Doanh thu theo Danh mục sản phẩm</h2>
+                <div class="chart-sub">Xếp hạng đóng góp doanh thu của từng nhóm hàng</div>
+              </div>
+              <span class="chart-type-tag">Horizontal Bar</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chartCategoryBar"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- Hàng biểu đồ 3: Pie (Thanh toán) + Polar Area (Kích cỡ Size) + Bar (Đánh giá 1-5 sao) -->
+        <div class="grid-3">
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Phương thức thanh toán</h2>
+                <div class="chart-sub">Tỷ lệ COD vs Chuyển khoản VietQR</div>
+              </div>
+              <span class="chart-type-tag">Pie Chart</span>
+            </div>
+            <div class="chart-box chart-box--sm">
+              <canvas id="chartPaymentPie"></canvas>
+            </div>
+            <div class="payment-summary" id="dashPaymentSummary"></div>
+          </section>
+
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Phân bố Kích cỡ (Size)</h2>
+                <div class="chart-sub">Tỷ trọng số lượng sản phẩm bán theo size</div>
+              </div>
+              <span class="chart-type-tag">Polar Area</span>
+            </div>
+            <div class="chart-box chart-box--sm">
+              <canvas id="chartSizePolar"></canvas>
+            </div>
+          </section>
+
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Phân bố Đánh giá khách hàng</h2>
+                <div class="chart-sub">Thống kê lượt đánh giá từ 1★ đến 5★</div>
+              </div>
+              <span class="chart-type-tag">Rating Bar</span>
+            </div>
+            <div class="chart-box chart-box--sm">
+              <canvas id="chartRatingBar"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- Hàng biểu đồ 4: Line Chart (Tăng trưởng khách hàng) + Radar Chart (Hiệu suất số lượng theo danh mục) -->
+        <div class="grid-2">
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Tăng trưởng Khách hàng mới (6 tháng)</h2>
+                <div class="chart-sub">Số lượng tài khoản khách hàng đăng ký mới theo tháng</div>
+              </div>
+              <span class="chart-type-tag">Smooth Line</span>
+            </div>
+            <div class="chart-box chart-box--sm">
+              <canvas id="chartCustomerLine"></canvas>
+            </div>
+          </section>
+
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <div>
+                <h2 class="adm-card-title">Mức độ phủ bán hàng theo Danh mục</h2>
+                <div class="chart-sub">Biểu đồ mạng nhện so sánh sản lượng bán giữa các danh mục</div>
+              </div>
+              <span class="chart-type-tag">Radar Chart</span>
+            </div>
+            <div class="chart-box chart-box--sm">
+              <canvas id="chartCategoryRadar"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- Top sản phẩm bán chạy -->
         <section class="adm-card">
           <div class="adm-card-head">
-            <h2 class="adm-card-title">Top 5 sản phẩm bán chạy</h2>
-            <span style="font-size:12px;color:#6b7280;">Theo số lượng bán trong khoảng ngày đã chọn, không tính đơn đã hủy</span>
+            <div>
+              <h2 class="adm-card-title">Top 8 sản phẩm bán chạy nhất</h2>
+              <div class="chart-sub">Xếp hạng theo số lượng bán thực tế trong khoảng ngày đã chọn (không tính đơn hủy)</div>
+            </div>
           </div>
           <div class="adm-table-wrap">
             <table class="adm-table">
-              <thead><tr><th style="width:48px;">#</th><th>Sản phẩm</th><th>Danh mục</th><th style="text-align:right;">Giá bán</th><th style="text-align:right;">Đã bán</th></tr></thead>
-              <tbody id="dashTopProducts"><tr><td colspan="5" style="color:#6b7280;">Đang tải...</td></tr></tbody>
+              <thead>
+                <tr>
+                  <th style="width:48px;">#</th>
+                  <th>Sản phẩm</th>
+                  <th>Danh mục</th>
+                  <th style="text-align:right;">Giá bán</th>
+                  <th style="text-align:right;">Đã bán</th>
+                  <th style="width:180px;">Tỷ trọng bán</th>
+                  <th style="text-align:right;">Doanh thu ước tính</th>
+                </tr>
+              </thead>
+              <tbody id="dashTopProducts"><tr><td colspan="7" style="color:#6b7280;">Đang tải...</td></tr></tbody>
             </table>
           </div>
         </section>
 
+        <!-- Đơn hàng mới nhất & Cảnh báo tồn kho thấp -->
         <div class="grid-2">
           <section class="adm-card">
             <div class="adm-card-head">

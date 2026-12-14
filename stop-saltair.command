@@ -2,7 +2,10 @@
 set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+LOCAL_TOMCAT_DIR="$ROOT_DIR/.tomcat"
 FE_PORT=5500
+BE_PORT=8080
 FE_PID_FILE="/tmp/saltair-frontend.pid"
 
 echo "============================================================"
@@ -22,7 +25,15 @@ echo "[OK] Đã dừng Frontend (cổng $FE_PORT)."
 # 2. Dừng Tomcat Backend
 TOMCAT_HOME="${CATALINA_HOME:-}"
 if [ -z "$TOMCAT_HOME" ]; then
-  for d in "/opt/homebrew/opt/tomcat/libexec" "/usr/local/opt/tomcat/libexec"; do
+  for d in \
+    "$LOCAL_TOMCAT_DIR"/apache-tomcat-11* \
+    "$LOCAL_TOMCAT_DIR"/apache-tomcat-10* \
+    "/opt/homebrew/opt/tomcat/libexec" \
+    "/usr/local/opt/tomcat/libexec" \
+    "$HOME"/tools/apache-tomcat-11* \
+    "$HOME"/tools/apache-tomcat-10* \
+    "$HOME"/apache-tomcat-11* \
+    "$HOME"/apache-tomcat-10*; do
     if [ -x "$d/bin/catalina.sh" ]; then
       TOMCAT_HOME="$d"
       break
@@ -31,11 +42,12 @@ if [ -z "$TOMCAT_HOME" ]; then
 fi
 if [ -n "$TOMCAT_HOME" ] && [ -x "$TOMCAT_HOME/bin/catalina.sh" ]; then
   export CATALINA_HOME="$TOMCAT_HOME"
+  export CATALINA_BASE="$TOMCAT_HOME"
   "$TOMCAT_HOME/bin/catalina.sh" stop >/dev/null 2>&1 || true
 fi
-if lsof -ti :8080 >/dev/null 2>&1; then
+if lsof -ti :"$BE_PORT" >/dev/null 2>&1; then
   sleep 1
-  lsof -ti :8080 | xargs kill -9 >/dev/null 2>&1 || true
+  lsof -ti :"$BE_PORT" | xargs kill -9 >/dev/null 2>&1 || true
 fi
-echo "[OK] Đã dừng Backend Tomcat (cổng 8080)."
+echo "[OK] Đã dừng Backend Tomcat (cổng $BE_PORT)."
 echo "Hoàn tất!"

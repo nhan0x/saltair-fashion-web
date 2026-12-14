@@ -37,8 +37,8 @@ public class AdminDashboardApiServlet extends HttpServlet {
         out.put("from", from.toString());
         out.put("to", to.toString());
         out.put("stats", stats);
-        out.put("latestOrders", orderService.latest(6));
-        out.put("lowestStock", productService.lowestStock(6));
+        out.put("latestOrders", orderService.latest(8));
+        out.put("lowestStock", productService.lowestStock(8));
         ApiUtil.ok(resp, out);
     }
 
