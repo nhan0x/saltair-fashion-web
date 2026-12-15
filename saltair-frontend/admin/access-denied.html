@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Không Có Quyền Truy Cập | SALTAIR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=fallback" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body class="adm-denied-body">
+  <main class="adm-denied-shell">
+    <section class="adm-denied-card" role="alert" aria-labelledby="deniedTitle">
+      <div class="adm-denied-brand">
+        <a href="../index.html" aria-label="SALTAIR Trang chủ">
+          <img src="../images/brand/logo-saltair-white.svg" alt="SALTAIR" />
+        </a>
+        <span class="adm-denied-code" id="deniedCode">403 FORBIDDEN</span>
+      </div>
+
+      <div class="adm-denied-content">
+        <div class="adm-denied-icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+          </svg>
+        </div>
+
+        <h1 class="adm-denied-title" id="deniedTitle">Bạn không có quyền truy cập vào trang này</h1>
+        <p class="adm-denied-desc" id="deniedDesc">
+          Khu vực quản trị chỉ dành cho Quản trị viên (ADMIN). Vui lòng quay lại trang chủ hoặc đăng nhập bằng tài khoản có quyền quản trị.
+        </p>
+
+        <div class="adm-denied-actions">
+          <a href="../index.html" class="adm-btn adm-btn--primary adm-denied-btn">
+            &larr; Quay về trang chủ
+          </a>
+          <a href="../auth/login.html" class="adm-btn adm-denied-btn" id="deniedLoginBtn">
+            Đi tới trang đăng nhập
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const reason = (params.get('reason') || '').toLowerCase();
+      const codeEl = document.getElementById('deniedCode');
+      const descEl = document.getElementById('deniedDesc');
+
+      if (reason === 'unauthenticated') {
+        if (codeEl) codeEl.textContent = '401 UNAUTHORIZED';
+        if (descEl) {
+          descEl.textContent = 'Bạn chưa đăng nhập nên không có quyền truy cập vào khu vực quản trị. Vui lòng quay lại trang chủ hoặc đăng nhập bằng tài khoản Quản trị viên (ADMIN).';
+        }
+      } else if (reason === 'expired') {
+        if (codeEl) codeEl.textContent = '401 SESSION EXPIRED';
+        if (descEl) {
+          descEl.textContent = 'Phiên đăng nhập quản trị đã hết hạn. Vui lòng đăng nhập lại bằng tài khoản Quản trị viên (ADMIN) để tiếp tục.';
+        }
+      } else if (reason === 'offline') {
+        if (codeEl) codeEl.textContent = '503 SERVICE UNAVAILABLE';
+        if (descEl) {
+          descEl.textContent = 'Không thể xác minh quyền truy cập vì máy chủ Backend đang tạm ngắt kết nối. Khu vực quản trị đã bị khóa để đảm bảo an toàn.';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

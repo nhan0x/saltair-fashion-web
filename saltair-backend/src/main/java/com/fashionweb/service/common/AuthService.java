@@ -34,6 +34,13 @@ public class AuthService {
 
     private final UserDAO userDAO = new UserDAO();
 
+    /** Kết quả kiểm tra quyền truy cập khu vực quản trị (ADMIN). */
+    public enum AdminAccessStatus {
+        ALLOWED,
+        UNAUTHENTICATED,
+        FORBIDDEN
+    }
+
     /**
      * Chuẩn hóa email (trim, chữ thường) để "A@Gmail.com" và "a@gmail.com" là cùng một tài khoản. Dùng chung cho đăng
      * nhập, đăng ký, quên mật khẩu, đặt hàng. Sai định dạng thì ném ValidationException field "email".
@@ -66,6 +73,19 @@ public class AuthService {
             throw new ValidationException("password", MSG_WRONG);
         }
         return u;
+    }
+
+    /**
+     * Kiểm tra quyền truy cập khu vực quản trị dựa trên user trong phiên.
+     */
+    public AdminAccessStatus checkAdminAccess(User user) {
+        if (user == null) {
+            return AdminAccessStatus.UNAUTHENTICATED;
+        }
+        if (user.getRole() != Role.ADMIN) {
+            return AdminAccessStatus.FORBIDDEN;
+        }
+        return AdminAccessStatus.ALLOWED;
     }
 
     /** Việc cần làm khi có người đăng ký bằng một email (xem {@link #decideRegister}). */

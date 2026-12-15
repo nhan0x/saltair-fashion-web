@@ -1009,3 +1009,126 @@ body.adm-drawer-open {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==================== ADMIN AUTH GUARD (ZERO FLASH BEFORE SESSION CHECK) ==================== */
+body[data-admin-page]:not(.adm-authorized) {
+  background: var(--adm-navy-dark);
+  overflow: hidden;
+}
+
+body[data-admin-page]:not(.adm-authorized) .adm-layout {
+  display: none !important;
+}
+
+body[data-admin-page]:not(.adm-authorized)::before {
+  content: 'Đang xác thực quyền Quản trị viên...';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at top, #163375 0%, #07163b 70%);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ==================== DEDICATED ACCESS DENIED PAGE (401/403) ==================== */
+.adm-denied-body {
+  min-height: 100vh;
+  margin: 0;
+  background: radial-gradient(circle at 20% 15%, #163375 0%, #0b2052 45%, #07163b 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.adm-denied-shell {
+  width: 100%;
+  max-width: 480px;
+}
+
+.adm-denied-card {
+  background: var(--adm-card);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(3, 10, 28, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.adm-denied-brand {
+  background: var(--adm-navy);
+  padding: 20px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.adm-denied-brand img {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.adm-denied-code {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.22);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.adm-denied-content {
+  padding: 34px 28px 30px;
+  text-align: center;
+}
+
+.adm-denied-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 18px;
+  border-radius: 16px;
+  background: #fef2f2;
+  color: var(--adm-danger);
+  border: 1px solid #fecaca;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-denied-title {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--adm-text);
+  line-height: 1.35;
+}
+
+.adm-denied-desc {
+  margin: 0 0 26px;
+  font-size: 13.5px;
+  color: var(--adm-muted);
+  line-height: 1.6;
+}
+
+.adm-denied-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-denied-btn {
+  width: 100%;
+  height: 44px;
+  justify-content: center;
+  font-size: 13.5px;
+  font-weight: 700;
+}

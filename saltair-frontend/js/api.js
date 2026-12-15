@@ -360,6 +360,16 @@
         }
 
         if (!res.ok) {
+          if (
+            (res.status === 401 || res.status === 403) &&
+            path.includes('/api/admin/') &&
+            !path.includes('/api/admin/session') &&
+            document.body?.hasAttribute('data-admin-page')
+          ) {
+            document.body.classList.remove('adm-authorized');
+            const reason = res.status === 403 ? 'forbidden' : 'expired';
+            window.location.replace(`access-denied.html?reason=${reason}`);
+          }
           const err = new Error(data?.error || `Lỗi kết nối (${res.status})`);
           err.status = res.status;
           err.errors = data?.errors || null;

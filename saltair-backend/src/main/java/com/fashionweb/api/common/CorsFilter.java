@@ -30,6 +30,7 @@ public class CorsFilter implements Filter {
             resp.setHeader("Access-Control-Allow-Credentials", "true");
             resp.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
             resp.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Requested-With, Accept");
+            resp.setHeader("Access-Control-Expose-Headers", "X-Admin-Auth-Required");
             resp.setHeader("Access-Control-Max-Age", "3600");
         }
 

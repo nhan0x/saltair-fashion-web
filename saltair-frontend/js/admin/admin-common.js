@@ -185,47 +185,38 @@ window.AdminUI = (function () {
       try {
         await API.post('/api/auth/logout', {});
       } catch (_) {}
-      window.location.href = '../auth/login.html';
+      window.location.replace('../auth/login.html');
     });
   }
 
+  function redirectToAccessDenied(reason) {
+    const qs = new URLSearchParams();
+    if (reason) qs.set('reason', reason);
+    window.location.replace(`access-denied.html?${qs.toString()}`);
+  }
+
   async function init(activeKey) {
-    renderSidebar(activeKey);
     const userEl = document.getElementById('admUserBadge');
     try {
-      const me = await API.get('/api/auth/me');
-      if (!me.authenticated || !me.user) {
-        showAlert(
-          'Phiên đăng nhập chưa có. Vui lòng <a href="../auth/login.html" style="text-decoration:underline;font-weight:700;">đăng nhập bằng tài khoản ADMIN</a> để thao tác dữ liệu.',
-          'warn'
-        );
-        if (userEl) userEl.innerHTML = '<a href="../auth/login.html" class="adm-btn adm-btn--sm adm-btn--primary">Đăng nhập Admin</a>';
+      const session = await API.get('/api/admin/session', { silent: true });
+      if (!session || !session.authorized || !session.user || session.user.role !== 'ADMIN') {
+        redirectToAccessDenied('unauthenticated');
         return { ready: false, offline: false, user: null };
       }
-      if (me.user.role !== 'ADMIN') {
-        showAlert(
-          'Tài khoản hiện tại không có quyền Quản trị viên (ADMIN). <a href="../index.html" style="text-decoration:underline;font-weight:700;">Quay về cửa hàng</a>.',
-          'error'
-        );
-        return { ready: false, offline: false, user: me.user };
-      }
+
+      document.body.classList.add('adm-authorized');
+      renderSidebar(activeKey);
       if (userEl) {
-        userEl.innerHTML = `<span>Xin chào, <strong>${esc(me.user.fullName)}</strong> (${esc(me.user.email)})</span>`;
+        userEl.innerHTML = `<span>Xin chào, <strong>${esc(session.user.fullName)}</strong> (${esc(session.user.email)})</span>`;
       }
-      return { ready: true, offline: false, user: me.user };
+      return { ready: true, offline: false, user: session.user };
     } catch (err) {
-      if (err && err.status) {
-        showAlert(
-          `Backend gặp lỗi (<strong>HTTP ${err.status}</strong>): ${esc(err.message)}. Kiểm tra log Tomcat hoặc cấu trúc database MySQL.`,
-          'error'
-        );
-        if (userEl) userEl.innerHTML = `<span class="badge badge--red">Lỗi HTTP ${err.status}</span>`;
+      if (err && err.status === 401) {
+        redirectToAccessDenied('unauthenticated');
+      } else if (err && err.status === 403) {
+        redirectToAccessDenied('forbidden');
       } else {
-        showAlert(
-          `Chưa kết nối được <code>saltair-backend</code> tại <strong>${esc(window.SALTAIR_CONFIG?.API_BASE)}</strong>. Hãy chạy Tomcat và deploy <code>saltair.war</code> để tải dữ liệu thật từ MySQL.`,
-          'info'
-        );
-        if (userEl) userEl.innerHTML = '<span class="badge badge--yellow">API Offline</span>';
+        redirectToAccessDenied('offline');
       }
       return { ready: false, offline: !err?.status, user: null };
     }

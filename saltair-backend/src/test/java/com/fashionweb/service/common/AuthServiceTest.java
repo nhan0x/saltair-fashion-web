@@ -1,5 +1,7 @@
 package com.fashionweb.service.common;
 
+import com.fashionweb.model.common.Role;
+import com.fashionweb.model.common.User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -75,5 +77,19 @@ class AuthServiceTest {
         Map<String, String> errors = check("MatKhau@2026", "MatKhau@2025");
         assertEquals("Mật khẩu nhập lại không khớp.", errors.get("confirm"));
         assertEquals(1, errors.size());
+    }
+
+    @Test
+    @DisplayName("Kiểm tra phân quyền quản trị (chưa đăng nhập / khách hàng / admin)")
+    void checkAdminAccess() {
+        assertEquals(AuthService.AdminAccessStatus.UNAUTHENTICATED, service.checkAdminAccess(null));
+
+        User customer = new User();
+        customer.setRole(Role.CUSTOMER);
+        assertEquals(AuthService.AdminAccessStatus.FORBIDDEN, service.checkAdminAccess(customer));
+
+        User admin = new User();
+        admin.setRole(Role.ADMIN);
+        assertEquals(AuthService.AdminAccessStatus.ALLOWED, service.checkAdminAccess(admin));
     }
 }
