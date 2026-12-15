@@ -1,5 +1,6 @@
-import java.io.File;
-import java.io.FileInputStream;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -7,13 +8,20 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * Tự động nạp dữ liệu thống kê mẫu (90 khách hàng, ~511 đơn hàng, ~986 chi tiết đơn,
- * 240 đánh giá, 130 yêu thích) vào MySQL cho Dashboard Admin SALTAIR.
+ * Tự động đồng bộ CSDL MySQL cho SALTAIR (chạy an toàn nhiều lần trên cả Windows & macOS):
+ *  1. Kiểm tra kết nối MySQL theo db.properties; tự thêm allowPublicKeyRetrieval=true&useSSL=false nếu thiếu.
+ *     Nếu sai mật khẩu, tự thử các mật khẩu phổ biến (rỗng, root, 123456...) hoặc hỏi trực tiếp và lưu lại db.properties.
+ *  2. Nếu chưa có database saltair hoặc chưa có bảng/sản phẩm (hoặc truyền --reset-db), tự động nạp saltair.sql.
+ *  3. Tự động nạp dữ liệu thống kê mẫu (90 khách hàng, ~511 đơn hàng, ~986 chi tiết đơn, 240 đánh giá, 130 yêu thích)
+ *     nếu chưa có SADM% (hoặc truyền --force / --reset-db).
  *
- * - An toàn khi chạy nhiều lần: nếu đã có dữ liệu SADM% thì tự bỏ qua (trừ khi truyền --force).
- * - Đọc trực tiếp kết nối từ saltair-backend/src/main/resources/db.properties.
+ * Mã thoát (exit code):
+ *  - 0  : Hoàn tất bình thường.
+ *  - 10 : Hoàn tất và đã cập nhật db.properties (script khởi động sẽ tự cập nhật lại db.properties trong saltair.war).
  */
 public class SeedDemoAnalytics {
+    private static final int EXIT_DB_PROPS_UPDATED = 10;
+
     static class VariantInfo {
         int variantId, productId;
         String productName, colorName, sizeName, image;
@@ -21,37 +29,389 @@ public class SeedDemoAnalytics {
     }
 
     public static void main(String[] args) {
-        boolean force = false;
+        boolean forceSeed = false;
+        boolean resetDb = false;
+        boolean checkSqlOnly = false;
         String propPath = "saltair-backend/src/main/resources/db.properties";
+        String sqlPath = "saltair-backend/sql/saltair.sql";
+
         for (String a : args) {
-            if ("--force".equalsIgnoreCase(a)) force = true;
-            else if (a.endsWith(".properties")) propPath = a;
+            if ("--force".equalsIgnoreCase(a) || "reseed".equalsIgnoreCase(a)) {
+                forceSeed = true;
+            } else if ("--reset-db".equalsIgnoreCase(a) || "resetdb".equalsIgnoreCase(a)) {
+                resetDb = true;
+                forceSeed = true;
+            } else if ("--check-sql".equalsIgnoreCase(a)) {
+                checkSqlOnly = true;
+            } else if (a.endsWith(".properties")) {
+                propPath = a;
+            } else if (a.endsWith(".sql")) {
+                sqlPath = a;
+            }
+        }
+
+        if (checkSqlOnly) {
+            try {
+                List<String> stmts = parseSqlFile(new File(sqlPath));
+                System.out.println("[CHECK-SQL] Parsed " + stmts.size() + " SQL statements from " + sqlPath);
+            } catch (Exception e) {
+                System.err.println("[CHECK-SQL] Failed: " + e.getMessage());
+                System.exit(1);
+            }
+            return;
         }
 
         File propFile = new File(propPath);
         if (!propFile.exists()) {
-            System.out.println("[SEED] Khong tim thay " + propPath + " — bo qua nap du lieu mau.");
+            System.out.println("[DB-SYNC] Khong tim thay " + propPath + " — bo qua dong bo CSDL.");
             return;
         }
 
         Properties props = new Properties();
-        try (FileInputStream fis = new FileInputStream(propFile)) {
-            props.load(fis);
+        try (InputStreamReader reader = new InputStreamReader(new FileInputStream(propFile), StandardCharsets.UTF_8)) {
+            props.load(reader);
         } catch (Exception e) {
-            System.out.println("[SEED] Khong doc duoc db.properties: " + e.getMessage());
+            System.out.println("[DB-SYNC] Khong doc duoc db.properties: " + e.getMessage());
             return;
         }
 
-        String url = props.getProperty("db.url", "");
-        String user = props.getProperty("db.username", "root");
+        String origUrl = props.getProperty("db.url", "").trim();
+        String user = props.getProperty("db.username", "root").trim();
         String pass = props.getProperty("db.password", "");
-        if (url.isBlank()) {
-            System.out.println("[SEED] db.url dang de trong — bo qua nap du lieu mau.");
+        if (origUrl.isBlank()) {
+            System.out.println("[DB-SYNC] db.url dang de trong — bo qua dong bo CSDL.");
             return;
         }
 
+        boolean propsChanged = false;
+        String url = ensureSafeMysqlParams(origUrl);
+        if (!url.equals(origUrl)) {
+            propsChanged = true;
+        }
+
+        String dbName = extractDatabaseName(url);
+        String serverUrl = stripDatabaseName(url);
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException ignored) {
+        }
+
+        // 1. Kết nối tới MySQL Server (tự thử mật khẩu phổ biến hoặc hỏi người dùng nếu sai)
+        String[] resolvedCreds = resolveMySqlCredentials(serverUrl, user, pass);
+        if (resolvedCreds == null) {
+            System.out.println("[DB-SYNC] Canh bao: Khong ket noi duoc MySQL. Hay kiem tra MySQL dang chay va db.properties.");
+            return;
+        }
+        if (!resolvedCreds[0].equals(user) || !resolvedCreds[1].equals(pass)) {
+            user = resolvedCreds[0];
+            pass = resolvedCreds[1];
+            propsChanged = true;
+        }
+
+        if (propsChanged) {
+            saveDbProperties(propFile, url, user, pass);
+            System.out.println("[DB-SYNC] Da tu dong cap nhat db.properties voi thong tin ket noi MySQL hop le.");
+        }
+
+        // 2. Kiểm tra schema & dữ liệu gốc (saltair.sql)
+        boolean needImportBase = resetDb;
+        if (!needImportBase) {
+            needImportBase = !isBaseSchemaReady(url, user, pass);
+        }
+
+        if (needImportBase) {
+            File sqlFile = new File(sqlPath);
+            if (!sqlFile.exists()) {
+                System.out.println("[DB-SYNC] Khong tim thay file " + sqlPath + " de nap CSDL goc.");
+                return;
+            }
+            System.out.println("[DB-SYNC] Dang tu dong nap CSDL goc tu " + sqlFile.getName() + " (15 bang + san pham + tai khoan mau)...");
+            if (!importSqlFile(serverUrl, user, pass, sqlFile, dbName)) {
+                System.out.println("[DB-SYNC] Loi khi nap " + sqlFile.getName() + ".");
+                return;
+            }
+            System.out.println("[DB-SYNC] Da nap xong CSDL goc (" + dbName + ")!");
+        } else {
+            System.out.println("[DB-SYNC] CSDL goc (" + dbName + ") da san sang.");
+        }
+
+        // 3. Nạp dữ liệu thống kê demo cho Dashboard Admin (an toàn khi chạy nhiều lần)
+        seedDemoAnalytics(url, user, pass, forceSeed);
+
+        if (propsChanged) {
+            System.exit(EXIT_DB_PROPS_UPDATED);
+        }
+    }
+
+    private static String ensureSafeMysqlParams(String url) {
+        String updated = url;
+        if (!updated.contains("allowPublicKeyRetrieval=")) {
+            updated += (updated.contains("?") ? "&" : "?") + "allowPublicKeyRetrieval=true";
+        }
+        if (!updated.contains("useSSL=")) {
+            updated += (updated.contains("?") ? "&" : "?") + "useSSL=false";
+        }
+        return updated;
+    }
+
+    private static String extractDatabaseName(String url) {
+        int q = url.indexOf('?');
+        String base = (q >= 0) ? url.substring(0, q) : url;
+        int schemeIdx = base.indexOf("://");
+        if (schemeIdx < 0) return "saltair";
+        int slashIdx = base.indexOf('/', schemeIdx + 3);
+        if (slashIdx < 0 || slashIdx == base.length() - 1) return "saltair";
+        return base.substring(slashIdx + 1);
+    }
+
+    private static String stripDatabaseName(String url) {
+        int q = url.indexOf('?');
+        String base = (q >= 0) ? url.substring(0, q) : url;
+        String query = (q >= 0) ? url.substring(q) : "";
+        int schemeIdx = base.indexOf("://");
+        if (schemeIdx < 0) return url;
+        int slashIdx = base.indexOf('/', schemeIdx + 3);
+        if (slashIdx < 0) return base + "/" + query;
+        return base.substring(0, slashIdx + 1) + query;
+    }
+
+    private static String[] resolveMySqlCredentials(String serverUrl, String user, String pass) {
+        SQLException lastErr = null;
+        try (Connection ignored = DriverManager.getConnection(serverUrl, user, pass)) {
+            return new String[]{user, pass};
+        } catch (SQLException e) {
+            lastErr = e;
+        }
+
+        // Nếu không phải lỗi sai mật khẩu (ví dụ MySQL chưa bật), dừng ngay tránh chờ lâu
+        if (!isAuthError(lastErr)) {
+            System.out.println("[DB-SYNC] Khong ket noi duoc cong MySQL: " + lastErr.getMessage());
+            return null;
+        }
+
+        // Thử các mật khẩu local phổ biến trên Windows (XAMPP, Laragon, MySQL Installer)
+        String[] commonPasswords = {"", "root", "123456", "admin", "12345678", "password", "mysql"};
+        for (String candidate : commonPasswords) {
+            if (candidate.equals(pass)) continue;
+            try (Connection ignored = DriverManager.getConnection(serverUrl, user, candidate)) {
+                System.out.println("[DB-SYNC] Tu dong nhan dien mat khau MySQL thanh cong cho user '" + user + "'.");
+                return new String[]{user, candidate};
+            } catch (SQLException ignored) {
+            }
+        }
+
+        // Hỏi trực tiếp người dùng nếu đang chạy trong terminal tương tác
+        Console console = System.console();
+        if (console != null) {
+            System.out.println();
+            System.out.println("[DB-SYNC] Mat khau MySQL trong db.properties chua khop voi may cua ban.");
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                String inputUser = console.readLine("  Nhap MySQL username [mac dinh: %s]: ", user);
+                if (inputUser != null && !inputUser.trim().isEmpty()) {
+                    user = inputUser.trim();
+                }
+                char[] pwChars = console.readPassword("  Nhap MySQL password cho '%s' (Enter neu de trong): ", user);
+                String inputPass = (pwChars != null) ? new String(pwChars) : "";
+                try (Connection ignored = DriverManager.getConnection(serverUrl, user, inputPass)) {
+                    System.out.println("[DB-SYNC] Ket noi MySQL thanh cong!");
+                    return new String[]{user, inputPass};
+                } catch (SQLException e) {
+                    System.out.println("  [LOI] Dang nhap MySQL that bai (lan " + attempt + "/3): " + e.getMessage());
+                }
+            }
+        } else {
+            System.out.println("[DB-SYNC] Sai mat khau MySQL cho user '" + user + "'. Hay cap nhat db.password trong db.properties.");
+        }
+        return null;
+    }
+
+    private static boolean isAuthError(SQLException e) {
+        if (e == null) return false;
+        int code = e.getErrorCode();
+        String msg = e.getMessage() != null ? e.getMessage().toLowerCase(Locale.ROOT) : "";
+        return code == 1045 || msg.contains("access denied");
+    }
+
+    private static void saveDbProperties(File propFile, String url, String user, String pass) {
+        String content = "# Cau hinh ket noi MySQL (tu dong tao/cap nhat boi start-saltair)\n"
+                + "db.url=" + url + "\n"
+                + "db.username=" + user + "\n"
+                + "db.password=" + pass + "\n";
+        try {
+            Files.writeString(propFile.toPath(), content, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            System.out.println("[DB-SYNC] Canh bao: Khong ghi duoc db.properties: " + e.getMessage());
+        }
+    }
+
+    private static boolean isBaseSchemaReady(String url, String user, String pass) {
+        try (Connection con = DriverManager.getConnection(url, user, pass);
+             Statement st = con.createStatement()) {
+            try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM products")) {
+                if (!rs.next() || rs.getInt(1) == 0) {
+                    return false;
+                }
+            }
+            try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM users")) {
+                if (!rs.next() || rs.getInt(1) == 0) {
+                    return false;
+                }
+            }
+            try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM product_variants")) {
+                if (!rs.next() || rs.getInt(1) == 0) {
+                    return false;
+                }
+            }
+            try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM orders")) {
+                rs.next();
+            }
+            return true;
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    private static boolean importSqlFile(String serverUrl, String user, String pass, File sqlFile, String dbName) {
+        try {
+            List<String> statements = parseSqlFile(sqlFile);
+            try (Connection con = DriverManager.getConnection(serverUrl, user, pass);
+                 Statement st = con.createStatement()) {
+                int executed = 0;
+                for (String sql : statements) {
+                    if (sql.isEmpty()) continue;
+                    st.execute(sql);
+                    executed++;
+                }
+                System.out.println("[DB-SYNC] Da thuc thi " + executed + " cau lenh SQL cho CSDL '" + dbName + "'.");
+                return true;
+            }
+        } catch (Exception e) {
+            System.out.println("[DB-SYNC] Loi thuc thi saltair.sql: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Tách file SQL chuẩn UTF-8 thành từng câu lệnh độc lập:
+     * bỏ qua comment (-- ..., # ..., /* ... *\/) và giữ nguyên dấu ';' bên trong chuỗi nháy đơn/kép.
+     */
+    static List<String> parseSqlFile(File sqlFile) throws IOException {
+        String raw = Files.readString(sqlFile.toPath(), StandardCharsets.UTF_8);
+        if (!raw.isEmpty() && raw.charAt(0) == '\uFEFF') {
+            raw = raw.substring(1); // Bỏ UTF-8 BOM nếu có
+        }
+
+        List<String> statements = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        int len = raw.length();
+        boolean inSingle = false;
+        boolean inDouble = false;
+        boolean inBacktick = false;
+        boolean inLineComment = false;
+        boolean inBlockComment = false;
+
+        for (int i = 0; i < len; i++) {
+            char c = raw.charAt(i);
+            char next = (i + 1 < len) ? raw.charAt(i + 1) : '\0';
+
+            if (inLineComment) {
+                if (c == '\n') {
+                    inLineComment = false;
+                    current.append('\n');
+                }
+                continue;
+            }
+            if (inBlockComment) {
+                if (c == '*' && next == '/') {
+                    inBlockComment = false;
+                    i++;
+                }
+                continue;
+            }
+            if (inSingle) {
+                current.append(c);
+                if (c == '\\' && i + 1 < len) {
+                    current.append(next);
+                    i++;
+                } else if (c == '\'') {
+                    if (next == '\'') {
+                        current.append(next);
+                        i++;
+                    } else {
+                        inSingle = false;
+                    }
+                }
+                continue;
+            }
+            if (inDouble) {
+                current.append(c);
+                if (c == '\\' && i + 1 < len) {
+                    current.append(next);
+                    i++;
+                } else if (c == '"') {
+                    if (next == '"') {
+                        current.append(next);
+                        i++;
+                    } else {
+                        inDouble = false;
+                    }
+                }
+                continue;
+            }
+            if (inBacktick) {
+                current.append(c);
+                if (c == '`') {
+                    inBacktick = false;
+                }
+                continue;
+            }
+
+            // Bắt đầu comment ngoài chuỗi
+            if (c == '-' && next == '-' && (i + 2 >= len || Character.isWhitespace(raw.charAt(i + 2)))) {
+                inLineComment = true;
+                i++;
+                continue;
+            }
+            if (c == '#') {
+                inLineComment = true;
+                continue;
+            }
+            if (c == '/' && next == '*') {
+                inBlockComment = true;
+                i++;
+                continue;
+            }
+
+            if (c == '\'') {
+                inSingle = true;
+                current.append(c);
+            } else if (c == '"') {
+                inDouble = true;
+                current.append(c);
+            } else if (c == '`') {
+                inBacktick = true;
+                current.append(c);
+            } else if (c == ';') {
+                String stmt = current.toString().trim();
+                if (!stmt.isEmpty()) {
+                    statements.add(stmt);
+                }
+                current.setLength(0);
+            } else {
+                current.append(c);
+            }
+        }
+
+        String tail = current.toString().trim();
+        if (!tail.isEmpty()) {
+            statements.add(tail);
+        }
+        return statements;
+    }
+
+    private static void seedDemoAnalytics(String url, String user, String pass, boolean force) {
         try (Connection con = DriverManager.getConnection(url, user, pass)) {
-            // Kiểm tra bảng orders & product_variants đã được tạo từ saltair.sql chưa
             try (Statement st = con.createStatement();
                  ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM orders WHERE order_code LIKE 'SADM%'")) {
                 rs.next();
@@ -61,7 +421,7 @@ public class SeedDemoAnalytics {
                     return;
                 }
             } catch (SQLException e) {
-                System.out.println("[SEED] Bang CSDL chua duoc tao (hay chay saltair-backend/sql/saltair.sql truoc).");
+                System.out.println("[SEED] Bang CSDL chua san sang: " + e.getMessage());
                 return;
             }
 
@@ -94,7 +454,7 @@ public class SeedDemoAnalytics {
                 }
             }
             if (variants.isEmpty()) {
-                System.out.println("[SEED] Chua co san pham trong DB — hay chay saltair.sql truoc.");
+                System.out.println("[SEED] Chua co san pham trong DB — bo qua nap du lieu thong ke.");
                 con.rollback();
                 return;
             }

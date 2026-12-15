@@ -52,19 +52,41 @@ else
   echo "[2/5] Đã có sẵn saltair.war (muốn build lại Java: ./start-saltair.command rebuild)"
 fi
 
-# 2b. Tự động nạp dữ liệu thống kê demo vào MySQL (chỉ nạp 1 lần nếu chưa có; truyền 'reseed' để nạp lại)
+# 2b. Tự động đồng bộ CSDL MySQL (tự nạp saltair.sql + dữ liệu thống kê demo; hỗ trợ 'reseed' / 'resetdb')
 SEED_SRC="$BE_DIR/sql/SeedDemoAnalytics.java"
+SQL_FILE="$BE_DIR/sql/saltair.sql"
 MYSQL_JAR="$(ls "$BE_DIR"/target/saltair/WEB-INF/lib/mysql-connector-j-*.jar 2>/dev/null | head -n 1 || true)"
+if [ -z "$MYSQL_JAR" ]; then
+  MYSQL_JAR="$(find "$HOME/.m2/repository/com/mysql/mysql-connector-j" -name 'mysql-connector-j-*.jar' 2>/dev/null | head -n 1 || true)"
+fi
 if [ -f "$SEED_SRC" ] && [ -n "$MYSQL_JAR" ] && command -v javac >/dev/null 2>&1; then
   SEED_OUT="/tmp/saltair-seed"
   mkdir -p "$SEED_OUT"
   SEED_FLAG=""
   if [ "${1:-}" = "reseed" ]; then
     SEED_FLAG="--force"
+  elif [ "${1:-}" = "resetdb" ]; then
+    SEED_FLAG="--reset-db"
   fi
-  if javac -encoding UTF-8 -cp "$MYSQL_JAR" -d "$SEED_OUT" "$SEED_SRC" >/dev/null 2>&1; then
-    java -Dfile.encoding=UTF-8 -cp "$SEED_OUT:$MYSQL_JAR" SeedDemoAnalytics $SEED_FLAG "$DB_PROP" || true
+  if javac -encoding UTF-8 -cp "$MYSQL_JAR" -d "$SEED_OUT" "$SEED_SRC"; then
+    set +e
+    java -Dfile.encoding=UTF-8 -cp "$SEED_OUT:$MYSQL_JAR" SeedDemoAnalytics $SEED_FLAG "$DB_PROP" "$SQL_FILE"
+    SEED_RC=$?
+    set -e
+    if [ "$SEED_RC" = "10" ]; then
+      echo "[OK] Đã cập nhật db.properties và sẽ đồng bộ vào saltair.war."
+    fi
   fi
+fi
+
+# Luôn đồng bộ db.properties hiện tại vào trong saltair.war (chỉ mất <0.5 giây)
+if [ -f "$DB_PROP" ] && [ -f "$WAR_FILE" ] && command -v jar >/dev/null 2>&1; then
+  WAR_PATCH_DIR="/tmp/saltair-war-patch"
+  rm -rf "$WAR_PATCH_DIR"
+  mkdir -p "$WAR_PATCH_DIR/WEB-INF/classes"
+  cp "$DB_PROP" "$WAR_PATCH_DIR/WEB-INF/classes/db.properties"
+  jar uf "$WAR_FILE" -C "$WAR_PATCH_DIR" WEB-INF/classes/db.properties >/dev/null 2>&1 || true
+  rm -rf "$WAR_PATCH_DIR"
 fi
 
 # 3. Tự động tìm Tomcat (ưu tiên CATALINA_HOME -> .tomcat -> Homebrew -> các thư mục phổ biến)

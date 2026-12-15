@@ -30,13 +30,14 @@ saltair-fashion-web/
 
 ## Hướng dẫn chạy mỗi ngày
 
-### Chạy nhanh 1 click
-- **Trên macOS (`.command`):**
-  - Chạy trong Terminal tại thư mục gốc: `./start-saltair.command` (hoặc `./start-saltair.command rebuild` khi sửa Java), hoặc **nhấn đúp** `start-saltair.command` trong Finder.
-  - Dừng tất cả: `./stop-saltair.command` (hoặc nhấn đúp `stop-saltair.command`).
+### Chạy nhanh 1 click (tự động build, tải Maven/Tomcat nếu thiếu & đồng bộ CSDL MySQL)
 - **Trên Windows (`.bat`):**
-  - Double-click **`start-saltair.bat`** (hoặc `start-saltair.bat rebuild` khi sửa Java).
+  - Double-click **`start-saltair.bat`** — tự tìm JDK/MySQL/Maven/Tomcat (tự tải Maven & Tomcat portable nếu máy chưa cài), tự nạp `saltair.sql` + dữ liệu thống kê demo vào MySQL nếu chưa có, rồi mở trình duyệt.
+  - Tham số dòng lệnh tùy chọn: `start-saltair.bat rebuild` (build lại Java), `start-saltair.bat reseed` (nạp lại dữ liệu thống kê demo), `start-saltair.bat resetdb` (xóa và nạp lại toàn bộ `saltair.sql` + dữ liệu demo).
   - Double-click **`stop-saltair.bat`** để tắt cả Backend và Frontend.
+- **Trên macOS (`.command`):**
+  - Chạy trong Terminal tại thư mục gốc: `./start-saltair.command` (hỗ trợ `rebuild`, `reseed`, `resetdb`), hoặc **nhấn đúp** `start-saltair.command` trong Finder.
+  - Dừng tất cả: `./stop-saltair.command` (hoặc nhấn đúp `stop-saltair.command`).
 
 ### 1. Chạy thủ công Backend (`saltair-backend`)
 - Đảm bảo **MySQL 8** đang chạy và đã nạp `saltair-backend/sql/saltair.sql`.
