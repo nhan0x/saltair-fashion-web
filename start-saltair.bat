@@ -313,7 +313,16 @@ if errorlevel 1 (
     exit /b 1
 )
 
-start "SALTAIR Backend - Tomcat" cmd /k "set "JAVA_HOME=%JAVA_HOME%" && set "CATALINA_HOME=%TOMCAT_HOME%" && set "CATALINA_BASE=%TOMCAT_HOME%" && cd /d "%TOMCAT_HOME%\bin" && call catalina.bat run"
+set "TOMCAT_RUNNER=%TEMP%\saltair-run-tomcat.bat"
+(
+    echo @echo off
+    echo set "JAVA_HOME=%JAVA_HOME%"
+    echo set "CATALINA_HOME=%TOMCAT_HOME%"
+    echo set "CATALINA_BASE=%TOMCAT_HOME%"
+    echo cd /d "%TOMCAT_HOME%\bin"
+    echo call catalina.bat run
+) > "%TOMCAT_RUNNER%"
+start "SALTAIR Backend - Tomcat" cmd /k ""%TOMCAT_RUNNER%""
 
 REM --- 5. Khoi dong Frontend Static Server tren cong 5500 ---
 echo [5/6] Dang khoi dong Frontend tai http://localhost:%FE_PORT% ...
@@ -324,12 +333,20 @@ for /f "tokens=5" %%P in ('netstat -ano 2^>nul ^| findstr ":%FE_PORT% " ^| finds
 )
 ping -n 2 127.0.0.1 >nul
 
+set "FE_RUNNER=%TEMP%\saltair-run-fe.bat"
 set "FE_STARTED=0"
+
+REM Thu Python that (bo qua stub gia cua Microsoft Store)
 where python >nul 2>&1
 if not errorlevel 1 (
-    python -c "import http.server" >nul 2>&1
+    python -c "import http.server; print('OK')" 2>nul | findstr "OK" >nul
     if not errorlevel 1 (
-        start "SALTAIR Frontend - Port %FE_PORT%" cmd /k "cd /d "%FE_DIR%" && python -m http.server %FE_PORT%"
+        (
+            echo @echo off
+            echo cd /d "%FE_DIR%"
+            echo python -m http.server %FE_PORT%
+        ) > "%FE_RUNNER%"
+        start "SALTAIR Frontend - Port %FE_PORT%" cmd /k ""%FE_RUNNER%""
         set "FE_STARTED=1"
     )
 )
@@ -337,78 +354,72 @@ if not errorlevel 1 (
 if "%FE_STARTED%"=="0" (
     where py >nul 2>&1
     if not errorlevel 1 (
-        start "SALTAIR Frontend - Port %FE_PORT%" cmd /k "cd /d "%FE_DIR%" && py -3 -m http.server %FE_PORT%"
-        set "FE_STARTED=1"
+        py -3 -c "import http.server; print('OK')" 2>nul | findstr "OK" >nul
+        if not errorlevel 1 (
+            (
+                echo @echo off
+                echo cd /d "%FE_DIR%"
+                echo py -3 -m http.server %FE_PORT%
+            ) > "%FE_RUNNER%"
+            start "SALTAIR Frontend - Port %FE_PORT%" cmd /k ""%FE_RUNNER%""
+            set "FE_STARTED=1"
+        )
     )
 )
 
 if "%FE_STARTED%"=="0" (
     where npx >nul 2>&1
     if not errorlevel 1 (
-        start "SALTAIR Frontend - Port %FE_PORT%" cmd /k "cd /d "%FE_DIR%" && npx --yes http-server -p %FE_PORT% -c-1"
+        (
+            echo @echo off
+            echo cd /d "%FE_DIR%"
+            echo npx --yes http-server -p %FE_PORT% -c-1
+        ) > "%FE_RUNNER%"
+        start "SALTAIR Frontend - Port %FE_PORT%" cmd /k ""%FE_RUNNER%""
         set "FE_STARTED=1"
     )
 )
 
-if "%FE_STARTED%"=="0" (
-    if exist "%JAVA_HOME%\bin\jwebserver.exe" (
-        start "SALTAIR Frontend - Port %FE_PORT%" cmd /k ""%JAVA_HOME%\bin\jwebserver.exe" -b 127.0.0.1 -p %FE_PORT% -d "%FE_DIR%""
-        set "FE_STARTED=1"
+REM Kiem tra cong 5500 da thuc su mo chua (neu chua -> chuyen sang Java Static Server)
+set "FE_LISTENING=0"
+if "%FE_STARTED%"=="1" (
+    for /l %%W in (1,1,4) do (
+        if "!FE_LISTENING!"=="0" (
+            for /f "tokens=5" %%P in ('netstat -ano 2^>nul ^| findstr ":%FE_PORT% " ^| findstr "LISTENING"') do set "FE_LISTENING=1"
+            if "!FE_LISTENING!"=="0" ping -n 2 127.0.0.1 >nul
+        )
     )
 )
 
-if "%FE_STARTED%"=="0" (
-    echo       Khong co Python/Node.js — dang khoi dong Static Server bang Java 17 tich hop...
+if "%FE_LISTENING%"=="0" (
+    echo       Dang dung Java 17 Static Server tich hop cho Frontend ^(cong %FE_PORT%^)...
+    taskkill /fi "WINDOWTITLE eq SALTAIR Frontend - Port %FE_PORT%*" /t /f >nul 2>&1
+    set "FE_SRV_SRC=%BE_DIR%\sql\SaltairStaticServer.java"
     set "FE_SRV_DIR=%TEMP%\saltair-fe-srv"
     if not exist "!FE_SRV_DIR!" mkdir "!FE_SRV_DIR!"
-    (
-        echo import com.sun.net.httpserver.*;
-        echo import java.io.*;
-        echo import java.net.*;
-        echo import java.nio.file.*;
-        echo public class SaltairStaticServer {
-        echo   public static void main^(String[] args^) throws Exception {
-        echo     Path root = Path.of^(args[0]^).toAbsolutePath^(^).normalize^(^);
-        echo     int port = Integer.parseInt^(args[1]^);
-        echo     HttpServer s = HttpServer.create^(new InetSocketAddress^(port^), 0^);
-        echo     s.createContext^("/", ex -^> {
-        echo       String p = URLDecoder.decode^(ex.getRequestURI^(^).getPath^(^), "UTF-8"^);
-        echo       if ^(p.equals^("/"^)^) p = "/index.html";
-        echo       Path f = root.resolve^(p.substring^(1^)^).normalize^(^);
-        echo       if ^(f.startsWith^(root^) == false ^|^| Files.isRegularFile^(f^) == false^) {
-        echo         byte[] msg = "404 Not Found".getBytes^(^);
-        echo         ex.sendResponseHeaders^(404, msg.length^);
-        echo         ex.getResponseBody^(^).write^(msg^); ex.close^(^); return;
-        echo       }
-        echo       String ct = Files.probeContentType^(f^);
-        echo       String fn = f.getFileName^(^).toString^(^).toLowerCase^(^);
-        echo       if ^(fn.endsWith^(".js"^)^) ct = "application/javascript; charset=utf-8";
-        echo       else if ^(fn.endsWith^(".css"^)^) ct = "text/css; charset=utf-8";
-        echo       else if ^(fn.endsWith^(".html"^)^) ct = "text/html; charset=utf-8";
-        echo       else if ^(fn.endsWith^(".svg"^)^) ct = "image/svg+xml";
-        echo       else if ^(fn.endsWith^(".webp"^)^) ct = "image/webp";
-        echo       else if ^(ct == null^) ct = "application/octet-stream";
-        echo       ex.getResponseHeaders^(^).set^("Content-Type", ct^);
-        echo       byte[] data = Files.readAllBytes^(f^);
-        echo       ex.sendResponseHeaders^(200, data.length^);
-        echo       ex.getResponseBody^(^).write^(data^); ex.close^(^);
-        echo     }^);
-        echo     s.start^(^);
-        echo     System.out.println^("SALTAIR Frontend running at http://localhost:" + port^);
-        echo   }
-        echo }
-    ) > "!FE_SRV_DIR!\SaltairStaticServer.java"
-    javac -encoding UTF-8 -d "!FE_SRV_DIR!" "!FE_SRV_DIR!\SaltairStaticServer.java" >nul 2>&1
+    "%JAVA_HOME%\bin\javac.exe" -encoding UTF-8 -d "!FE_SRV_DIR!" "!FE_SRV_SRC!"
     if not errorlevel 1 (
-        start "SALTAIR Frontend - Port %FE_PORT%" cmd /k "java -cp "!FE_SRV_DIR!" SaltairStaticServer "%FE_DIR%" %FE_PORT%"
+        (
+            echo @echo off
+            echo "%JAVA_HOME%\bin\java.exe" -Dfile.encoding=UTF-8 -cp "!FE_SRV_DIR!" SaltairStaticServer "%FE_DIR%" %FE_PORT%
+        ) > "%FE_RUNNER%"
+        start "SALTAIR Frontend - Port %FE_PORT%" cmd /k ""%FE_RUNNER%""
         set "FE_STARTED=1"
+        for /l %%W in (1,1,5) do (
+            if "!FE_LISTENING!"=="0" (
+                for /f "tokens=5" %%P in ('netstat -ano 2^>nul ^| findstr ":%FE_PORT% " ^| findstr "LISTENING"') do set "FE_LISTENING=1"
+                if "!FE_LISTENING!"=="0" ping -n 2 127.0.0.1 >nul
+            )
+        )
     )
 )
 
-if "%FE_STARTED%"=="0" (
-    echo [LOI] Khong the khoi dong server Frontend!
+if "%FE_LISTENING%"=="0" (
+    echo [LOI] Cong Frontend %FE_PORT% chua mo duoc! Hay xem cua so "SALTAIR Frontend - Port %FE_PORT%" de kiem tra loi.
     pause
     exit /b 1
+) else (
+    echo [OK] Frontend da chay on dinh tai http://localhost:%FE_PORT%
 )
 
 REM --- 6. Cho Backend API san sang (toi da 45 giay) ---
