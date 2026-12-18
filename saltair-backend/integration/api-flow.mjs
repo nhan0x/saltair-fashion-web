@@ -72,12 +72,13 @@ const sql = (q) =>
   execSync(`docker exec ${DB} mysql -uroot -p${DB_PASSWORD} saltair -N -B -e "${q}"`, { stdio: ['ignore', 'pipe', 'ignore'] })
     .toString().trim();
 
-function tokenFromLog(email) {
+// Mã OTP trong log dev-mail (auth.devCode=true): "[DEV] Mail tới <email>: Mã xác minh Saltair: 123456"
+function otpFromLog(email) {
   const log = execSync(`docker logs ${BACKEND} 2>&1`, { maxBuffer: 64 * 1024 * 1024 }).toString();
   const at = log.lastIndexOf(`Mail tới ${email}`);
   if (at < 0) return null;
-  const m = /token=([A-Za-z0-9_\-%.]+)/.exec(log.slice(at, at + 3000));
-  return m ? decodeURIComponent(m[1]) : null;
+  const m = /Mã xác minh Saltair: (\d{6})/.exec(log.slice(at, at + 600));
+  return m ? m[1] : null;
 }
 
 async function main() {
@@ -119,40 +120,72 @@ async function main() {
   check('gzip: Content-Encoding = gzip', (gz.headers.get('content-encoding') || '') === 'gzip');
 
   // ---------------------------------------------------------------- 2. đăng ký không ràng buộc Gmail
-  section('2. Đăng ký: không bắt buộc @gmail.com');
+  section('2. Đăng ký: không bắt buộc @gmail.com, bước 1 gửi OTP');
   const domains = ['yahoo.com', 'outlook.com', 'congty.vn', 'gmail.com', 'fpt.edu.vn'];
+  const password = `Pass#${RUN}9`;
   const accounts = [];
+  const regClients = [];
   for (const d of domains) {
     const email = `it.${RUN}.${d.replace(/\./g, '-')}@${d}`;
-    const r = await anon.post('/api/auth/register', { email, fullName: `Khach IT ${d}` });
-    check(`đăng ký @${d} thành công`, r.status === 200 && r.json?.success === true, `status=${r.status} ${r.text.slice(0, 120)}`);
+    const c = make(); // mỗi lượt đăng ký là một phiên riêng (đăng ký chờ OTP nằm trong phiên)
+    const r = await c.post('/api/auth/register', { email, fullName: `Khach IT ${d}`, password });
+    check(`đăng ký @${d}: trả yêu cầu nhập OTP`, r.status === 200 && r.json?.otpRequired === true && r.json?.email === email, `status=${r.status} ${r.text.slice(0, 120)}`);
     accounts.push(email);
+    regClients.push(c);
   }
-  const noGmailMsg = await anon.post('/api/auth/register', { email: `it.${RUN}.x@hotmail.com`, fullName: 'Khach' });
+  check('chưa nhập OTP thì CHƯA tạo tài khoản trong MySQL', Number(sql(`select count(*) from users where email='${accounts[0]}'`)) === 0);
+  const noGmailMsg = await make().post('/api/auth/register', { email: `it.${RUN}.x@hotmail.com`, fullName: 'Khach', password });
   check('không còn thông báo "đăng ký bằng Gmail"', !/Gmail/i.test(noGmailMsg.text), noGmailMsg.text.slice(0, 160));
   for (const bad of ['khongco-a-cong', 'a b@x.com', '@x.com', 'a@@x.com', 'a@x']) {
-    const r = await anon.post('/api/auth/register', { email: bad, fullName: 'Khach' });
+    const r = await make().post('/api/auth/register', { email: bad, fullName: 'Khach', password });
     check(`email sai định dạng "${bad}" vẫn bị từ chối`, r.status === 400 && !!r.json?.errors?.email, `status=${r.status}`);
   }
-  // Email chưa đặt mật khẩu: đăng ký lại chỉ gửi lại link (BUG-S01), không báo lỗi và không chiếm tài khoản
-  const resend = await anon.post('/api/auth/register', { email: accounts[0].toUpperCase(), fullName: 'Khach' });
-  check('đăng ký lại email chưa đặt mật khẩu: gửi lại link (200)', resend.status === 200, `status=${resend.status}`);
-  const noName = await anon.post('/api/auth/register', { email: `it.${RUN}.noname@yahoo.com`, fullName: '' });
+  const noName = await make().post('/api/auth/register', { email: `it.${RUN}.noname@yahoo.com`, fullName: '', password });
   check('thiếu họ tên bị từ chối', noName.status === 400 && !!noName.json?.errors?.fullName);
+  const shortPw = await make().post('/api/auth/register', { email: `it.${RUN}.shortpw@yahoo.com`, fullName: 'Khach', password: '123' });
+  check('mật khẩu quá ngắn bị từ chối', shortPw.status === 400 && !!shortPw.json?.errors?.password);
+  const tooFast = await regClients[0].post('/api/auth/register', { email: accounts[0], fullName: 'Khach', password });
+  check('gửi lại OTP quá nhanh (<60s) bị chặn', tooFast.status === 400, `status=${tooFast.status}`);
+  const tooFast2 = await regClients[0].post('/api/auth/resend-otp', {});
+  check('nút "Gửi lại mã" cũng bị chặn trong 60s', tooFast2.status === 400, `status=${tooFast2.status}`);
 
-  // ---------------------------------------------------------------- 3. đặt mật khẩu + đăng nhập
-  section('3. Đặt mật khẩu qua link, đăng nhập');
+  // ---------------------------------------------------------------- 3. nhập OTP -> đăng nhập luôn
+  section('3. Nhập OTP: tạo tài khoản và đăng nhập luôn');
   const email = accounts[0];
+  const reg = regClients[0];
   await new Promise((r) => setTimeout(r, 1500)); // mail gửi ở luồng nền
-  const token = tokenFromLog(email);
-  check('lấy được link đặt mật khẩu từ log dev-mail', !!token);
-  const password = `Pass#${RUN}9`;
-  const setPw = await anon.post('/api/auth/reset-password', { token, password, confirm: password });
-  check('đặt mật khẩu bằng token', setPw.status === 200, setPw.text.slice(0, 120));
-  const dup = await anon.post('/api/auth/register', { email: email.toUpperCase(), fullName: 'Khach' });
-  check('đăng ký trùng email đã có mật khẩu (khác hoa/thường) bị từ chối', dup.status === 400 && !!dup.json?.errors?.email, `status=${dup.status}`);
-  const reuse = await anon.post('/api/auth/reset-password', { token, password, confirm: password });
-  check('token dùng lại lần 2 bị từ chối', reuse.status === 400);
+  const otp = otpFromLog(email);
+  check('lấy được mã OTP 6 số từ log dev-mail', /^\d{6}$/.test(otp || ''));
+  const noPending = await make().post('/api/auth/verify-otp', { otp: otp || '000000' });
+  check('phiên khác (không đăng ký) không dùng được mã', noPending.status === 400 && !!noPending.json?.errors?.otp);
+  const wrongOtp = otp === '000000' ? '111111' : '000000';
+  const wrong = await reg.post('/api/auth/verify-otp', { otp: wrongOtp });
+  check('mã sai bị từ chối, báo số lần còn lại', wrong.status === 400 && /còn 4 lần/.test(wrong.json?.errors?.otp || ''), wrong.text.slice(0, 140));
+  const fmt = await reg.post('/api/auth/verify-otp', { otp: 'abc' });
+  check('mã không phải 6 chữ số bị từ chối', fmt.status === 400 && !!fmt.json?.errors?.otp);
+  const ok = await reg.post('/api/auth/verify-otp', { otp });
+  check('mã đúng = 200, đăng nhập luôn với role CUSTOMER', ok.status === 200 && ok.json?.user?.role === 'CUSTOMER' && ok.json?.user?.email === email, ok.text.slice(0, 140));
+  check('cookie phiên có Path=/ (chạy được sau proxy Netlify)', ok.setCookie.some((c) => /JSESSIONID=/.test(c) && /Path=\/(;|$)/i.test(c)), ok.setCookie.join(' | '));
+  const meReg = await reg.get('/api/auth/me');
+  check('/api/auth/me: đã đăng nhập ngay sau khi nhập OTP', meReg.json?.authenticated === true && meReg.json?.user?.email === email);
+  check('sau OTP tài khoản có trong MySQL, có mật khẩu băm', Number(sql(`select count(*) from users where email='${email}' and password_hash is not null`)) === 1);
+  const again = await reg.post('/api/auth/verify-otp', { otp });
+  check('mã đã dùng không dùng lại được', again.status === 400);
+  const dup = await make().post('/api/auth/register', { email: email.toUpperCase(), fullName: 'Khach', password });
+  check('đăng ký trùng email đã có tài khoản (khác hoa/thường) bị từ chối', dup.status === 400 && !!dup.json?.errors?.email, `status=${dup.status}`);
+
+  // khóa sau 5 lần sai
+  const lock = make();
+  const lockEmail = `it.${RUN}.lock@yahoo.com`;
+  await lock.post('/api/auth/register', { email: lockEmail, fullName: 'Khach', password });
+  await new Promise((r) => setTimeout(r, 1500));
+  const lockOtp = otpFromLog(lockEmail);
+  let last = null;
+  for (let i = 0; i < 5; i++) last = await lock.post('/api/auth/verify-otp', { otp: '000001' });
+  check('sai 5 lần thì bị khóa, phải đăng ký lại', last.status === 400 && /đăng ký lại/.test(last.json?.errors?.otp || ''), last.text.slice(0, 140));
+  const afterLock = await lock.post('/api/auth/verify-otp', { otp: lockOtp });
+  check('sau khi bị khóa mã không còn dùng được', afterLock.status === 400);
+  check('đăng ký bị khóa KHÔNG tạo tài khoản', Number(sql(`select count(*) from users where email='${lockEmail}'`)) === 0);
 
   const user = make();
   const bad = await user.post('/api/auth/login', { email, password: 'sai-mat-khau' });

@@ -5,6 +5,7 @@ import com.fashionweb.model.common.Role;
 import com.fashionweb.model.common.User;
 import com.fashionweb.service.common.AuthService;
 import com.fashionweb.service.common.PasswordResetService;
+import com.fashionweb.service.common.RegistrationOtpService;
 import com.fashionweb.service.common.ValidationException;
 import com.fashionweb.service.customer.CartService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,7 +23,9 @@ import java.util.Map;
  * REST API xác thực:
  * - GET  /api/auth/me
  * - POST /api/auth/login
- * - POST /api/auth/register
+ * - POST /api/auth/register      (gửi mã OTP 6 số tới email)
+ * - POST /api/auth/verify-otp    (nhập đúng mã: tạo tài khoản và đăng nhập luôn)
+ * - POST /api/auth/resend-otp    (gửi lại mã)
  * - POST /api/auth/logout
  * - POST /api/auth/forgot-password
  * - GET  /api/auth/reset-password?token=...
@@ -33,6 +36,7 @@ public class AuthApiServlet extends HttpServlet {
 
     private final AuthService authService = new AuthService();
     private final PasswordResetService resetService = new PasswordResetService();
+    private final RegistrationOtpService otpService = new RegistrationOtpService();
     private final CartService cartService = new CartService();
 
     @Override
@@ -63,6 +67,8 @@ public class AuthApiServlet extends HttpServlet {
             switch (seg) {
                 case "login" -> handleLogin(req, resp, body);
                 case "register" -> handleRegister(req, resp, body);
+                case "verify-otp" -> handleVerifyOtp(req, resp, body);
+                case "resend-otp" -> ApiUtil.ok(resp, otpResponse(otpService.resend(req.getSession(false))));
                 case "logout" -> {
                     HttpSession s = req.getSession(false);
                     if (s != null) s.invalidate();
@@ -90,6 +96,11 @@ public class AuthApiServlet extends HttpServlet {
 
     private void handleLogin(HttpServletRequest req, HttpServletResponse resp, JsonNode body) throws IOException {
         User u = authService.login(ApiUtil.str(body, "email"), ApiUtil.str(body, "password"));
+        startSession(req, resp, u);
+    }
+
+    /** Tạo phiên đăng nhập mới cho u (đổi session id, gộp giỏ hàng khách, ghi nhận Admin) rồi trả user + số món trong giỏ. */
+    private void startSession(HttpServletRequest req, HttpServletResponse resp, User u) throws IOException {
         HttpSession old = req.getSession(false);
         Map<Integer, Integer> guestLines = null;
         if (old != null) {
@@ -114,15 +125,29 @@ public class AuthApiServlet extends HttpServlet {
     }
 
     private void handleRegister(HttpServletRequest req, HttpServletResponse resp, JsonNode body) throws IOException {
-        User u = authService.register(ApiUtil.str(body, "email"), ApiUtil.str(body, "fullName"));
-        String baseUrl = resolveFrontendBase(req, body);
-        resetService.sendSetPasswordLink(u, baseUrl);
-        ApiUtil.ok(resp, Map.of("success", true, "user", u,
-                "message", "Đăng ký thành công! Vui lòng kiểm tra email để đặt mật khẩu."));
+        RegistrationOtpService.Sent sent = otpService.start(req.getSession(true),
+                ApiUtil.str(body, "email"), ApiUtil.str(body, "fullName"), ApiUtil.str(body, "password"));
+        ApiUtil.ok(resp, otpResponse(sent));
+    }
+
+    private void handleVerifyOtp(HttpServletRequest req, HttpServletResponse resp, JsonNode body) throws IOException {
+        User u = otpService.verify(req.getSession(false), ApiUtil.str(body, "otp"));
+        startSession(req, resp, u);
+    }
+
+    private static Map<String, Object> otpResponse(RegistrationOtpService.Sent sent) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("success", true);
+        out.put("otpRequired", true);
+        out.put("email", sent.email());
+        out.put("expiresInSeconds", sent.expiresInSeconds());
+        out.put("resendAfterSeconds", sent.resendAfterSeconds());
+        out.put("message", "Mã xác minh đã được gửi tới " + sent.email() + ".");
+        return out;
     }
 
     /**
-     * Địa chỉ gốc của giao diện để ghép liên kết trong mail. Chỉ nhận frontendBaseUrl / Origin thuộc danh sách được phép
+     * Địa chỉ gốc của giao diện để ghép liên kết trong mail quên mật khẩu. Chỉ nhận frontendBaseUrl / Origin thuộc danh sách được phép
      * ({@link FrontendOrigins}); địa chỉ lạ bị bỏ qua để mail không chứa liên kết sang trang của người khác.
      */
     private String resolveFrontendBase(HttpServletRequest req, JsonNode body) {

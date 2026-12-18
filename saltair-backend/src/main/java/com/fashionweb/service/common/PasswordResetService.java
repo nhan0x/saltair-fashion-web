@@ -41,22 +41,13 @@ public class PasswordResetService {
         if (user == null) {
             return;
         }
-        sendLink(user, baseUrl, false);
+        sendLink(user, baseUrl);
     }
 
     /**
-     * Đăng ký: gửi link đặt mật khẩu lần đầu tới email của tài khoản vừa đăng ký (hoặc tài khoản khách vãng lai).
-     * Dùng chung token và trang auth/reset-password.html với Quên mật khẩu.
+     * Tạo token mới (vô hiệu token cũ của user) rồi gửi mail chứa link đặt lại mật khẩu.
      */
-    public void sendSetPasswordLink(User user, String baseUrl) {
-        sendLink(user, baseUrl, true);
-    }
-
-    /**
-     * Tạo token mới (vô hiệu token cũ của user) rồi gửi mail chứa link. Dùng chung cho Quên mật khẩu và Đăng ký;
-     * newAccount chỉ đổi tiêu đề và lời dẫn trong mail.
-     */
-    private void sendLink(User user, String baseUrl, boolean newAccount) {
+    private void sendLink(User user, String baseUrl) {
         String e = user.getEmail();
         String token = newToken();
         resetDAO.invalidateAllForUser(user.getId());
@@ -64,24 +55,12 @@ public class PasswordResetService {
 
         String link = baseUrl + RESET_PAGE + "?token=" + token;
         String validity = " (có hiệu lực trong " + TOKEN_MINUTES + " phút, chỉ dùng được một lần):\n\n";
-        String subject;
-        String body;
-        if (newAccount) {
-            subject = "Hoàn tất đăng ký Saltair";
-            body = "Chào " + user.getFullName() + ",\n\n"
-                    + "Email này vừa được dùng để đăng ký tài khoản Saltair.\n"
-                    + "Bấm link sau để tự đặt mật khẩu và hoàn tất đăng ký" + validity
-                    + link + "\n\n"
-                    + "Sau khi đặt mật khẩu, bạn xem được cả các đơn đã đặt trước đây bằng email này.\n"
-                    + "Nếu không phải bạn đăng ký, hãy bỏ qua mail này: không ai đăng nhập được khi chưa đặt mật khẩu.\n";
-        } else {
-            subject = "Đặt lại mật khẩu Saltair";
-            body = "Chào " + user.getFullName() + ",\n\n"
-                    + "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản Saltair của bạn.\n"
-                    + "Bấm link sau để đặt mật khẩu mới" + validity
-                    + link + "\n\n"
-                    + "Nếu không phải bạn yêu cầu, hãy bỏ qua mail này. Mật khẩu của bạn vẫn không thay đổi.\n";
-        }
+        String subject = "Đặt lại mật khẩu Saltair";
+        String body = "Chào " + user.getFullName() + ",\n\n"
+                + "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu tài khoản Saltair của bạn.\n"
+                + "Bấm link sau để đặt mật khẩu mới" + validity
+                + link + "\n\n"
+                + "Nếu không phải bạn yêu cầu, hãy bỏ qua mail này. Mật khẩu của bạn vẫn không thay đổi.\n";
         MailUtil.sendAsync(e, subject, body);
     }
 

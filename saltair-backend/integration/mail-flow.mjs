@@ -1,4 +1,4 @@
-// Test toàn bộ luồng GỬI MAIL của backend qua SMTP thật (giao thức SMTP), không dùng tài khoản Gmail thật.
+// Test toàn bộ luồng GỬI MAIL (OTP đăng ký, quên mật khẩu, xác nhận đơn, cảnh báo admin) của backend qua SMTP thật (giao thức SMTP), không dùng tài khoản Gmail thật.
 //
 // Cần một "SMTP giả" nhận mail và ghi ra file JSON-lines (mỗi dòng: {from,to,raw}); xem smtp-sink trong tài liệu test.
 // Backend phải cấu hình MAIL_HOST/MAIL_PORT trỏ vào SMTP giả và AUTH_DEV_CODE=false (để mail được gửi thật, không chỉ ghi log).
@@ -80,37 +80,52 @@ const sql = (q) => execSync(`docker exec ${DB} mysql -uroot -p${DB_PASSWORD} sal
 async function main() {
   const anon = client();
 
-  // ------------------------------------------------------------ 1. Đăng ký -> mail link đặt mật khẩu
-  section('1. Đăng ký: mail link đặt mật khẩu tới đúng người nhận');
+  // ------------------------------------------------------------ 1. Đăng ký -> mail OTP
+  section('1. Đăng ký: mail mã OTP tới đúng người nhận, nhập OTP là đăng nhập luôn');
   const email = `phuc.${RUN}@mailforspam.com`;
-  const reg = await anon.post('/api/auth/register', { email, fullName: 'Đỗ Gia Phúc', frontendBaseUrl: FRONTEND });
-  check('đăng ký email @mailforspam.com = 200', reg.status === 200 && reg.json?.success === true, reg.text.slice(0, 120));
-  const m1 = await waitMail((m) => m.subject.includes('Hoàn tất đăng ký') && m.to.includes(email));
-  check('mail đăng ký ĐÃ được gửi qua SMTP', !!m1);
+  const pw = `Mk#${RUN}x9`;
+  const regC = client();
+  const reg = await regC.post('/api/auth/register', { email, fullName: 'Đỗ Gia Phúc', password: pw });
+  check('đăng ký email @mailforspam.com = 200, yêu cầu nhập OTP', reg.status === 200 && reg.json?.otpRequired === true, reg.text.slice(0, 120));
+  const m1 = await waitMail((m) => m.subject.startsWith('Mã xác minh Saltair') && m.to.includes(email));
+  check('mail OTP ĐÃ được gửi qua SMTP', !!m1);
   check('người nhận (To) đúng email đăng ký', m1?.to.includes(email));
   check('envelope RCPT TO đúng', m1?.rcpt.some((r) => r.includes(email)));
-  check('tiêu đề tiếng Việt có dấu giải mã đúng', m1?.subject === 'Hoàn tất đăng ký Saltair', m1?.subject);
   check('người gửi hiển thị tên Saltair', /Saltair/.test(m1?.from || ''), m1?.from);
   check('nội dung UTF-8 (chào đúng họ tên có dấu)', m1?.body.includes('Chào Đỗ Gia Phúc'), (m1?.body || '').slice(0, 80));
-  check('link dẫn đúng trang đặt mật khẩu của frontend', m1?.body.includes(`${FRONTEND}/auth/reset-password.html?token=`), (m1?.body || '').slice(0, 300));
-  const tok1 = m1 && tokenOf(m1);
-  check('mail có token', !!tok1);
+  const otp = /Mã xác minh Saltair: (\d{6})/.exec(m1?.subject || '')?.[1];
+  check('tiêu đề có mã 6 số', !!otp, m1?.subject);
+  check('nội dung mail có đúng mã đó và thời hạn 10 phút', !!otp && m1.body.includes(otp) && m1.body.includes('10 phút'));
+  check('mail KHÔNG còn link đặt mật khẩu', !/token=|reset-password/.test(m1?.body || ''));
+  check('chưa nhập OTP: chưa có tài khoản trong MySQL', Number(sql(`select count(*) from users where email='${email}'`)) === 0);
 
-  // link trong mail dùng được thật sự
-  const valid = await anon.get(`/api/auth/reset-password?token=${encodeURIComponent(tok1)}`);
-  check('token trong mail còn hiệu lực', valid.json?.valid === true);
-  const pw = `Mk#${RUN}x9`;
-  const set = await anon.post('/api/auth/reset-password', { token: tok1, password: pw, confirm: pw });
-  check('đặt mật khẩu bằng link trong mail', set.status === 200, set.text.slice(0, 100));
+  const wrongOtp = otp === '000000' ? '111111' : '000000';
+  const wrong = await regC.post('/api/auth/verify-otp', { otp: wrongOtp });
+  check('mã sai bị từ chối', wrong.status === 400, wrong.text.slice(0, 100));
+  const okv = await regC.post('/api/auth/verify-otp', { otp });
+  check('nhập đúng OTP = 200, đăng nhập luôn', okv.status === 200 && okv.json?.user?.email === email, okv.text.slice(0, 100));
+  const me = await regC.get('/api/auth/me');
+  check('/api/auth/me: đã đăng nhập', me.json?.authenticated === true);
   const login = await client().post('/api/auth/login', { email, password: pw });
-  check('đăng nhập được bằng mật khẩu vừa đặt', login.status === 200 && login.json?.user?.email === email);
+  check('lần sau đăng nhập được bằng email + mật khẩu đã nhập lúc đăng ký', login.status === 200);
 
-  // ------------------------------------------------------------ 2. Bảo mật link
-  section('2. Link trong mail không bị chèn địa chỉ lạ');
+  // gửi lại mã: bị chặn trong 60s (không spam mail)
+  const spamC = client();
+  const spamEmail = `spam.${RUN}@yahoo.com`;
+  await spamC.post('/api/auth/register', { email: spamEmail, fullName: 'Khach', password: pw });
+  await waitMail((m) => m.to.includes(spamEmail));
+  const n0 = inbox().length;
+  const rs = await spamC.post('/api/auth/resend-otp', {});
+  await sleep(1200);
+  check('gửi lại mã trong 60s bị chặn và KHÔNG gửi thêm mail', rs.status === 400 && inbox().length === n0, rs.text.slice(0, 100));
+
+  // ------------------------------------------------------------ 2. (bỏ) bảo mật link
+  section('2. Mỗi lượt đăng ký chỉ gửi đúng 1 mail OTP');
+  check('chỉ có 1 mail OTP cho email vừa đăng ký', inbox().filter((m) => m.subject.startsWith('Mã xác minh') && m.to.includes(email)).length === 1);
   const evilEmail = `evil.${RUN}@yahoo.com`;
-  await anon.post('/api/auth/register', { email: evilEmail, fullName: 'Khach', frontendBaseUrl: 'https://evil.example.com' });
+  await client().post('/api/auth/register', { email: evilEmail, fullName: 'Khach', password: pw, frontendBaseUrl: 'https://evil.example.com' });
   const mEvil = await waitMail((m) => m.to.includes(evilEmail));
-  check('frontendBaseUrl lạ bị bỏ qua (link không trỏ sang evil.example.com)', !!mEvil && !mEvil.body.includes('evil.example.com'), (mEvil?.body || '').slice(0, 200));
+  check('địa chỉ lạ trong request không lọt vào mail', !!mEvil && !mEvil.body.includes('evil.example.com'));
 
   // ------------------------------------------------------------ 3. Quên mật khẩu
   section('3. Quên mật khẩu');
@@ -126,7 +141,8 @@ async function main() {
   check('mail đặt lại mật khẩu đã gửi tới đúng email', !!m2);
   check('tiêu đề "Đặt lại mật khẩu Saltair"', m2?.subject === 'Đặt lại mật khẩu Saltair', m2?.subject);
   const tok2 = m2 && tokenOf(m2);
-  check('token mới khác token cũ', !!tok2 && tok2 !== tok1);
+  const tok1 = null;
+  check('mail quên mật khẩu có token', !!tok2);
   const newPw = `Mk#${RUN}y8`;
   const reset = await anon.post('/api/auth/reset-password', { token: tok2, password: newPw, confirm: newPw });
   check('đặt lại mật khẩu bằng link trong mail', reset.status === 200, reset.text.slice(0, 100));

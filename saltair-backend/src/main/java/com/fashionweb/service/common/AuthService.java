@@ -87,9 +87,9 @@ public class AuthService {
 
     /** Việc cần làm khi có người đăng ký bằng một email (xem {@link #decideRegister}). */
     public enum RegisterAction {
-        /** Email chưa có tài khoản: tạo tài khoản chưa có mật khẩu rồi gửi link đặt mật khẩu. */
+        /** Email chưa có tài khoản: tạo tài khoản có mật khẩu sau khi khách nhập đúng mã OTP. */
         CREATE_AND_SEND_LINK,
-        /** Email là tài khoản khách vãng lai (chưa có mật khẩu): chỉ gửi link, KHÔNG đổi gì trên tài khoản. */
+        /** Email là tài khoản khách vãng lai (chưa có mật khẩu): chỉ đặt mật khẩu sau khi đúng mã OTP, giữ nguyên thông tin cũ. */
         SEND_LINK,
         /** Email đã có tài khoản dùng được (có mật khẩu) hoặc là Admin. */
         ALREADY_REGISTERED
@@ -111,27 +111,27 @@ public class AuthService {
         return RegisterAction.SEND_LINK;
     }
 
+    /** Thông tin đăng ký đã kiểm tra hợp lệ, chờ khách nhập đúng mã OTP rồi mới ghi vào database. */
+    public record RegistrationDraft(String email, String fullName, String passwordHash) {
+    }
+
     /**
-     * Đăng ký tài khoản CUSTOMER bằng họ tên và email. Lỗi theo từng ô: email, fullName.
+     * Bước 1 của đăng ký: kiểm tra email, họ tên, mật khẩu (KHÔNG ghi database). Lỗi theo từng ô: email, fullName, password.
      *
-     * <p>Không nhận mật khẩu ở bước này: trả về tài khoản (chưa có mật khẩu) để Servlet gửi link đặt mật khẩu tới email.
-     * Chỉ người mở được hộp thư mới đặt được mật khẩu, nên:
+     * <p>Tài khoản chỉ được tạo sau khi khách nhập đúng mã OTP gửi tới email ({@link #completeRegistration}), nên:
      * <ul>
      *   <li>đăng ký bằng email của khách vãng lai không chiếm được tài khoản đó (sửa BUG-S01);</li>
-     *   <li>đăng ký trước bằng email của người khác cũng không đăng nhập được, nên đơn khách đó đặt sau này vẫn an toàn.</li>
+     *   <li>đăng ký bằng email của người khác không đi tiếp được vì không có mã.</li>
      * </ul>
-     * Tài khoản khách vãng lai giữ nguyên họ tên cũ cho tới khi chủ email đặt mật khẩu.
      */
-    public User register(String email, String fullName) {
+    public RegistrationDraft prepareRegistration(String email, String fullName, String password) {
         Map<String, String> errors = new LinkedHashMap<>();
         String e = null;
-        User existing = null;
-        RegisterAction action = null;
         try {
             e = normalizeEmail(email);
-            existing = userDAO.findByEmail(e);
-            action = decideRegister(existing, existing != null && userDAO.findPasswordHash(existing.getId()) != null);
-            if (action == RegisterAction.ALREADY_REGISTERED) {
+            User existing = userDAO.findByEmail(e);
+            if (decideRegister(existing, existing != null && userDAO.findPasswordHash(existing.getId()) != null)
+                    == RegisterAction.ALREADY_REGISTERED) {
                 errors.put("email", "Email này đã có tài khoản. Hãy đăng nhập hoặc dùng \"Quên mật khẩu\".");
             }
         } catch (ValidationException ex) {
@@ -143,19 +143,33 @@ public class AuthService {
         } else if (name.length() > 100) {
             errors.put("fullName", "Họ tên tối đa 100 ký tự.");
         }
+        checkNewPassword(password, password, errors);
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
         }
-        if (action == RegisterAction.SEND_LINK) {
-            return existing;
-        }
+        return new RegistrationDraft(e, name, PasswordUtil.hash(password));
+    }
 
+    /**
+     * Bước 2 của đăng ký, gọi sau khi mã OTP đúng: tạo tài khoản CUSTOMER có mật khẩu. Email là khách vãng lai (đã có đơn,
+     * chưa có mật khẩu) thì giữ nguyên tài khoản, chỉ đặt mật khẩu để khách xem lại được đơn cũ. Email đã có tài khoản
+     * dùng được (hoặc của Admin) thì ném ValidationException field "email".
+     */
+    public User completeRegistration(RegistrationDraft d) {
+        User existing = userDAO.findByEmail(d.email());
+        RegisterAction action = decideRegister(existing, existing != null && userDAO.findPasswordHash(existing.getId()) != null);
+        if (action == RegisterAction.ALREADY_REGISTERED) {
+            throw new ValidationException("email", "Email này đã có tài khoản. Hãy đăng nhập hoặc dùng \"Quên mật khẩu\".");
+        }
+        if (action == RegisterAction.SEND_LINK) {
+            userDAO.updatePasswordHash(existing.getId(), d.passwordHash());
+            return userDAO.findById(existing.getId());
+        }
         User u = new User();
-        u.setEmail(e);
-        u.setFullName(name);
+        u.setEmail(d.email());
+        u.setFullName(d.fullName());
         u.setRole(Role.CUSTOMER);
-        int id = userDAO.insert(u, null);
-        return userDAO.findById(id);
+        return userDAO.findById(userDAO.insert(u, d.passwordHash()));
     }
 
     /**

@@ -586,21 +586,72 @@
     if (regForm) {
       const clone = regForm.cloneNode(true);
       regForm.parentNode.replaceChild(clone, regForm);
+      const otpForm = document.getElementById('registerOtpForm');
+      const otpInput = document.getElementById('registerOtpInput');
+      const resendBtn = document.getElementById('registerOtpResend');
+      let timer = null;
+
+      // Đếm ngược nút "Gửi lại mã" (server cũng chặn gửi lại trong 60 giây)
+      function startResendCountdown(seconds) {
+        clearInterval(timer);
+        let left = seconds;
+        const tick = () => {
+          resendBtn.disabled = left > 0;
+          resendBtn.style.opacity = left > 0 ? '0.5' : '1';
+          resendBtn.textContent = left > 0 ? `Gửi lại mã (${left}s)` : 'Gửi lại mã';
+          if (left-- <= 0) clearInterval(timer);
+        };
+        tick();
+        timer = setInterval(tick, 1000);
+      }
+
+      function showOtpStep(res) {
+        document.getElementById('registerOtpEmail').textContent = res.email;
+        clone.style.display = 'none';
+        otpForm.style.display = '';
+        otpInput.value = '';
+        otpInput.focus();
+        startResendCountdown(res.resendAfterSeconds || 60);
+      }
+
       clone.addEventListener('submit', async (e) => {
         e.preventDefault();
         const inputs = clone.querySelectorAll('input');
         const fullName = `${inputs[0]?.value || ''} ${inputs[1]?.value || ''}`.trim();
         const email = clone.querySelector('input[type="email"]')?.value.trim();
+        const password = document.getElementById('registerPassword')?.value;
         try {
-          const res = await API.post('/api/auth/register', {
-            email,
-            fullName,
-            frontendBaseUrl: window.location.origin,
-          });
-          alert(res.message || 'Đăng ký thành công! Vui lòng kiểm tra email để đặt mật khẩu.');
+          showOtpStep(await API.post('/api/auth/register', { email, fullName, password }));
         } catch (err) {
           alert(err.message || 'Không thể đăng ký.');
         }
+      });
+
+      otpForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await API.post('/api/auth/verify-otp', { otp: otpInput.value.trim() });
+          window.location.href = U('account/profile.html');
+        } catch (err) {
+          alert(err.message || 'Mã không đúng.');
+          otpInput.select();
+        }
+      });
+
+      resendBtn?.addEventListener('click', async () => {
+        try {
+          const res = await API.post('/api/auth/resend-otp', {});
+          startResendCountdown(res.resendAfterSeconds || 60);
+          alert('Đã gửi lại mã mới tới ' + res.email + '.');
+        } catch (err) {
+          alert(err.message || 'Không gửi lại được mã.');
+        }
+      });
+
+      document.getElementById('registerOtpBack')?.addEventListener('click', () => {
+        clearInterval(timer);
+        otpForm.style.display = 'none';
+        clone.style.display = '';
       });
     }
   }
