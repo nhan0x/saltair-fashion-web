@@ -12,3 +12,20 @@
   to = "https://saltair-backend-production.up.railway.app/saltair/assets/:splat"
   status = 200
   force = true
+
+# Cache file tĩnh: ảnh giữ 7 ngày; JS/CSS giữ 5 phút rồi kiểm tra lại ngầm (stale-while-revalidate),
+# vì tên file không có mã băm nên không dùng "immutable" để tránh khách thấy bản cũ sau khi deploy.
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=300, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=300, stale-while-revalidate=86400"

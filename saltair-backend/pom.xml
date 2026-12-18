@@ -33,6 +33,13 @@
             <version>9.7.0</version>
         </dependency>
 
+        <!-- Connection pool: tái dùng kết nối MySQL thay vì mở mới cho mỗi truy vấn -->
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>5.1.0</version>
+        </dependency>
+
         <!-- SMTP Email (Quên mật khẩu & thông báo đơn hàng) -->
         <dependency>
             <groupId>org.eclipse.angus</groupId>

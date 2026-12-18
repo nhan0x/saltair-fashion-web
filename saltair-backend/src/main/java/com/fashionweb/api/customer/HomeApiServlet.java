@@ -1,7 +1,9 @@
 package com.fashionweb.api.customer;
 
 import com.fashionweb.api.common.ApiUtil;
+import com.fashionweb.api.common.PublicCache;
 import com.fashionweb.model.common.AppConstant;
+import com.fashionweb.model.common.Product;
 import com.fashionweb.service.customer.AttributeService;
 import com.fashionweb.service.customer.BannerService;
 import com.fashionweb.service.customer.BlogService;
@@ -16,6 +18,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,15 +37,21 @@ public class HomeApiServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        // Dữ liệu trang chủ giống nhau với mọi khách: cache bộ nhớ 30 giây + cho CDN cache, thay vì chạy ~15 truy vấn mỗi lượt vào.
+        Map<String, Object> out = PublicCache.CATALOG.get("home", this::buildHome);
+        ApiUtil.okPublicCached(resp, out, PublicCache.TTL_SECONDS);
+    }
+
+    private Map<String, Object> buildHome() {
         double[] stats = reviewService.overallStats();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("banners", bannerService.findActive());
         out.put("categories", categoryService.findAll());
-        out.put("newProducts", productService.newest(12));
-        out.put("featuredProducts", productService.featured(12));
-        out.put("bestSellers", productService.bestSellers(12));
-        out.put("denimProducts", productService.search(null, "denim", null, null, null, null, "newest", 1, 10).getItems());
-        out.put("winterProducts", productService.search(null, "do-thu-dong", null, null, null, null, "newest", 1, 10).getItems());
+        out.put("newProducts", slim(productService.newest(12)));
+        out.put("featuredProducts", slim(productService.featured(12)));
+        out.put("bestSellers", slim(productService.bestSellers(12)));
+        out.put("denimProducts", slim(productService.search(null, "denim", null, null, null, null, "newest", 1, 10).getItems()));
+        out.put("winterProducts", slim(productService.search(null, "do-thu-dong", null, null, null, null, "newest", 1, 10).getItems()));
         out.put("colors", attributeService.findColors());
         out.put("sizes", attributeService.findSizes());
         out.put("vouchers", voucherService.findActive());
@@ -51,6 +60,12 @@ public class HomeApiServlet extends HttpServlet {
         out.put("reviewAvg", stats[1]);
         out.put("latestBlogs", blogService.latestPublished(4));
         out.put("shippingFee", AppConstant.SHIPPING_FEE);
-        ApiUtil.ok(resp, out);
+        return out;
+    }
+
+    /** Thẻ sản phẩm trên trang chủ không dùng mô tả dài nên bỏ đi cho nhẹ JSON. */
+    private static List<Product> slim(List<Product> products) {
+        PublicCache.slim(products);
+        return products;
     }
 }

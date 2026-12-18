@@ -8,6 +8,12 @@ mkdir -p "$CLASSES_DIR"
 PORT="${PORT:-8080}"
 sed -i "s/port=\"8080\"/port=\"${PORT}\"/g" /usr/local/tomcat/conf/server.xml
 
+# 1b. Bật nén gzip cho JSON/HTML/CSS/JS/SVG (JSON danh sách sản phẩm giảm khoảng 85% dung lượng)
+# Chỉ thêm một lần: container có thể được khởi động lại, chạy lại script này trên cùng server.xml.
+grep -q 'compression="on"' /usr/local/tomcat/conf/server.xml || \
+  sed -i '0,/protocol="HTTP\/1.1"/s//protocol="HTTP\/1.1" compression="on" compressionMinSize="1024" compressibleMimeType="application\/json,text\/html,text\/css,text\/javascript,application\/javascript,image\/svg+xml"/' /usr/local/tomcat/conf/server.xml
+grep -q 'compression="on"' /usr/local/tomcat/conf/server.xml || echo "[Saltair] WARN: khong bat duoc gzip"
+
 # 2. Generate db.properties from Railway MySQL env vars or explicit DB_* vars
 if [ -n "${DB_URL:-}" ] || [ -n "${MYSQLHOST:-}" ]; then
   MYSQL_HOST="${MYSQLHOST:-localhost}"

@@ -4,9 +4,11 @@ package com.fashionweb.service.common;
 import java.io.IOException;
 import java.io.InputStream;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 
 /**
  * Tạo kết nối MySQL và chạy transaction. Đọc thông tin từ db.properties trên classpath
@@ -49,9 +51,64 @@ public final class DBContext {
         T run(Connection con) throws SQLException;
     }
 
-    /** Kết nối mới cho mỗi lần gọi; DAO mở bằng try-with-resources nên luôn được đóng. */
+    /** Pool kết nối, tạo lười ở lần gọi đầu tiên để thiếu db.properties vẫn báo lỗi rõ ràng như trước. */
+    private static volatile HikariDataSource pool;
+
+    private static HikariDataSource pool() {
+        HikariDataSource p = pool;
+        if (p == null) {
+            synchronized (DBContext.class) {
+                p = pool;
+                if (p == null) {
+                    HikariConfig cfg = new HikariConfig();
+                    cfg.setPoolName("saltair-pool");
+                    cfg.setJdbcUrl(url());
+                    cfg.setUsername(username());
+                    cfg.setPassword(password());
+                    cfg.setMaximumPoolSize(intProp("db.pool.max", 10));
+                    cfg.setMinimumIdle(intProp("db.pool.minIdle", 2));
+                    cfg.setConnectionTimeout(10_000);
+                    cfg.setKeepaliveTime(120_000);   // giữ kết nối sống, tránh MySQL/Railway cắt kết nối rảnh
+                    cfg.setMaxLifetime(25 * 60_000L);
+                    cfg.setInitializationFailTimeout(-1); // không chặn khởi động nếu DB chưa sẵn sàng
+                    pool = p = new HikariDataSource(cfg);
+                }
+            }
+        }
+        return p;
+    }
+
+    private static int intProp(String key, int def) {
+        try {
+            return Integer.parseInt(PROPS.getProperty(key, String.valueOf(def)).trim());
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    /**
+     * Mượn kết nối từ pool; DAO mở bằng try-with-resources nên close() chỉ trả kết nối về pool (không đóng thật),
+     * kể cả autoCommit đã bị tắt trong transaction cũng được Hikari đặt lại khi trả về.
+     */
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(url(), username(), password());
+        return pool().getConnection();
+    }
+
+    /** Mở sẵn kết nối tối thiểu của pool khi ứng dụng khởi động (gọi từ WarmupListener). */
+    public static void warmUp() {
+        try (Connection con = getConnection()) {
+            con.isValid(2);
+        } catch (Exception ignored) {
+            // DB chưa sẵn sàng: request đầu tiên sẽ tự thử lại
+        }
+    }
+
+    /** Đóng pool khi ứng dụng dừng để không rò rỉ kết nối. */
+    public static void shutdown() {
+        HikariDataSource p = pool;
+        if (p != null) {
+            p.close();
+        }
     }
 
     /**

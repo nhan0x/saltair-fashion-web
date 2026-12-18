@@ -51,6 +51,20 @@ public final class ApiUtil {
         writeJson(resp, HttpServletResponse.SC_OK, body);
     }
 
+    /**
+     * Như {@link #ok} nhưng cho phép CDN (Netlify) và trình duyệt cache {@code seconds} giây, rồi tiếp tục phục vụ bản cũ
+     * trong lúc tải bản mới ngầm (stale-while-revalidate). CHỈ dùng cho dữ liệu công khai, không phụ thuộc người dùng.
+     */
+    public static void okPublicCached(HttpServletResponse resp, Object body, int seconds) throws IOException {
+        // Header phải đặt TRƯỚC khi ghi body: body lớn hơn buffer sẽ commit response và header đặt sau bị bỏ qua.
+        String policy = "public, max-age=0, s-maxage=" + seconds + ", stale-while-revalidate=" + (seconds * 2);
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.setContentType("application/json; charset=UTF-8");
+        resp.setHeader("Cache-Control", policy);
+        resp.setHeader("Netlify-CDN-Cache-Control", policy);
+        JSON.writeValue(resp.getOutputStream(), body);
+    }
+
     public static void writeError(HttpServletResponse resp, int status, String message) throws IOException {
         Map<String, Object> err = new LinkedHashMap<>();
         err.put("error", message);

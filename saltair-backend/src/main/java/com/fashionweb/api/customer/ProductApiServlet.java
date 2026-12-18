@@ -1,6 +1,7 @@
 package com.fashionweb.api.customer;
 
 import com.fashionweb.api.common.ApiUtil;
+import com.fashionweb.api.common.PublicCache;
 import com.fashionweb.model.common.AppConstant;
 import com.fashionweb.model.common.Page;
 import com.fashionweb.model.common.Product;
@@ -59,13 +60,20 @@ public class ProductApiServlet extends HttpServlet {
             int page = Math.max(1, ApiUtil.parseInt(req.getParameter("page"), 1));
             int pageSize = Math.min(60, Math.max(1, ApiUtil.parseInt(req.getParameter("pageSize"), AppConstant.PAGE_SIZE)));
 
-            Page<Product> result = productService.search(q, category, minPrice, maxPrice, color, size, sort, page, pageSize);
-            Map<String, Object> out = new LinkedHashMap<>();
-            out.put("page", result);
-            out.put("categories", categoryService.findAll());
-            out.put("colors", attributeService.findColors());
-            out.put("sizes", attributeService.findSizes());
-            ApiUtil.ok(resp, out);
+            // Dữ liệu công khai, không phụ thuộc người dùng: cache bộ nhớ 30 giây (khóa = toàn bộ tham số lọc) và
+            // cho CDN Netlify cache thêm. Bỏ mô tả dài khỏi từng sản phẩm vì thẻ sản phẩm không dùng tới.
+            String cacheKey = "products:" + req.getQueryString();
+            Map<String, Object> out = PublicCache.CATALOG.get(cacheKey, () -> {
+                Page<Product> result = productService.search(q, category, minPrice, maxPrice, color, size, sort, page, pageSize);
+                PublicCache.slim(result.getItems());
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("page", result);
+                m.put("categories", categoryService.findAll());
+                m.put("colors", attributeService.findColors());
+                m.put("sizes", attributeService.findSizes());
+                return m;
+            });
+            ApiUtil.okPublicCached(resp, out, PublicCache.TTL_SECONDS);
             return;
         }
 
