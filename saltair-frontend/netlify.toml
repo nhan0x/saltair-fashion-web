@@ -1,15 +1,14 @@
 [build]
   publish = "."
 
-# Sau khi deploy Backend lên Railway xong, bỏ dấu # và thay <YOUR-RAILWAY-URL> bằng domain Railway thật:
-# [[redirects]]
-#   from = "/api/*"
-#   to = "https://<YOUR-RAILWAY-URL>/saltair/api/:splat"
-#   status = 200
-#   force = true
-#
-# [[redirects]]
-#   from = "/assets/*"
-#   to = "https://<YOUR-RAILWAY-URL>/saltair/assets/:splat"
-#   status = 200
-#   force = true
+[[redirects]]
+  from = "/api/*"
+  to = "https://saltair-backend-production.up.railway.app/saltair/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/assets/*"
+  to = "https://saltair-backend-production.up.railway.app/saltair/assets/:splat"
+  status = 200
+  force = true
