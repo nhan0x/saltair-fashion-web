@@ -1,7 +1,11 @@
 // Cấu hình kết nối duy nhất giữa Frontend (saltair-frontend) và Backend (saltair-backend)
 window.SALTAIR_CONFIG = {
-  // Đổi URL này khi deploy lên server thật (VD: 'https://api.saltair.vn')
-  API_BASE: localStorage.getItem('saltair_api_base') || 'http://localhost:8080/saltair',
+  // Localhost dùng http://localhost:8080/saltair; khi deploy Netlify dùng cùng domain (proxy qua netlify.toml)
+  API_BASE:
+    localStorage.getItem('saltair_api_base') ||
+    (/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname) || window.location.protocol === 'file:'
+      ? 'http://localhost:8080/saltair'
+      : ''),
 };
 
 // Tự động nhận biết độ sâu thư mục module (depth 1: shop/, collections/, cart/, auth/, account/, blog/, info/, admin/)

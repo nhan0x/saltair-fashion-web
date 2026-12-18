@@ -1,0 +1,23 @@
+# Stage 1: Build saltair.war with Maven + JDK 17
+FROM maven:3.9-eclipse-temurin-17-alpine AS builder
+WORKDIR /build
+COPY saltair-backend/pom.xml ./pom.xml
+RUN mvn -q -B dependency:go-offline
+COPY saltair-backend/src ./src
+RUN mvn -q -B -DskipTests package
+
+# Stage 2: Run on Tomcat 11 + JDK 17 (Railway & Docker Compose ready)
+FROM tomcat:11.0-jdk17-temurin
+RUN rm -rf /usr/local/tomcat/webapps/*
+COPY --from=builder /build/target/saltair.war /tmp/saltair.war
+RUN mkdir -p /usr/local/tomcat/webapps/saltair \
+    && cd /usr/local/tomcat/webapps/saltair \
+    && jar -xf /tmp/saltair.war \
+    && rm -f /tmp/saltair.war
+
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
+    && chmod +x /usr/local/bin/docker-entrypoint.sh
+
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

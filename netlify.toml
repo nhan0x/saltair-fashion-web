@@ -1,0 +1,18 @@
+[build]
+  publish = "saltair-frontend"
+
+# Sau khi deploy Backend lên Railway xong, thay <YOUR-RAILWAY-URL> bằng domain Railway thật
+# (VD: https://saltair-backend-production.up.railway.app) để FE và API chạy cùng domain Netlify,
+# không dính CORS và không bị trình duyệt chặn Cookie đăng nhập!
+#
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://<YOUR-RAILWAY-URL>/saltair/api/:splat"
+#   status = 200
+#   force = true
+#
+# [[redirects]]
+#   from = "/assets/*"
+#   to = "https://<YOUR-RAILWAY-URL>/saltair/assets/:splat"
+#   status = 200
+#   force = true
