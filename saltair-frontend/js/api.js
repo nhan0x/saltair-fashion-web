@@ -368,6 +368,7 @@
             document.body?.hasAttribute('data-admin-page')
           ) {
             document.body.classList.remove('adm-authorized');
+            try { sessionStorage.removeItem('saltair_admin_auth'); } catch (_) {}
             const reason = res.status === 403 ? 'forbidden' : 'expired';
             window.location.replace(`access-denied.html?reason=${reason}`);
           }

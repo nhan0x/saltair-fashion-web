@@ -182,6 +182,7 @@ window.AdminUI = (function () {
     el.querySelectorAll('a.adm-nav-link').forEach((a) => a.addEventListener('click', closeDrawer));
 
     document.getElementById('admLogoutBtn')?.addEventListener('click', async () => {
+      clearAuthCache();
       try {
         await API.post('/api/auth/logout', {});
       } catch (_) {}
@@ -195,20 +196,78 @@ window.AdminUI = (function () {
     window.location.replace(`access-denied.html?${qs.toString()}`);
   }
 
+  // Nhớ kết quả xác thực admin trong tab này vài phút để chuyển trang không phải chờ một vòng gọi API mới.
+  // Chỉ để hiện giao diện nhanh: mọi API /api/admin/* vẫn được server kiểm quyền, và phiên vẫn được xác thực lại ngầm.
+  const AUTH_CACHE_KEY = 'saltair_admin_auth';
+  const AUTH_CACHE_MS = 5 * 60 * 1000;
+
+  function readAuthCache() {
+    try {
+      const c = JSON.parse(sessionStorage.getItem(AUTH_CACHE_KEY) || 'null');
+      if (c && c.user && c.user.role === 'ADMIN' && Date.now() - c.ts < AUTH_CACHE_MS) return c.user;
+    } catch (_) {}
+    return null;
+  }
+
+  function writeAuthCache(user) {
+    try {
+      sessionStorage.setItem(AUTH_CACHE_KEY, JSON.stringify({ user, ts: Date.now() }));
+    } catch (_) {}
+  }
+
+  function clearAuthCache() {
+    try {
+      sessionStorage.removeItem(AUTH_CACHE_KEY);
+    } catch (_) {}
+  }
+
+  function showAuthorized(activeKey, user, userEl) {
+    document.body.classList.add('adm-authorized');
+    renderSidebar(activeKey);
+    if (userEl) {
+      userEl.innerHTML = `<span>Xin chào, <strong>${esc(user.fullName)}</strong> (${esc(user.email)})</span>`;
+    }
+  }
+
   async function init(activeKey) {
     const userEl = document.getElementById('admUserBadge');
+
+    // Đường nhanh: vừa xác thực xong gần đây thì hiện giao diện ngay, kiểm tra lại phiên ở nền.
+    const cached = readAuthCache();
+    if (cached) {
+      showAuthorized(activeKey, cached, userEl);
+      API.get('/api/admin/session', { silent: true })
+        .then((s) => {
+          if (s && s.authorized && s.user && s.user.role === 'ADMIN') {
+            writeAuthCache(s.user);
+          } else {
+            clearAuthCache();
+            redirectToAccessDenied('unauthenticated');
+          }
+        })
+        .catch((err) => {
+          // Chỉ đá ra khi server khẳng định hết phiên / không đủ quyền; lỗi mạng tạm thời thì giữ nguyên trang.
+          if (err && err.status === 401) {
+            clearAuthCache();
+            redirectToAccessDenied('unauthenticated');
+          } else if (err && err.status === 403) {
+            clearAuthCache();
+            redirectToAccessDenied('forbidden');
+          }
+        });
+      return { ready: true, offline: false, user: cached };
+    }
+
     try {
       const session = await API.get('/api/admin/session', { silent: true });
       if (!session || !session.authorized || !session.user || session.user.role !== 'ADMIN') {
+        clearAuthCache();
         redirectToAccessDenied('unauthenticated');
         return { ready: false, offline: false, user: null };
       }
 
-      document.body.classList.add('adm-authorized');
-      renderSidebar(activeKey);
-      if (userEl) {
-        userEl.innerHTML = `<span>Xin chào, <strong>${esc(session.user.fullName)}</strong> (${esc(session.user.email)})</span>`;
-      }
+      writeAuthCache(session.user);
+      showAuthorized(activeKey, session.user, userEl);
       return { ready: true, offline: false, user: session.user };
     } catch (err) {
       if (err && err.status === 401) {
