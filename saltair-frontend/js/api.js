@@ -326,7 +326,8 @@
   /* ==================== SHARED REST API CLIENT ==================== */
   window.SaltairAPI = (function () {
     function base() {
-      return (window.SALTAIR_CONFIG?.API_BASE || 'http://localhost:8080/saltair').replace(/\/+$/, '');
+      // '' là hợp lệ (Netlify proxy cùng domain) nên dùng ?? thay vì || để không rơi về localhost
+      return (window.SALTAIR_CONFIG?.API_BASE ?? 'http://localhost:8080/saltair').replace(/\/+$/, '');
     }
 
     async function request(path, options = {}) {
