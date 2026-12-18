@@ -1,0 +1,3 @@
+# Cau hinh gui mail that cua tung may (chua mat khau ung dung Gmail): khong dong vao image Docker
+saltair-backend/src/main/resources/mail.local.properties
+src/main/resources/mail.properties

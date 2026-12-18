@@ -218,6 +218,18 @@ if exist "%DB_PROP%" if exist "%WAR_FILE%" (
     rmdir /s /q "!WAR_PATCH_DIR!" >nul 2>&1
 )
 
+REM Dong bo mail.local.properties (tai khoan Gmail gui mail that, KHONG nam trong git) vao saltair.war neu may co file nay
+set "MAIL_LOCAL=%BE_DIR%\src\main\resources\mail.local.properties"
+if exist "%MAIL_LOCAL%" if exist "%WAR_FILE%" (
+    set "WAR_PATCH_DIR=%TEMP%\saltair-war-patch-mail"
+    if exist "!WAR_PATCH_DIR!" rmdir /s /q "!WAR_PATCH_DIR!" >nul 2>&1
+    mkdir "!WAR_PATCH_DIR!\WEB-INF\classes" >nul 2>&1
+    copy /y "%MAIL_LOCAL%" "!WAR_PATCH_DIR!\WEB-INF\classes\mail.local.properties" >nul 2>&1
+    jar uf "%WAR_FILE%" -C "!WAR_PATCH_DIR!" WEB-INF/classes/mail.local.properties >nul 2>&1
+    echo [OK] Da dong bo mail.local.properties vao saltair.war ^(gui mail that qua SMTP^).
+    rmdir /s /q "!WAR_PATCH_DIR!" >nul 2>&1
+)
+
 REM --- 4. Tu dong tim hoac tai Tomcat 10/11 tren may ---
 set "TOMCAT_HOME=%CATALINA_HOME%"
 if not "%TOMCAT_HOME%"=="" if not exist "%TOMCAT_HOME%\bin\catalina.bat" set "TOMCAT_HOME="

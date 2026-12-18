@@ -29,12 +29,16 @@ public final class MailUtil {
     private static final Properties PROPS = new Properties();
 
     static {
-        try (InputStream in = MailUtil.class.getClassLoader().getResourceAsStream("mail.properties")) {
-            if (in != null) {
-                PROPS.load(in);
+        // mail.properties (có trong git, không chứa mật khẩu) rồi mail.local.properties của riêng từng máy ghi đè lên:
+        // file thứ hai nằm trong .gitignore nên điền tài khoản Gmail thật vào đó mà không sợ lộ mật khẩu lên GitHub.
+        for (String name : new String[] {"mail.properties", "mail.local.properties"}) {
+            try (InputStream in = MailUtil.class.getClassLoader().getResourceAsStream(name)) {
+                if (in != null) {
+                    PROPS.load(in);
+                }
+            } catch (IOException e) {
+                throw new ExceptionInInitializerError(e);
             }
-        } catch (IOException e) {
-            throw new ExceptionInInitializerError(e);
         }
     }
 
