@@ -67,7 +67,7 @@
       padding: 4px 6px;
     }
     .saltair-loader-logo {
-      height: 26px;
+      height: 38px;
       width: auto;
       display: block;
       letter-spacing: 0.08em;

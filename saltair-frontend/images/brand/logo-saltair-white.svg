@@ -1,32 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 116" fill="none" role="img" aria-label="SALTAIR">
-  <!-- S: Bold geometric Bauhaus S -->
-  <path fill="#ffffff" d="M77.5 40.5H59.2C58 34.4 52.8 31.2 44.5 31.2C36.6 31.2 31.4 34.3 31.4 39.2C31.4 43.8 35.1 46.1 45.2 47.8L53.6 49.2C70.5 52 79.4 59.5 79.4 73.1C79.4 89.2 66.2 99.6 45.6 99.6C24.5 99.6 11.4 88.8 10.6 71.8H29.1C30 79.4 36.1 83.7 46 83.7C55.1 83.7 60.8 80.2 60.8 74.6C60.8 69.6 56.9 67.1 46.8 65.3L38.4 63.9C22.4 61.1 13.1 53.6 13.1 40.5C13.1 25.1 25.9 15.6 44.7 15.6C63.6 15.6 76.2 24.8 77.5 40.5Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 416 120" fill="none" role="img" aria-label="SALTAIR Menswear">
+  <defs>
+    <linearGradient id="saltairGoldWhite" x1="26" y1="92" x2="94" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d49b4b"/>
+      <stop offset="50%" stop-color="#e8be74"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+    <linearGradient id="saltairBarWhite" x1="131" y1="89" x2="174" y2="89" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d49b4b"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+  </defs>
 
-  <!-- A (1st): Bold geometric A -->
-  <path fill="#ffffff" fill-rule="evenodd" clip-rule="evenodd" d="M123.5 17.5H143.5L176.2 98H156.4L150 81.2H116.8L110.4 98H90.8L123.5 17.5ZM144.2 65.8L133.4 37.5L122.6 65.8H144.2Z"/>
+  <!-- ==================== ORIGINAL SALTAIR LUXURY MENSWEAR CREST ==================== -->
+  <g id="saltair-crest">
+    <!-- Outer architectural split medallion ring -->
+    <path d="M 96.5 34.8 A 46 46 0 1 0 102.8 70.5" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 98.2 37.5 A 46 46 0 0 1 103.6 64.5" stroke="url(#saltairGoldWhite)" stroke-width="4" stroke-linecap="round"/>
 
-  <!-- L: Bold geometric L -->
-  <path fill="#ffffff" d="M188 17.5H206.5V81.4H245.5V98H188V17.5Z"/>
+    <!-- Inner precision tailoring ring -->
+    <circle cx="58" cy="60" r="37.5" stroke="#ffffff" stroke-width="1.5" opacity="0.3"/>
 
-  <!-- T: Bold geometric T -->
-  <path fill="#ffffff" d="M249.5 17.5H318.5V34.1H293.2V98H274.7V34.1H249.5V17.5Z"/>
+    <!-- Minimal cardinal tailoring ticks (West & South) -->
+    <line x1="16.5" y1="60" x2="23.5" y2="60" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
+    <line x1="58" y1="94.5" x2="58" y2="101.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>
 
-  <!-- Signature Stylized A (Saltair Dynamic Double-Wave Ribbon Emblem) -->
-  <g fill="#ffffff">
+    <!-- Sculpted geometric S-Monogram (Upper tailored ribbon + Lower wave ribbon) -->
+    <!-- Upper S arch -->
+    <path d="M 76 41.5 C 74 33.5 67 29 57.5 29 C 46.5 29 39 34.8 39 43 C 39 50.8 45.2 54.5 56.5 56.8 L 62.5 58.1"
+          stroke="#ffffff" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Lower S arch -->
+    <path d="M 40 78.5 C 42 86.5 49 91 58.5 91 C 69.5 91 77 85.2 77 77 C 77 69.2 70.8 65.5 59.5 63.2 L 53.5 61.9"
+          stroke="#ffffff" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Signature Champagne-Gold diagonal breeze/tailoring slash uniting the S -->
+    <path d="M 33 77 L 82 42" stroke="url(#saltairGoldWhite)" stroke-width="5.2" stroke-linecap="round"/>
+
+    <!-- Subtle 4-point coastal compass star at top-right crest -->
+    <path d="M 88 22 L 90.2 28.8 L 97 31 L 90.2 33.2 L 88 40 L 85.8 33.2 L 79 31 L 85.8 28.8 Z" fill="url(#saltairGoldWhite)"/>
+  </g>
+
+  <!-- ==================== SALTAIR GEOMETRIC WORDMARK ==================== -->
+  <g transform="translate(126, 17) scale(0.50)" fill="#ffffff">
+    <path d="M77.5 40.5H59.2C58 34.4 52.8 31.2 44.5 31.2C36.6 31.2 31.4 34.3 31.4 39.2C31.4 43.8 35.1 46.1 45.2 47.8L53.6 49.2C70.5 52 79.4 59.5 79.4 73.1C79.4 89.2 66.2 99.6 45.6 99.6C24.5 99.6 11.4 88.8 10.6 71.8H29.1C30 79.4 36.1 83.7 46 83.7C55.1 83.7 60.8 80.2 60.8 74.6C60.8 69.6 56.9 67.1 46.8 65.3L38.4 63.9C22.4 61.1 13.1 53.6 13.1 40.5C13.1 25.1 25.9 15.6 44.7 15.6C63.6 15.6 76.2 24.8 77.5 40.5Z"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M123.5 17.5H143.5L176.2 98H156.4L150 81.2H116.8L110.4 98H90.8L123.5 17.5ZM144.2 65.8L133.4 37.5L122.6 65.8H144.2Z"/>
+    <path d="M188 17.5H206.5V81.4H245.5V98H188V17.5Z"/>
+    <path d="M249.5 17.5H318.5V34.1H293.2V98H274.7V34.1H249.5V17.5Z"/>
     <path d="M321.5 85.4L356.2 22.8C359.3 17.2 366.8 15.7 371.7 19.6C375.9 22.9 376.9 28.8 374.1 33.4L341.4 92.6C338.3 98.1 331.2 100.1 325.7 97C320.2 93.9 318.4 88.9 321.5 85.4Z"/>
     <path d="M366.5 21.6C370.9 16.5 379 17.3 382.3 23.2L415.2 84.9C418.2 90.5 416.1 97.4 410.5 100.2C404.9 103 398.1 100.8 395.2 95.3L364.3 37.2C361.7 32.3 362.8 25.9 366.5 21.6Z"/>
     <path d="M350.5 76.2L381.8 54.4C385.8 51.6 391.4 52.6 394.2 56.6C397 60.6 396 66.2 392 69L360.7 90.8C356.7 93.6 351.1 92.6 348.3 88.6C345.5 84.6 346.5 79 350.5 76.2Z"/>
+    <rect x="431" y="17.5" width="18.8" height="80.5"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M469 17.5H506.5C526.2 17.5 538.5 28.4 538.5 44.8C538.5 56.6 531.6 65.5 520.2 69.2L541.2 98H519.6L501.4 71.6H487.5V98H469V17.5ZM504.8 56.2C514.2 56.2 519.6 51.8 519.6 44.8C519.6 37.8 514.2 33.6 504.8 33.6H487.5V56.2H504.8Z"/>
   </g>
 
-  <!-- I: Bold geometric vertical bar -->
-  <rect x="431" y="17.5" width="18.8" height="80.5" fill="#ffffff"/>
+  <!-- ==================== SUBTITLE ACCENT BAR + MENSWEAR ==================== -->
+  <rect x="131" y="87" width="38" height="3.8" rx="1.9" fill="url(#saltairBarWhite)"/>
 
-  <!-- R: Bold geometric R with circular bowl -->
-  <path fill="#ffffff" fill-rule="evenodd" clip-rule="evenodd" d="M469 17.5H506.5C526.2 17.5 538.5 28.4 538.5 44.8C538.5 56.6 531.6 65.5 520.2 69.2L541.2 98H519.6L501.4 71.6H487.5V98H469V17.5ZM504.8 56.2C514.2 56.2 519.6 51.8 519.6 44.8C519.6 37.8 514.2 33.6 504.8 33.6H487.5V56.2H504.8Z"/>
-
-  <!-- Registered Trademark ® -->
-  <g stroke="#ffffff" stroke-width="2.4">
-    <circle cx="561" cy="29" r="12.5" fill="none"/>
+  <g fill="#ffffff" opacity="0.86">
+    <path d="M180 80H184.2L190 91.8L195.8 80H200V97.5H196.4V86.2L191.2 96.2H188.8L183.6 86.2V97.5H180V80Z"/>
+    <path d="M210 80H223.5V83.2H213.8V87.1H222.4V90.2H213.8V94.3H223.8V97.5H210V80Z"/>
+    <path d="M233.5 80H237.3L246 91.5V80H249.7V97.5H246.1L237.2 85.8V97.5H233.5V80Z"/>
+    <path d="M259.2 92.6H262.9C263.2 94.1 264.6 95 266.8 95C268.9 95 270.2 94.2 270.2 92.8C270.2 91.6 269.3 91 267.1 90.6L264.9 90.2C261.4 89.5 259.6 87.8 259.6 84.9C259.6 81.7 262.3 79.6 266.5 79.6C270.6 79.6 273.3 81.6 273.6 84.8H269.9C269.6 83.4 268.4 82.6 266.5 82.6C264.6 82.6 263.4 83.4 263.4 84.6C263.4 85.7 264.3 86.3 266.4 86.7L268.6 87.1C272.2 87.8 274 89.5 274 92.5C274 95.9 271.2 98 266.7 98C262.1 98 259.4 95.8 259.2 92.6Z"/>
+    <path d="M281.5 80H285.4L288.6 92.2L292.1 80H295.6L299.1 92.2L302.3 80H306.1L301 97.5H297.2L293.8 85.8L290.4 97.5H286.6L281.5 80Z"/>
+    <path d="M314.5 80H328V83.2H318.3V87.1H326.9V90.2H318.3V94.3H328.3V97.5H314.5V80Z"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M343.6 80H347.8L355 97.5H350.9L349.4 93.7H342L340.5 97.5H336.5L343.6 80ZM348.2 90.6L345.7 84.2L343.2 90.6H348.2Z"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M364.2 80H372.4C376.7 80 379.4 82.2 379.4 85.8C379.4 88.4 377.9 90.3 375.4 91.1L380 97.5H375.6L371.5 91.6H368V97.5H364.2V80ZM372 88.6C374.2 88.6 375.5 87.6 375.5 85.8C375.5 84.1 374.2 83.1 372 83.1H368V88.6H372Z"/>
   </g>
-  <path fill="#ffffff" d="M555.8 22.3H562.2C565.5 22.3 567.6 24.1 567.6 26.8C567.6 28.8 566.4 30.3 564.4 30.9L568 35.8H564.5L561.4 31.3H558.8V35.8H555.8V22.3ZM561.9 28.9C563.5 28.9 564.5 28.2 564.5 26.9C564.5 25.6 563.5 24.9 561.9 24.9H558.8V28.9H561.9Z"/>
 </svg>

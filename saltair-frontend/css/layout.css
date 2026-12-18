@@ -54,8 +54,8 @@
 }
 
 .site-logo img {
-  height: 28px;
-  max-width: 150px;
+  height: 38px;
+  max-width: 175px;
   width: auto;
   object-fit: contain;
 }
@@ -633,7 +633,7 @@
 }
 
 .mobile-drawer-head img {
-  height: 22px;
+  height: 32px;
 }
 
 .mobile-drawer-close {
@@ -669,7 +669,7 @@
 }
 
 .footer-logo {
-  height: 28px;
+  height: 42px;
   margin-bottom: 20px;
 }
 
@@ -890,7 +890,7 @@
   }
 
   .site-logo img {
-    height: 22px;
+    height: 30px;
   }
 
   .header-actions {

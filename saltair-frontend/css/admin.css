@@ -63,7 +63,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 .adm-brand img {
-  height: 21px;
+  height: 32px;
   width: auto;
   display: block;
 }
@@ -1070,7 +1070,7 @@ body[data-admin-page]:not(.adm-authorized)::before {
 }
 
 .adm-denied-brand img {
-  height: 22px;
+  height: 32px;
   width: auto;
   display: block;
 }
