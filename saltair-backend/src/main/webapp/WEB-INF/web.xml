@@ -9,6 +9,8 @@
     <session-config>
         <session-timeout>60</session-timeout>
         <cookie-config>
+            <!-- Path=/ (không phải /saltair): trên Netlify trình duyệt gọi /api/... qua proxy, cookie Path=/saltair sẽ không bao giờ được gửi lại nên đăng nhập xong vẫn bị coi là chưa đăng nhập -->
+            <path>/</path>
             <http-only>true</http-only>
         </cookie-config>
         <tracking-mode>COOKIE</tracking-mode>
