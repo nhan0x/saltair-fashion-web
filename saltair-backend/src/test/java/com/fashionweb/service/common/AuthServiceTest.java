@@ -25,6 +25,13 @@ class AuthServiceTest {
         assertEquals("khach@gmail.com", service.normalizeEmail("  Khach@Gmail.COM "));
     }
 
+    @ParameterizedTest(name = "\"{0}\" hợp lệ (không bắt buộc @gmail.com)")
+    @ValueSource(strings = {"khach@yahoo.com", "khach@outlook.com", "khach@congty.vn", "khach@fpt.edu.vn", "ten.ho+tag@mail.example.org"})
+    @DisplayName("Đăng ký/đăng nhập nhận email của mọi nhà cung cấp, không chỉ Gmail")
+    void anyEmailDomainIsAccepted(String email) {
+        assertEquals(email.toLowerCase(), service.normalizeEmail(email));
+    }
+
     @Test
     @DisplayName("Email trống báo \"Vui lòng nhập email.\" ở ô email")
     void emptyEmail() {

@@ -22,9 +22,6 @@ public class AuthService {
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy");
 
-    /** Tài khoản đăng ký phải là Gmail. Chỉ áp dụng khi đăng ký, không áp dụng khi đăng nhập. */
-    static final String GMAIL_SUFFIX = "@gmail.com";
-
     public static final int PASSWORD_MIN = 8;
     public static final int PASSWORD_MAX = 64;
 
@@ -132,9 +129,6 @@ public class AuthService {
         RegisterAction action = null;
         try {
             e = normalizeEmail(email);
-            if (!e.endsWith(GMAIL_SUFFIX)) {
-                errors.put("email", "Vui lòng đăng ký bằng tài khoản Gmail (@gmail.com).");
-            }
             existing = userDAO.findByEmail(e);
             action = decideRegister(existing, existing != null && userDAO.findPasswordHash(existing.getId()) != null);
             if (action == RegisterAction.ALREADY_REGISTERED) {
