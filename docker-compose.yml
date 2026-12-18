@@ -10,7 +10,7 @@ services:
       - "3306:3306"
     volumes:
       - saltair_mysql_data:/var/lib/mysql
-      - ./sql/saltair.sql:/docker-entrypoint-initdb.d/01-saltair.sql:ro
+      - ./saltair-backend/sql/saltair.sql:/docker-entrypoint-initdb.d/01-saltair.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQLPASSWORD:-saltair123}"]
       interval: 5s

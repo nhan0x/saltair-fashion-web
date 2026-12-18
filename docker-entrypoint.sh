@@ -22,6 +22,19 @@ db.username=${FINAL_DB_USER}
 db.password=${FINAL_DB_PASS}
 EOF
   echo "[Saltair] Configured db.properties -> ${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DB}"
+
+  # Auto-import saltair.sql once if the 'users' table does not exist yet
+  if [ -f /usr/local/share/saltair.sql ]; then
+    TABLE_COUNT=$(mysql -h "${MYSQL_HOST}" -P "${MYSQL_PORT}" -u "${FINAL_DB_USER}" -p"${FINAL_DB_PASS}" --ssl=0 -N -B \
+      -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${MYSQL_DB}' AND table_name='users';" 2>/dev/null || echo "0")
+    if [ "${TABLE_COUNT}" = "0" ]; then
+      echo "[Saltair] Database '${MYSQL_DB}' is empty — importing saltair.sql..."
+      mysql -h "${MYSQL_HOST}" -P "${MYSQL_PORT}" -u "${FINAL_DB_USER}" -p"${FINAL_DB_PASS}" --ssl=0 --default-character-set=utf8mb4 < /usr/local/share/saltair.sql
+      echo "[Saltair] Seed import complete!"
+    else
+      echo "[Saltair] Database '${MYSQL_DB}' already initialized (skipping seed)."
+    fi
+  fi
 fi
 
 # 3. Generate mail.properties if MAIL_USERNAME is provided
