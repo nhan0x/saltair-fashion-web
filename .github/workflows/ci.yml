@@ -1,8 +1,7 @@
 # CI: mỗi lần push lên main hoặc mở Pull Request vào main thì tự kiểm tra project. Chỉ có CI, không có bước triển khai (CD).
-#   1. test-and-build: chạy toàn bộ test JUnit và build file WAR (không cần database, không cần file cấu hình).
-#   2. ui-test: bật MySQL có sẵn trên máy ảo của GitHub, nạp sql/saltair.sql, chạy file WAR của job 1 trên Tomcat 11
-#      kèm Mailpit (hộp thư giả), kiểm tra trang chủ và trang sản phẩm trả 200, rồi chạy bộ Selenium (Page Object Model
-#      + TestNG) bằng Chrome headless.
+#   1. test-and-build: chạy toàn bộ test JUnit và build file WAR của saltair-backend (không cần database).
+#   2. smoke-test: bật MySQL có sẵn trên máy ảo của GitHub, nạp saltair.sql, chạy file WAR của job 1 trên Tomcat 11
+#      rồi kiểm tra API trang chủ và danh sách sản phẩm trả 200.
 name: CI
 
 on:
@@ -32,22 +31,22 @@ jobs:
 
       # verify = biên dịch, chạy test, đóng gói WAR. Test thất bại thì job đỏ và PR không nên merge.
       - name: Test và đóng gói
+        working-directory: saltair-backend
         run: mvn -B -ntp verify
 
       - name: Lưu file WAR
         uses: actions/upload-artifact@v4
         with:
           name: saltair-war
-          path: target/saltair.war
+          path: saltair-backend/target/saltair.war
           retention-days: 7
 
-  ui-test:
-    name: Kiểm thử giao diện Selenium (Chrome headless)
+  smoke-test:
+    name: Chạy thử API trên Tomcat và MySQL
     needs: test-and-build
     runs-on: ubuntu-latest
     env:
       TOMCAT_VERSION: "11.0.27"
-      MAILPIT_VERSION: "v1.34.1"
       CATALINA_HOME: ${{ github.workspace }}/.ci/tomcat
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +56,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: maven
 
       - name: Lấy file WAR đã build ở job trước
         uses: actions/download-artifact@v4
@@ -66,13 +64,13 @@ jobs:
           path: .ci
 
       # MySQL 8 có sẵn trên máy ảo ubuntu của GitHub (tài khoản root, mật khẩu root), chỉ cần bật lên rồi chạy script.
-      - name: Bật MySQL và chạy sql/saltair.sql
+      - name: Bật MySQL và chạy saltair.sql
         run: |
           sudo systemctl start mysql.service
-          mysql -uroot -proot < sql/saltair.sql
+          mysql -uroot -proot < saltair-backend/sql/saltair.sql
           mysql -uroot -proot -e "SELECT COUNT(*) AS so_san_pham FROM saltair.products"
 
-      - name: Tải Tomcat 11 và Mailpit
+      - name: Tải Tomcat 11
         run: |
           base="https://archive.apache.org/dist/tomcat/tomcat-11/v${TOMCAT_VERSION}/bin/apache-tomcat-${TOMCAT_VERSION}.tar.gz"
           curl -fsSL --retry 3 -o .ci/tomcat.tar.gz "$base"
@@ -81,37 +79,22 @@ jobs:
           mkdir -p "$CATALINA_HOME"
           tar -xzf .ci/tomcat.tar.gz -C "$CATALINA_HOME" --strip-components=1
           rm -rf "$CATALINA_HOME"/webapps/*
-          curl -fsSL --retry 3 "https://github.com/axllent/mailpit/releases/download/${MAILPIT_VERSION}/mailpit-linux-amd64.tar.gz" \
-            | tar -xz -C .ci mailpit
 
-      # Đặt file cấu hình vào thư mục lib của Tomcat (nằm trên classpath) nên không phải build lại WAR.
-      # Mail gửi vào Mailpit: bộ Selenium đọc link đặt mật khẩu trong mail qua API của Mailpit.
-      - name: Cấu hình kết nối MySQL và mail
+      # File cấu hình trong WAR được ưu tiên hơn thư mục lib của Tomcat, nên giải nén WAR rồi ghi đè db.properties.
+      - name: Triển khai WAR và khởi động Tomcat
         run: |
-          cat > "$CATALINA_HOME/lib/db.properties" <<'EOF'
+          unzip -q .ci/saltair.war -d "$CATALINA_HOME/webapps/saltair"
+          cat > "$CATALINA_HOME/webapps/saltair/WEB-INF/classes/db.properties" <<'EOF'
           db.url=jdbc:mysql://localhost:3306/saltair?useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
           db.username=root
           db.password=root
           EOF
-          cat > "$CATALINA_HOME/lib/mail.properties" <<'EOF'
-          mail.host=localhost
-          mail.port=1025
-          mail.username=no-reply@saltair.test
-          mail.password=mailpit
-          mail.from.name=Saltair
-          auth.devCode=false
-          EOF
-
-      - name: Chạy Mailpit và Tomcat
-        run: |
-          nohup .ci/mailpit --smtp-auth-accept-any --smtp-auth-allow-insecure > .ci/mailpit.log 2>&1 &
-          cp .ci/saltair.war "$CATALINA_HOME/webapps/saltair.war"
           "$CATALINA_HOME/bin/startup.sh"
 
-      - name: Chờ web lên, kiểm tra trang chủ và trang sản phẩm đọc được dữ liệu mẫu
+      - name: Chờ web lên, kiểm tra API đọc được dữ liệu mẫu
         run: |
           for i in $(seq 1 40); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/home || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/api/home || true)
             if [ "$code" = "200" ]; then
               echo "Trang chủ trả về 200 sau $((i * 3)) giây"
               break
@@ -120,23 +103,8 @@ jobs:
             sleep 3
           done
           test "$code" = "200"
-          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/products)
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/api/products)
           test "$code" = "200"
-
-      # Biến CI=true có sẵn trên GitHub Actions nên Chrome tự chạy ẩn (headless). Selenium Manager tự tải ChromeDriver.
-      - name: Chạy bộ Selenium (POM + TestNG)
-        run: mvn -B -ntp test -Pui
-
-      - name: Lưu báo cáo TestNG và ảnh chụp khi lỗi
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: selenium-report
-          path: |
-            target/surefire-reports/
-            target/screenshots/
-          retention-days: 14
-          if-no-files-found: ignore
 
       - name: Log của Tomcat khi lỗi
         if: failure()
