@@ -19,19 +19,26 @@ import java.util.Map;
 @WebServlet("/api/admin/dashboard")
 public class AdminDashboardApiServlet extends HttpServlet {
 
+    private static final int MAX_RANGE_DAYS = 1826;
+
     private final StatisticService statisticService = new StatisticService();
     private final AdminOrderService orderService = new AdminOrderService();
     private final AdminProductService productService = new AdminProductService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        LocalDate to = parseDate(req.getParameter("to"), LocalDate.now());
+        LocalDate today = LocalDate.now();
+        LocalDate to = parseDate(req.getParameter("to"), today);
         LocalDate from = parseDate(req.getParameter("from"), to.minusDays(29));
         if (from.isAfter(to)) {
             LocalDate tmp = from;
             from = to;
             to = tmp;
         }
+        // Biểu đồ vẽ từng ngày: chặn năm gõ dở (0002) hoặc năm quá xa làm treo máy chủ và trình duyệt
+        if (to.isAfter(today)) to = today;
+        if (from.isBefore(to.minusDays(MAX_RANGE_DAYS - 1))) from = to.minusDays(MAX_RANGE_DAYS - 1);
+        if (from.isAfter(to)) from = to;
         DashboardStats stats = statisticService.getStats(from, to);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("from", from.toString());

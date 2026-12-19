@@ -45,6 +45,7 @@ public class OrderApiServlet extends HttpServlet {
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("page", result);
             out.put("statusCounts", orderService.countByStatusForUser(u.getId()));
+            out.put("totalSpent", orderService.totalSpentByUser(u.getId()));
             ApiUtil.ok(resp, out);
             return;
         }

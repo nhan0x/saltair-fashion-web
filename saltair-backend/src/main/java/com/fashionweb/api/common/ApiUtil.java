@@ -5,6 +5,7 @@ import com.fashionweb.model.common.Role;
 import com.fashionweb.model.common.User;
 import com.fashionweb.service.common.ValidationException;
 import com.fashionweb.service.customer.CartService;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -86,7 +87,16 @@ public final class ApiUtil {
             if (bytes.length == 0) {
                 return JSON.createObjectNode();
             }
-            return JSON.readTree(new String(bytes, StandardCharsets.UTF_8));
+            return parseJson(new String(bytes, StandardCharsets.UTF_8));
+        }
+    }
+
+    /** Đọc chuỗi JSON khách gửi lên; sai cú pháp thì ném ValidationException (ErrorMappingFilter trả 400). */
+    public static JsonNode parseJson(String text) {
+        try {
+            return JSON.readTree(text);
+        } catch (JsonProcessingException e) {
+            throw new ValidationException(null, "Dữ liệu gửi lên không đúng định dạng.");
         }
     }
 
@@ -146,13 +156,11 @@ public final class ApiUtil {
         User u = currentUser(req);
         if (u != null) {
             if (u.getRole() == Role.ADMIN) return 0;
-            int count = cartService.countItems(u.getId());
-            req.getSession(true).setAttribute(AppConstant.SESSION_CART_COUNT, count);
-            return count;
+            return cartService.countItems(u.getId());
         }
         Map<Integer, Integer> guest = guestCart(req, false);
-        if (guest == null) return 0;
-        return guest.values().stream().mapToInt(Integer::intValue).sum();
+        // Đếm số dòng như giỏ của khách đã đăng nhập, để số trên biểu tượng giỏ không đổi giữa các trang
+        return guest == null ? 0 : guest.size();
     }
 
     public static String pathSegment(HttpServletRequest req) {

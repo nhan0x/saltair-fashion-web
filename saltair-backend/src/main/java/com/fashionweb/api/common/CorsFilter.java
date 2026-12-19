@@ -24,7 +24,7 @@ public class CorsFilter implements Filter {
         HttpServletResponse resp = (HttpServletResponse) response;
 
         String origin = req.getHeader("Origin");
-        if (origin != null && isAllowed(origin)) {
+        if (origin != null && isAllowed(origin, req.getServerName())) {
             resp.setHeader("Access-Control-Allow-Origin", origin);
             resp.setHeader("Vary", "Origin");
             resp.setHeader("Access-Control-Allow-Credentials", "true");
@@ -41,8 +41,14 @@ public class CorsFilter implements Filter {
         chain.doFilter(request, response);
     }
 
-    /** "null" là trang mở trực tiếp từ file; còn lại theo danh sách chung trong {@link FrontendOrigins}. */
-    private boolean isAllowed(String origin) {
-        return origin.equals("null") || FrontendOrigins.isAllowedOrigin(origin);
+    /**
+     * "null" là trang mở trực tiếp từ file, chỉ nhận khi backend chạy trên máy (iframe sandbox của trang lạ cũng gửi
+     * "null"); còn lại theo danh sách chung trong {@link FrontendOrigins}.
+     */
+    private boolean isAllowed(String origin, String serverName) {
+        if (origin.equals("null")) {
+            return "localhost".equalsIgnoreCase(serverName) || "127.0.0.1".equals(serverName);
+        }
+        return FrontendOrigins.isAllowedOrigin(origin);
     }
 }

@@ -25,6 +25,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -54,24 +55,7 @@ public class OrderService {
      * shippingFee = AppConstant.SHIPPING_FEE, bằng 0 khi có voucher hợp lệ. total = subtotal - discount + shippingFee.
      */
     public Order placeOrder(int userId, Address shippingAddress, String voucherCode, String note, PaymentMethod method) {
-        return placeOrder(userId, cartService.getCart(userId), true, shippingAddress, voucherCode, note, method);
-    }
-
-    /**
-     * Đặt hàng cho khách chưa đăng nhập: giỏ lấy từ session (CartService.getGuestCart), đơn gắn vào tài khoản userId
-     * (tài khoản của email khách nhập). Không đụng tới giỏ trong DB của tài khoản đó.
-     */
-    public Order placeGuestOrder(int userId, Cart guestCart, Address shippingAddress, String voucherCode, String note, PaymentMethod method) {
-        return placeOrder(userId, guestCart, false, shippingAddress, voucherCode, note, method);
-    }
-
-    /**
-     * Phần chung của hai cách đặt hàng. Kiểm tra giỏ và voucher trước, rồi trong MỘT transaction: tạo order và
-     * order_details (lưu snapshot tên, giá, màu, size, ảnh để đơn cũ không đổi khi sản phẩm bị sửa), trừ tồn kho, tăng
-     * lượt dùng voucher, xóa giỏ DB. Bước nào lỗi thì rollback toàn bộ. Mã đơn dạng SAyyyyMMddNNN.
-     */
-    private Order placeOrder(int userId, Cart cart, boolean clearDbCart, Address shippingAddress, String voucherCode, String note,
-                             PaymentMethod method) {
+        Cart cart = cartService.getCart(userId);
         if (cart.getItems().isEmpty()) {
             throw new ValidationException(null, "Giỏ hàng đang trống, không thể đặt hàng.");
         }
@@ -93,11 +77,18 @@ public class OrderService {
         List<OrderDetail> details = toDetails(cart);
         Voucher usedVoucher = voucher;
 
+        // Trừ kho theo thứ tự id biến thể để hai đơn cùng mua các món giống nhau không khóa chéo nhau
+        List<OrderDetail> byVariant = details.stream().sorted(Comparator.comparingInt(OrderDetail::getVariantId)).toList();
+
         DBContext.inTransaction("Lỗi đặt hàng", con -> {
-            o.setOrderCode(orderDAO.nextOrderCode(con, "SA" + LocalDate.now().format(CODE_DATE)));
-            o.setId(orderDAO.insert(con, o));
-            orderDetailDAO.insertAll(con, o.getId(), details);
-            for (OrderDetail d : details) {
+            // Khóa giỏ trước tiên: hai yêu cầu đặt cùng lúc thì yêu cầu sau chờ, thấy giỏ đã rỗng và dừng, không sinh đơn
+            // trùng; giỏ bị sửa giữa chừng cũng dừng thay vì mất món vừa thêm
+            if (cartDAO.lockItemsOfUser(con, userId) != details.size()) {
+                throw new ValidationException(null, "Giỏ hàng vừa thay đổi. Hãy kiểm tra lại giỏ hàng rồi đặt lại.");
+            }
+            // Cập nhật kho và lượt voucher TRƯỚC khi ghi đơn: ghi đơn trước sẽ giữ khóa đọc qua khóa ngoại rồi mới xin
+            // khóa ghi, hai khách mua cùng lúc dễ bị MySQL báo deadlock
+            for (OrderDetail d : byVariant) {
                 if (!productDAO.decreaseStock(con, d.getVariantId(), d.getQuantity())) {
                     throw new ValidationException(null, "\"" + d.getProductName() + "\" (" + d.getColorName() + ", "
                             + d.getSizeName() + ") vừa hết hàng. Hãy chỉnh lại giỏ hàng.");
@@ -106,9 +97,10 @@ public class OrderService {
             if (usedVoucher != null && !voucherDAO.increaseUsed(con, usedVoucher.getId())) {
                 throw new ValidationException("voucherCode", "Mã giảm giá " + usedVoucher.getCode() + " vừa hết lượt sử dụng.");
             }
-            if (clearDbCart) {
-                cartDAO.deleteAllItemsOfUser(con, userId);
-            }
+            o.setOrderCode(orderDAO.nextOrderCode(con, "SA" + LocalDate.now().format(CODE_DATE)));
+            o.setId(orderDAO.insert(con, o));
+            orderDetailDAO.insertAll(con, o.getId(), details);
+            cartDAO.deleteAllItemsOfUser(con, userId);
             return null;
         });
         o.setItems(details);
@@ -125,6 +117,11 @@ public class OrderService {
     /** Số đơn của khách theo từng trạng thái và khóa ALL, cho các tab lọc ở trang "Đơn hàng của tôi". */
     public Map<String, Integer> countByStatusForUser(int userId) {
         return orderDAO.countByStatus(userId, null, null);
+    }
+
+    /** Tổng tiền các đơn đã giao của khách, dùng để xếp hạng thành viên. */
+    public long totalSpentByUser(int userId) {
+        return orderDAO.sumCompletedTotal(userId);
     }
 
     /** Đơn kèm items theo mã (trang thành công, trang thanh toán); null nếu mã trống hoặc không có. */

@@ -8,6 +8,8 @@
   Chạy trên máy cá nhân (không có proxy, không có header) thì valve không làm gì.
 -->
 <Context>
+    <!-- Trang web khác không gửi kèm được cookie đăng nhập khi POST sang đây (chống CSRF trên mọi trình duyệt) -->
+    <CookieProcessor sameSiteCookies="lax"/>
     <Valve className="org.apache.catalina.valves.RemoteIpValve"
            remoteIpHeader="X-Forwarded-For"
            protocolHeader="X-Forwarded-Proto"/>

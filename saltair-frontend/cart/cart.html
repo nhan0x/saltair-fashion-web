@@ -298,9 +298,9 @@
           <span class="radio-option-left">
             <input type="radio" name="shipMethod" value="free" checked />
             <img src="../images/brand/policy-ship.png" alt="Freeship" />
-            <strong>Freeship đơn hàng</strong>
+            <strong>Giao hàng tiêu chuẩn</strong>
           </span>
-          <span style="color:var(--color-green);font-weight:600;">0₫</span>
+          <span style="color:var(--color-green);font-weight:600;" id="cartShipOption">30,000₫</span>
         </label>
 
         <h2 style="font-size:18px;font-weight:700;margin:22px 0 12px;">Hình thức thanh toán</h2>
@@ -309,7 +309,7 @@
             <input type="radio" name="payMethod" value="cod" checked />
             <div>
               <strong>COD &mdash; Thanh toán khi giao hàng (COD)</strong>
-              <div style="font-size:12.5px;color:#555;margin-top:4px;">- Khách hàng được kiểm tra hàng trước khi nhận hàng.<br />- Freeship đơn từ 99K</div>
+              <div style="font-size:12.5px;color:#555;margin-top:4px;">- Khách hàng được kiểm tra hàng trước khi nhận hàng.<br />- Miễn phí vận chuyển khi dùng mã giảm giá.</div>
             </div>
           </span>
         </label>
@@ -344,22 +344,11 @@
           <button type="button" class="btn btn-primary" id="applyVoucherBtn" style="padding:8px 20px;">Áp dụng Voucher</button>
         </div>
 
-        <div class="cart-voucher-cards">
-          <div class="cart-voucher-card active" data-voucher="D12">
-            <span class="voucher-best-tag">LỰA CHỌN TỐT NHẤT</span>
-            <strong style="font-size:15px;">D12</strong>
-            <p style="font-size:12.5px;color:#444;margin:4px 0;">Giảm 12% tối đa 30K</p>
-            <span style="font-size:11.5px;color:#777;">HSD: 14/12/2026</span>
-          </div>
-          <div class="cart-voucher-card" data-voucher="D50">
-            <strong style="font-size:15px;">D50</strong>
-            <p style="font-size:12.5px;color:#444;margin:4px 0;">Giảm 50K đơn từ 599K</p>
-            <span style="font-size:11.5px;color:#777;">HSD: 14/12/2026</span>
-          </div>
-        </div>
+        <div class="cart-voucher-cards"></div>
 
         <div class="summary-row"><span>Tạm tính:</span><strong id="cartSubtotal">0₫</strong></div>
-        <div class="summary-row" id="cartDiscountRow" style="color:#dc2626;"><span>Giảm giá voucher:</span><strong id="cartDiscountAmount">-12,000₫</strong></div>
+        <div class="summary-row" id="cartDiscountRow" style="color:#dc2626;display:none;"><span>Giảm giá voucher:</span><strong id="cartDiscountAmount">-0₫</strong></div>
+        <div class="summary-row"><span>Phí vận chuyển:</span><strong id="cartShipping">0₫</strong></div>
         <div class="summary-total"><span>Tổng cộng:</span><span id="cartTotal">0₫</span></div>
       </div>
 

@@ -69,7 +69,7 @@ public class OrderDAO {
      * Mã đơn kế tiếp trong ngày dạng prefix + NNN (prefix = "SAyyyyMMdd"). Gọi trong transaction đặt hàng.
      */
     public String nextOrderCode(Connection con, String prefix) throws SQLException {
-        String sql = "SELECT order_code FROM orders WHERE order_code LIKE ? ORDER BY order_code DESC LIMIT 1 FOR UPDATE";
+        String sql = "SELECT order_code FROM orders WHERE order_code LIKE ? ORDER BY LENGTH(order_code) DESC, order_code DESC LIMIT 1 FOR UPDATE";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, prefix + "%");
             try (ResultSet rs = ps.executeQuery()) {
@@ -135,12 +135,18 @@ public class OrderDAO {
             params.add(status.name());
         }
         long total = queryLong("SELECT COUNT(*) FROM orders o JOIN users u ON u.id = o.user_id " + where, params);
-        int safePage = Math.max(1, page);
+        int safePage = (int) Math.min(Math.max(1, page), Math.max(1, (total + pageSize - 1) / pageSize));
         List<Object> pageParams = new ArrayList<>(params);
         pageParams.add(pageSize);
         pageParams.add((safePage - 1) * pageSize);
         List<Order> items = queryList(SELECT + where + "ORDER BY o.created_at DESC, o.id DESC LIMIT ? OFFSET ?", pageParams);
         return new Page<>(items, safePage, pageSize, total);
+    }
+
+    /** Tổng total_amount các đơn COMPLETED của user; chưa có đơn nào thì 0. */
+    public long sumCompletedTotal(int userId) {
+        return queryLong("SELECT COALESCE(SUM(o.total_amount), 0) FROM orders o WHERE o.user_id = ? AND o.status = 'COMPLETED'",
+                List.of(userId));
     }
 
     /**

@@ -22,7 +22,7 @@ public class UserDAO {
      * SELECT theo email.
      */
     public User findByEmail(String email) {
-        return findOne("SELECT * FROM users WHERE LOWER(email) = LOWER(?)", email);
+        return findOne("SELECT * FROM users WHERE email = ?", email);
     }
 
     /**

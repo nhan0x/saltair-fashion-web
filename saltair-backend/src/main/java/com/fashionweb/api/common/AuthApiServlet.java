@@ -126,7 +126,8 @@ public class AuthApiServlet extends HttpServlet {
 
     private void handleRegister(HttpServletRequest req, HttpServletResponse resp, JsonNode body) throws IOException {
         RegistrationOtpService.Sent sent = otpService.start(req.getSession(true),
-                ApiUtil.str(body, "email"), ApiUtil.str(body, "fullName"), ApiUtil.str(body, "password"));
+                ApiUtil.str(body, "email"), ApiUtil.str(body, "fullName"), ApiUtil.str(body, "phone"),
+                ApiUtil.str(body, "password"));
         ApiUtil.ok(resp, otpResponse(sent));
     }
 

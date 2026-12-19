@@ -22,6 +22,14 @@ window.saltairUrl = function (relPath) {
   return window.SALTAIR_ROOT + clean;
 };
 
+// Khai báo favicon một chỗ cho mọi trang; không có thì trình duyệt xin /favicon.ico và nhận 404
+if (!document.querySelector('link[rel="icon"]')) {
+  const icon = document.createElement('link');
+  icon.rel = 'icon';
+  icon.href = window.saltairUrl('images/brand/logo-saltair-navy.svg');
+  document.head.appendChild(icon);
+}
+
 window.resolveAssetUrl = function (path) {
   if (!path) return window.saltairUrl('images/brand/logo-saltair-navy.svg');
   if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path;

@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.sql.Date;
+import java.sql.Timestamp;
 import java.util.Map;
 
 @WebServlet("/api/admin/vouchers/*")
@@ -47,12 +48,14 @@ public class AdminVoucherApiServlet extends HttpServlet {
             v.setDiscountType("PERCENT".equalsIgnoreCase(typeStr) ? DiscountType.PERCENT : DiscountType.AMOUNT);
             v.setDiscountValue(ApiUtil.longVal(body, "discountValue", 0));
             String maxDisc = ApiUtil.str(body, "maxDiscount");
-            v.setMaxDiscount(maxDisc == null || maxDisc.isBlank() ? null : ApiUtil.parseLongObj(maxDisc));
+            v.setMaxDiscount(maxDisc == null || maxDisc.isBlank() ? null
+                    : required(ApiUtil.parseLongObj(maxDisc), "maxDiscount", "Giảm tối đa phải là số nguyên."));
             v.setMinOrderAmount(ApiUtil.longVal(body, "minOrderAmount", 0));
             String catStr = ApiUtil.str(body, "categoryId");
-            v.setCategoryId(catStr == null || catStr.isBlank() ? null : ApiUtil.parseIntObj(catStr));
+            v.setCategoryId(catStr == null || catStr.isBlank() ? null
+                    : required(ApiUtil.parseIntObj(catStr), "categoryId", "Danh mục không hợp lệ."));
             v.setStartDate(parseSqlDate(ApiUtil.str(body, "startDate")));
-            v.setEndDate(parseSqlDate(ApiUtil.str(body, "endDate")));
+            v.setEndDate(endOfDay(parseSqlDate(ApiUtil.str(body, "endDate"))));
             v.setUsageLimit(ApiUtil.intVal(body, "usageLimit", 0));
             v.setPerUserLimit(ApiUtil.intVal(body, "perUserLimit", 1));
             v.setActive(ApiUtil.boolVal(body, "active", true));
@@ -72,6 +75,19 @@ public class AdminVoucherApiServlet extends HttpServlet {
         } catch (ValidationException e) {
             ApiUtil.writeValidation(resp, e);
         }
+    }
+
+    /** Ô có nhập nhưng không đọc được thành số thì báo lỗi, không coi như để trống. */
+    private static <T> T required(T parsed, String field, String message) {
+        if (parsed == null) {
+            throw new ValidationException(field, message);
+        }
+        return parsed;
+    }
+
+    /** Mã còn dùng được hết ngày kết thúc, không tắt ngay lúc 0 giờ của ngày đó. */
+    private static java.util.Date endOfDay(Date day) {
+        return day == null ? null : Timestamp.valueOf(day.toLocalDate().atTime(23, 59, 59));
     }
 
     private Date parseSqlDate(String s) {

@@ -54,8 +54,8 @@
                 <div class="form-field"><label for="vCategoryId">Áp dụng danh mục</label><select id="vCategoryId" class="adm-select"></select></div>
                 <div class="form-field"><label for="vStartDate">Ngày bắt đầu *</label><input type="date" id="vStartDate" class="adm-input" required /></div>
                 <div class="form-field"><label for="vEndDate">Ngày kết thúc *</label><input type="date" id="vEndDate" class="adm-input" required /></div>
-                <div class="form-field"><label for="vUsageLimit">Giới hạn lượt (0 = không GH)</label><input type="number" id="vUsageLimit" class="adm-input" value="100" /></div>
-                <div class="form-field"><label for="vPerUserLimit">Lượt / khách</label><input type="number" id="vPerUserLimit" class="adm-input" value="1" /></div>
+                <div class="form-field"><label for="vUsageLimit">Tổng lượt dùng *</label><input type="number" id="vUsageLimit" class="adm-input" value="100" min="1" required /></div>
+                <div class="form-field"><label for="vPerUserLimit">Lượt / khách</label><input type="number" id="vPerUserLimit" class="adm-input" value="1" min="1" required /></div>
               </div>
               <div class="form-field"><label for="vDesc">Mô tả ngắn</label><input type="text" id="vDesc" class="adm-input" /></div>
               <div class="form-field">

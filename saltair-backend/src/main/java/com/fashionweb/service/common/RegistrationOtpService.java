@@ -34,6 +34,7 @@ public class RegistrationOtpService {
         private static final long serialVersionUID = 1L;
         String email;
         String fullName;
+        String phone;
         String passwordHash;
         String codeHash;
         long expiresAt;
@@ -46,11 +47,11 @@ public class RegistrationOtpService {
     }
 
     /**
-     * Bước 1: kiểm tra thông tin đăng ký rồi gửi mã OTP tới email. Lỗi theo ô (email, fullName, password) như
+     * Bước 1: kiểm tra thông tin đăng ký rồi gửi mã OTP tới email. Lỗi theo ô (email, fullName, phone, password) như
      * {@link AuthService#prepareRegistration}; gửi lại quá nhanh thì ném lỗi field "email".
      */
-    public Sent start(HttpSession session, String email, String fullName, String password) {
-        AuthService.RegistrationDraft d = authService.prepareRegistration(email, fullName, password);
+    public Sent start(HttpSession session, String email, String fullName, String phone, String password) {
+        AuthService.RegistrationDraft d = authService.prepareRegistration(email, fullName, phone, password);
         Pending old = (Pending) session.getAttribute(SESSION_KEY);
         long now = System.currentTimeMillis();
         if (old != null && old.email.equals(d.email())) {
@@ -59,6 +60,7 @@ public class RegistrationOtpService {
         Pending p = new Pending();
         p.email = d.email();
         p.fullName = d.fullName();
+        p.phone = d.phone();
         p.passwordHash = d.passwordHash();
         return issue(session, p, now);
     }
@@ -87,23 +89,30 @@ public class RegistrationOtpService {
         if (!c.matches("\\d{" + CODE_DIGITS + "}")) {
             throw new ValidationException("otp", "Vui lòng nhập mã gồm " + CODE_DIGITS + " chữ số.");
         }
-        if (System.currentTimeMillis() > p.expiresAt) {
-            throw new ValidationException("otp", "Mã đã hết hạn. Bấm \"Gửi lại mã\" để nhận mã mới.");
-        }
-        if (!MessageDigest.isEqual(PasswordResetService.hash(c).getBytes(StandardCharsets.UTF_8),
-                p.codeHash.getBytes(StandardCharsets.UTF_8))) {
-            p.attempts++;
-            if (p.attempts >= MAX_ATTEMPTS) {
-                session.removeAttribute(SESSION_KEY);
-                throw new ValidationException("otp", "Bạn đã nhập sai quá " + MAX_ATTEMPTS + " lần. Vui lòng đăng ký lại.");
+        // Khóa theo lượt đăng ký: nhiều request song song cùng phiên không được đoán quá MAX_ATTEMPTS lần
+        // và không tạo tài khoản hai lần
+        synchronized (p) {
+            if (session.getAttribute(SESSION_KEY) != p) {
+                throw new ValidationException("otp", "Phiên đăng ký đã hết hạn. Vui lòng đăng ký lại.");
             }
-            session.setAttribute(SESSION_KEY, p);
-            throw new ValidationException("otp", "Mã không đúng. Bạn còn " + (MAX_ATTEMPTS - p.attempts) + " lần thử.");
+            if (System.currentTimeMillis() > p.expiresAt) {
+                throw new ValidationException("otp", "Mã đã hết hạn. Bấm \"Gửi lại mã\" để nhận mã mới.");
+            }
+            if (!MessageDigest.isEqual(PasswordResetService.hash(c).getBytes(StandardCharsets.UTF_8),
+                    p.codeHash.getBytes(StandardCharsets.UTF_8))) {
+                p.attempts++;
+                if (p.attempts >= MAX_ATTEMPTS) {
+                    session.removeAttribute(SESSION_KEY);
+                    throw new ValidationException("otp", "Bạn đã nhập sai quá " + MAX_ATTEMPTS + " lần. Vui lòng đăng ký lại.");
+                }
+                session.setAttribute(SESSION_KEY, p);
+                throw new ValidationException("otp", "Mã không đúng. Bạn còn " + (MAX_ATTEMPTS - p.attempts) + " lần thử.");
+            }
+            User u = authService.completeRegistration(
+                    new AuthService.RegistrationDraft(p.email, p.fullName, p.phone, p.passwordHash));
+            session.removeAttribute(SESSION_KEY);
+            return u;
         }
-        User u = authService.completeRegistration(
-                new AuthService.RegistrationDraft(p.email, p.fullName, p.passwordHash));
-        session.removeAttribute(SESSION_KEY);
-        return u;
     }
 
     private static void checkCooldown(Pending p, long now, String field) {

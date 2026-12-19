@@ -35,6 +35,8 @@ window.AdminUI = (function () {
 
   function fmtDateOnly(d) {
     if (!d) return '';
+    // Máy chủ trả giờ địa phương "yyyy-MM-ddTHH:mm:ss": lấy thẳng phần ngày, đổi sang UTC sẽ lùi mất một ngày
+    if (/^\d{4}-\d{2}-\d{2}/.test(d)) return String(d).slice(0, 10);
     const dt = new Date(d);
     if (Number.isNaN(dt.getTime())) return String(d).slice(0, 10);
     return dt.toISOString().slice(0, 10);
@@ -73,12 +75,35 @@ window.AdminUI = (function () {
     el._t = setTimeout(() => el.classList.remove('show'), 2800);
   }
 
+  // Backend chỉ nhận ảnh tối đa 2MB: chặn ngay lúc chọn file để khỏi tải lên rồi mới báo lỗi
+  document.addEventListener(
+    'change',
+    (e) => {
+      const input = e.target;
+      if (input?.type !== 'file' || !input.files?.[0] || input.files[0].size <= 2 * 1024 * 1024) return;
+      input.value = '';
+      // Ảnh chọn trước đó (chưa lưu) cũng bị bỏ theo ô file nên ẩn bản xem trước; ảnh đã lưu trên máy chủ giữ nguyên
+      const preview = input.closest('form')?.querySelector('img[id$="Preview"]');
+      if (preview?.src.startsWith('blob:')) preview.style.display = 'none';
+      toast('Ảnh tối đa 2MB. Vui lòng chọn ảnh nhỏ hơn.');
+      e.stopImmediatePropagation();
+    },
+    true
+  );
+
   function showAlert(msg, type) {
     const el = document.getElementById('admGlobalAlert');
     if (!el) return;
     el.className = `adm-alert show adm-alert--${type || 'info'}`;
     el.innerHTML = msg;
   }
+
+  // Lỗi tải dữ liệu không được trang nào bắt thì hiện lên đầu trang, thay vì để bảng trống không rõ lý do
+  window.addEventListener('unhandledrejection', (e) => {
+    if (!e.reason?.status) return;
+    showAlert(esc(e.reason.message), 'error');
+    e.preventDefault();
+  });
 
   function renderPagination(el, pageObj, onPage) {
     if (!el || !pageObj || pageObj.totalPages <= 1) {

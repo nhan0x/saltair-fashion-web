@@ -20,6 +20,11 @@ public final class TextUtil {
         return s == null || s.isBlank() ? null : s.trim();
     }
 
+    /** Bỏ khoảng trắng, dấu chấm, gạch ngang và đổi +84 thành 0, để "0901 234 567" được chấp nhận. */
+    public static String normalizePhone(String phone) {
+        return trim(phone).replaceAll("[\\s.\\-]", "").replaceFirst("^\\+84", "0");
+    }
+
     /** true khi null, rỗng hoặc chỉ có khoảng trắng. */
     public static boolean isBlank(String s) {
         return s == null || s.isBlank();

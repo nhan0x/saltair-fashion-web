@@ -120,8 +120,10 @@ public class AdminProductService {
 
     /** Ghi sản phẩm và biến thể trong MỘT transaction, để không bao giờ có sản phẩm mà thiếu biến thể (không mua được). */
     private void save(Product p, List<ProductVariant> variants) {
+        // Ghi nhớ id ban đầu: transaction có thể được chạy lại sau deadlock, khi đó sản phẩm mới phải được thêm lại
+        int originalId = p.getId();
         DBContext.inTransaction("Lỗi lưu sản phẩm", con -> {
-            if (p.getId() == 0) {
+            if (originalId == 0) {
                 p.setId(productDAO.insert(con, p));
             } else {
                 productDAO.update(con, p);

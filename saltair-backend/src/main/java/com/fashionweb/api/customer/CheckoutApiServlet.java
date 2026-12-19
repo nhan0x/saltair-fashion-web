@@ -1,7 +1,6 @@
 package com.fashionweb.api.customer;
 
 import com.fashionweb.api.common.ApiUtil;
-import com.fashionweb.model.common.AppConstant;
 import com.fashionweb.model.common.Order;
 import com.fashionweb.model.common.OrderStatus;
 import com.fashionweb.model.common.PaymentMethod;
@@ -9,13 +8,11 @@ import com.fashionweb.model.common.PaymentStatus;
 import com.fashionweb.model.common.Role;
 import com.fashionweb.model.common.User;
 import com.fashionweb.model.customer.Address;
-import com.fashionweb.model.customer.Cart;
 import com.fashionweb.service.common.AuthService;
 import com.fashionweb.service.common.TextUtil;
 import com.fashionweb.service.common.ValidationException;
-import com.fashionweb.service.common.VoucherException;
 import com.fashionweb.service.customer.AccountService;
-import com.fashionweb.service.customer.CartService;
+
 import com.fashionweb.service.customer.OrderMailService;
 import com.fashionweb.service.customer.OrderService;
 import com.fashionweb.service.customer.PayOSClient;
@@ -51,7 +48,6 @@ public class CheckoutApiServlet extends HttpServlet {
             Map.entry("970405", "Agribank"), Map.entry("970403", "Sacombank"));
 
     private final OrderService orderService = new OrderService();
-    private final CartService cartService = new CartService();
     private final AccountService accountService = new AccountService();
     private final AuthService authService = new AuthService();
     private final OrderMailService orderMailService = new OrderMailService();
@@ -155,12 +151,18 @@ public class CheckoutApiServlet extends HttpServlet {
                     : PaymentMethod.COD;
             String voucherCode = TextUtil.trimToNull(ApiUtil.str(body, "voucherCode"));
             String note = TextUtil.trimToNull(ApiUtil.str(body, "note"));
+            if (note != null && note.length() > 500) {
+                throw new ValidationException("note", "Ghi chú đơn hàng tối đa 500 ký tự.");
+            }
 
             Address addr;
             int addressId = ApiUtil.intVal(body, "addressId", 0);
             if (addressId > 0) {
                 addr = accountService.findAddress(u.getId(), addressId);
                 if (addr == null) throw new ValidationException("addressId", "Địa chỉ giao hàng không tồn tại.");
+                if (addr.getFullAddress().length() > 300) {
+                    throw new ValidationException("addressId", "Địa chỉ này dài quá 300 ký tự, hãy sửa lại trong sổ địa chỉ.");
+                }
             } else {
                 addr = new Address();
                 addr.setReceiverName(TextUtil.trim(ApiUtil.str(body, "receiverName")));
@@ -169,30 +171,14 @@ public class CheckoutApiServlet extends HttpServlet {
                 addr.setWard(TextUtil.trim(ApiUtil.str(body, "ward")));
                 addr.setDistrict(TextUtil.trim(ApiUtil.str(body, "district")));
                 addr.setCity(TextUtil.trim(ApiUtil.str(body, "city")));
-                String fullAddr = java.util.stream.Stream.of(
-                                addr.getAddressLine(), addr.getWard(), addr.getDistrict(), addr.getCity())
-                        .filter(s -> s != null && !s.isBlank())
-                        .collect(java.util.stream.Collectors.joining(", "));
-                if (addr.getReceiverName().isEmpty()) throw new ValidationException("receiverName", "Vui lòng nhập họ tên người nhận.");
-                if (addr.getPhone().isEmpty()) throw new ValidationException("phone", "Vui lòng nhập số điện thoại.");
-                if (fullAddr.isEmpty()) throw new ValidationException("addressLine", "Vui lòng nhập địa chỉ giao hàng.");
-                addr.setFullAddress(fullAddr);
+                Map<String, String> errors = new LinkedHashMap<>();
+                AccountService.checkReceiver(addr, errors);
+                if (!errors.isEmpty()) {
+                    throw new ValidationException(errors);
+                }
             }
 
-            Order placed;
-            Cart dbCart = cartService.getCart(u.getId());
-            if (dbCart.getItems().isEmpty()) {
-                Map<Integer, Integer> fallbackLines = parseFallbackItems(body);
-                if (!fallbackLines.isEmpty()) {
-                    Cart fallbackCart = cartService.getGuestCart(fallbackLines);
-                    placed = orderService.placeGuestOrder(u.getId(), fallbackCart, addr, voucherCode, note, method);
-                } else {
-                    placed = orderService.placeOrder(u.getId(), addr, voucherCode, note, method);
-                }
-            } else {
-                placed = orderService.placeOrder(u.getId(), addr, voucherCode, note, method);
-            }
-            ApiUtil.cartCount(req, cartService);
+            Order placed = orderService.placeOrder(u.getId(), addr, voucherCode, note, method);
 
             orderMailService.sendThankYouAsync(placed.getOrderCode());
             Map<String, Object> out = new LinkedHashMap<>();
@@ -204,32 +190,11 @@ public class CheckoutApiServlet extends HttpServlet {
         }
     }
 
-    private Map<Integer, Integer> parseFallbackItems(JsonNode body) {
-        Map<Integer, Integer> map = new LinkedHashMap<>();
-        if (body == null || !body.has("items") || !body.get("items").isArray()) return map;
-        for (JsonNode it : body.get("items")) {
-            int vid = it.path("variantId").asInt(0);
-            int qty = it.path("quantity").asInt(0);
-            if (vid > 0 && qty > 0) {
-                map.merge(vid, Math.min(qty, 99), Integer::sum);
-            }
-        }
-        return map;
-    }
-
     private Order findVisibleOrder(HttpServletRequest req, String code) {
         if (code == null || code.isBlank()) return null;
         User u = ApiUtil.currentUser(req);
-        if (u != null) {
-            if (u.getRole() == Role.ADMIN) return orderService.findByCode(code);
-            Order o = orderService.findByCodeAndUser(code, u.getId());
-            if (o != null) return o;
-        }
-        HttpSession s = req.getSession(false);
-        if (s != null && code.equals(s.getAttribute(AppConstant.SESSION_GUEST_ORDER))) {
-            return orderService.findByCode(code);
-        }
-        return null;
+        if (u == null) return null;
+        return u.getRole() == Role.ADMIN ? orderService.findByCode(code) : orderService.findByCodeAndUser(code, u.getId());
     }
 
     private PaymentLink getOrCreateLink(HttpServletRequest req, Order order, String returnUrl) {

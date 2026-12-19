@@ -19,7 +19,9 @@ import java.util.regex.Pattern;
  */
 public class AuthService {
 
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    // Loại cả , ; : < > ( ) [ ] " \ : thư viện mail sẽ tách "a,b@x.com" thành nhiều người nhận khác
+    private static final String EMAIL_PART = "[^@\\s,;:<>()\\[\\]\"\\\\]+";
+    private static final Pattern EMAIL = Pattern.compile(EMAIL_PART + "@" + EMAIL_PART + "\\." + EMAIL_PART);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss dd/MM/yyyy");
 
     public static final int PASSWORD_MIN = 8;
@@ -40,7 +42,7 @@ public class AuthService {
 
     /**
      * Chuẩn hóa email (trim, chữ thường) để "A@Gmail.com" và "a@gmail.com" là cùng một tài khoản. Dùng chung cho đăng
-     * nhập, đăng ký, quên mật khẩu, đặt hàng. Sai định dạng thì ném ValidationException field "email".
+     * nhập, đăng ký, quên mật khẩu. Sai định dạng thì ném ValidationException field "email".
      */
     public String normalizeEmail(String email) {
         String e = TextUtil.trim(email).toLowerCase(Locale.ROOT);
@@ -112,11 +114,12 @@ public class AuthService {
     }
 
     /** Thông tin đăng ký đã kiểm tra hợp lệ, chờ khách nhập đúng mã OTP rồi mới ghi vào database. */
-    public record RegistrationDraft(String email, String fullName, String passwordHash) {
+    public record RegistrationDraft(String email, String fullName, String phone, String passwordHash) {
     }
 
     /**
-     * Bước 1 của đăng ký: kiểm tra email, họ tên, mật khẩu (KHÔNG ghi database). Lỗi theo từng ô: email, fullName, password.
+     * Bước 1 của đăng ký: kiểm tra email, họ tên, số điện thoại (không bắt buộc), mật khẩu (KHÔNG ghi database). Lỗi theo
+     * từng ô: email, fullName, phone, password.
      *
      * <p>Tài khoản chỉ được tạo sau khi khách nhập đúng mã OTP gửi tới email ({@link #completeRegistration}), nên:
      * <ul>
@@ -124,7 +127,7 @@ public class AuthService {
      *   <li>đăng ký bằng email của người khác không đi tiếp được vì không có mã.</li>
      * </ul>
      */
-    public RegistrationDraft prepareRegistration(String email, String fullName, String password) {
+    public RegistrationDraft prepareRegistration(String email, String fullName, String phone, String password) {
         Map<String, String> errors = new LinkedHashMap<>();
         String e = null;
         try {
@@ -143,11 +146,15 @@ public class AuthService {
         } else if (name.length() > 100) {
             errors.put("fullName", "Họ tên tối đa 100 ký tự.");
         }
+        String ph = TextUtil.normalizePhone(phone);
+        if (!ph.isEmpty() && !ph.matches("0\\d{9}")) {
+            errors.put("phone", "Số điện thoại gồm 10 chữ số, bắt đầu bằng 0.");
+        }
         checkNewPassword(password, password, errors);
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
         }
-        return new RegistrationDraft(e, name, PasswordUtil.hash(password));
+        return new RegistrationDraft(e, name, TextUtil.trimToNull(ph), PasswordUtil.hash(password));
     }
 
     /**
@@ -168,6 +175,7 @@ public class AuthService {
         User u = new User();
         u.setEmail(d.email());
         u.setFullName(d.fullName());
+        u.setPhone(d.phone());
         u.setRole(Role.CUSTOMER);
         return userDAO.findById(userDAO.insert(u, d.passwordHash()));
     }
@@ -204,29 +212,6 @@ public class AuthService {
         } else if (!password.equals(confirm)) {
             errors.put("confirm", "Mật khẩu nhập lại không khớp.");
         }
-    }
-
-    /**
-     * Tài khoản khách hàng để gắn đơn của khách chưa đăng nhập: email đã có thì dùng tài khoản đó, chưa có thì tạo mới
-     * (chưa có mật khẩu, không đăng nhập được). KHÔNG đăng nhập khách vào tài khoản này. Email sai hoặc thuộc Admin
-     * thì ném ValidationException field "email".
-     */
-    public User findOrCreateCustomer(String email, String fullName, String phone) {
-        String e = normalizeEmail(email);
-        User u = userDAO.findByEmail(e);
-        if (u == null) {
-            u = new User();
-            u.setEmail(e);
-            u.setFullName(fullName);
-            u.setPhone(phone);
-            u.setRole(Role.CUSTOMER);
-            u.setId(userDAO.insert(u, null));
-            return u;
-        }
-        if (u.getRole() == Role.ADMIN) {
-            throw new ValidationException("email", "Email này không dùng để đặt hàng được. Vui lòng dùng email khác.");
-        }
-        return u;
     }
 
     /**

@@ -132,15 +132,16 @@
         if (editBtn) {
           const b = banners.find((x) => x.id === Number(editBtn.dataset.editBan));
           if (!b) return;
+          form.reset(); // bỏ ảnh đã chọn cho banner khác
           document.getElementById('banId').value = b.id;
           document.getElementById('banTitle').value = b.title || '';
           document.getElementById('banLink').value = b.linkUrl || '';
           document.getElementById('banOrder').value = b.sortOrder ?? 0;
           document.getElementById('banActive').checked = Boolean(b.active);
           const prev = document.getElementById('banImagePreview');
-          if (prev && b.image) {
-            prev.src = UI.img(b.image);
-            prev.style.display = 'block';
+          if (prev) {
+            if (b.image) prev.src = UI.img(b.image);
+            prev.style.display = b.image ? 'block' : 'none';
           }
         } else if (togBtn) {
           const res = await API.post(`/api/admin/banners/${togBtn.dataset.toggleBan}/toggle`, {
@@ -178,6 +179,8 @@
         form.reset();
         document.getElementById('banId').value = '0';
         document.getElementById('banActive').checked = true;
+        const prev = document.getElementById('banImagePreview');
+        if (prev) prev.style.display = 'none';
         UI.toast(res.message || 'Đã lưu banner.');
       } catch (err) {
         alert(err.message);

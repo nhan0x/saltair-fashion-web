@@ -36,11 +36,7 @@ public class AdminOrderService {
 
     /** Admin: tìm theo mã đơn hoặc tên khách, lọc trạng thái và thanh toán. */
     public Page<Order> search(String q, OrderStatus status, PaymentStatus payment, int page, int pageSize) {
-        Page<Order> p = orderDAO.findPage(q, status, payment, page, pageSize);
-        if (p.getPage() > p.getTotalPages() && p.getTotalPages() > 0) {
-            p = orderDAO.findPage(q, status, payment, p.getTotalPages(), pageSize);
-        }
-        return p;
+        return orderDAO.findPage(q, status, payment, page, pageSize);
     }
 
     /** Admin: số đơn theo trạng thái cho các chip lọc (theo cùng từ khóa và bộ lọc thanh toán đang chọn). */

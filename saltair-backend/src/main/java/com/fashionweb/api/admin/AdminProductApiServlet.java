@@ -152,7 +152,7 @@ public class AdminProductApiServlet extends HttpServlet {
     private List<ProductVariant> parseVariants(String variantsJson) throws IOException {
         List<ProductVariant> list = new ArrayList<>();
         if (variantsJson == null || variantsJson.isBlank()) return list;
-        JsonNode arr = ApiUtil.JSON.readTree(variantsJson);
+        JsonNode arr = ApiUtil.parseJson(variantsJson);
         if (arr != null && arr.isArray()) {
             for (JsonNode n : arr) {
                 ProductVariant v = new ProductVariant();

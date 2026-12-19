@@ -21,6 +21,8 @@ public final class DBContext {
      * chung SQLState 23000 cho cả lỗi trùng khóa lẫn lỗi khóa ngoại.
      */
     public static final int DUPLICATE_ENTRY = 1062;
+    private static final int DEADLOCK = 1213;
+    private static final int MAX_ATTEMPTS = 3;
 
     private static final Properties PROPS = new Properties();
 
@@ -118,19 +120,40 @@ public final class DBContext {
      * @param errorMessage câu bọc trong DataAccessException khi lỗi SQL
      */
     public static <T> T inTransaction(String errorMessage, SqlWork<T> work) {
-        try (Connection con = getConnection()) {
-            con.setAutoCommit(false);
-            try {
-                T result = work.run(con);
-                con.commit();
-                return result;
-            } catch (SQLException | RuntimeException e) {
-                con.rollback();
-                throw e;
+        for (int attempt = 1; ; attempt++) {
+            try (Connection con = getConnection()) {
+                con.setAutoCommit(false);
+                try {
+                    T result = work.run(con);
+                    con.commit();
+                    return result;
+                } catch (SQLException | RuntimeException e) {
+                    con.rollback();
+                    throw e;
+                }
+            } catch (SQLException e) {
+                if (attempt >= MAX_ATTEMPTS || !isDeadlock(e)) {
+                    throw new DataAccessException(errorMessage, e);
+                }
+            } catch (DataAccessException e) {
+                if (attempt >= MAX_ATTEMPTS || !isDeadlock(e)) {
+                    throw e;
+                }
             }
-        } catch (SQLException e) {
-            throw new DataAccessException(errorMessage, e);
         }
+    }
+
+    /**
+     * true khi MySQL vừa hủy transaction vì khóa chéo với transaction khác. Dữ liệu đã rollback nên chạy lại từ đầu là an
+     * toàn; vì vậy {@code work} không được gửi mail, gọi API ngoài hay giữ lại thay đổi trên đối tượng giữa hai lần chạy.
+     */
+    static boolean isDeadlock(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SQLException s && s.getErrorCode() == DEADLOCK) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** true khi lỗi (hoặc nguyên nhân của nó) là vi phạm UNIQUE: dùng để xử lý hai request trùng nhau đến cùng lúc. */

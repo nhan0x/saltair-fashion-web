@@ -1,5 +1,6 @@
 package com.fashionweb.service.customer;
 
+import com.fashionweb.service.common.ProductDAO;
 import com.fashionweb.service.common.TextUtil;
 import com.fashionweb.service.common.UserDAO;
 import com.fashionweb.service.common.ValidationException;
@@ -24,6 +25,7 @@ public class AccountService {
     private final UserDAO userDAO = new UserDAO();
     private final AddressDAO addressDAO = new AddressDAO();
     private final WishlistDAO wishlistDAO = new WishlistDAO();
+    private final ProductDAO productDAO = new ProductDAO();
 
     // ----- Hồ sơ (#4) -----
 
@@ -33,7 +35,7 @@ public class AccountService {
     public void updateProfile(int userId, String fullName, String phone) {
         Map<String, String> errors = new LinkedHashMap<>();
         String name = TextUtil.trim(fullName);
-        String ph = TextUtil.trim(phone);
+        String ph = TextUtil.normalizePhone(phone);
         if (name.length() < 2 || name.length() > 100) {
             errors.put("fullName", "Họ và tên từ 2 đến 100 ký tự.");
         }
@@ -71,12 +73,12 @@ public class AccountService {
     }
 
     /**
-     * id = 0 thêm, id > 0 sửa (kiểm tra thuộc user). Địa chỉ đầu tiên tự thành mặc định; đặt mặc định thì bỏ mặc định cũ.
+     * Chuẩn hóa và kiểm tra thông tin nhận hàng, dùng chung cho sổ địa chỉ và đặt hàng với địa chỉ nhập tay.
+     * Giới hạn độ dài theo cột của bảng addresses và orders; lỗi được ghi vào errors theo tên ô.
      */
-    public void saveAddress(Address a) {
-        Map<String, String> errors = new LinkedHashMap<>();
+    public static void checkReceiver(Address a, Map<String, String> errors) {
         a.setReceiverName(TextUtil.trim(a.getReceiverName()));
-        a.setPhone(TextUtil.trim(a.getPhone()));
+        a.setPhone(TextUtil.normalizePhone(a.getPhone()));
         a.setAddressLine(TextUtil.trim(a.getAddressLine()));
         a.setWard(TextUtil.trimToNull(a.getWard()));
         a.setDistrict(TextUtil.trimToNull(a.getDistrict()));
@@ -99,6 +101,17 @@ public class AccountService {
         if (a.getCity().isEmpty() || a.getCity().length() > 100) {
             errors.put("city", "Vui lòng nhập tỉnh/thành phố (tối đa 100 ký tự).");
         }
+        if (errors.isEmpty() && a.getFullAddress().length() > 300) {
+            errors.put("addressLine", "Địa chỉ đầy đủ (kèm phường, quận, tỉnh) tối đa 300 ký tự.");
+        }
+    }
+
+    /**
+     * id = 0 thêm, id > 0 sửa (kiểm tra thuộc user). Địa chỉ đầu tiên tự thành mặc định; đặt mặc định thì bỏ mặc định cũ.
+     */
+    public void saveAddress(Address a) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        checkReceiver(a, errors);
         Address old = a.getId() > 0 ? findAddress(a.getUserId(), a.getId()) : null;
         if (a.getId() > 0 && old == null) {
             throw new ValidationException(null, "Địa chỉ không tồn tại hoặc không thuộc tài khoản của bạn.");
@@ -172,6 +185,9 @@ public class AccountService {
      * Thêm vào yêu thích; bấm hai lần không lỗi vì DAO bỏ qua khi đã có (khóa chính user_id, product_id).
      */
     public void addWishlist(int userId, int productId) {
+        if (productDAO.findById(productId) == null) {
+            throw new ValidationException(null, "Sản phẩm không tồn tại hoặc đã ngừng bán.");
+        }
         wishlistDAO.insert(userId, productId);
     }
 

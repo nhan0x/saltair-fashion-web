@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Test phần quyết định khi đăng ký (không cần database). Ca quan trọng nhất là hồi quy BUG-S01: đăng ký bằng email của
@@ -43,5 +44,14 @@ class AuthServiceRegisterTest {
     @DisplayName("Email của Admin: báo đã có tài khoản, kể cả khi chưa có mật khẩu")
     void adminEmailIsAlreadyRegistered() {
         assertEquals(RegisterAction.ALREADY_REGISTERED, AuthService.decideRegister(account(Role.ADMIN), false));
+    }
+
+    @Test
+    void emailThatTheMailLibraryWouldSplitIsRejected() {
+        AuthService auth = new AuthService();
+        assertEquals("a.b+c@mail.example.vn", auth.normalizeEmail("  A.B+c@Mail.Example.VN "));
+        for (String bad : new String[] {"victim,me@evil.com", "a;b@x.com", "<a@x.com>", "a@x.com,b", "\"a\"@x.com"}) {
+            assertThrows(ValidationException.class, () -> auth.normalizeEmail(bad), bad);
+        }
     }
 }

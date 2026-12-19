@@ -372,7 +372,9 @@
             const reason = res.status === 403 ? 'forbidden' : 'expired';
             window.location.replace(`access-denied.html?reason=${reason}`);
           }
-          const err = new Error(data?.error || `Lỗi kết nối (${res.status})`);
+          // 413 do Tomcat trả khi tệp tải lên vượt giới hạn, không kèm JSON
+          const fallback = res.status === 413 ? 'Tệp tải lên quá lớn (ảnh tối đa 2MB).' : `Lỗi kết nối (${res.status})`;
+          const err = new Error(data?.error || fallback);
           err.status = res.status;
           err.errors = data?.errors || null;
           err.data = data;

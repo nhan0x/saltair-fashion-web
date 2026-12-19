@@ -38,7 +38,8 @@ public class ProductDAO {
 
     /**
      * SELECT có lọc, sắp xếp, phân trang (LIMIT/OFFSET) và đếm tổng.
-     * sort: newest | price_asc | price_desc | bestseller | rating (giá trị khác coi như newest).
+     * sort: newest | featured | price_asc | price_desc | name_asc | name_desc | bestseller | rating (giá trị khác coi như
+     * newest). page vượt quá trang cuối thì trả trang cuối.
      */
     public Page<Product> findPage(String q, String categorySlug, Long minPrice, Long maxPrice, String colorCode, String sizeName, String sort, int page, int pageSize) {
         StringBuilder where = new StringBuilder(VISIBLE);
@@ -83,6 +84,8 @@ public class ProductDAO {
                     total = rs.getLong(1);
                 }
             }
+            // Kẹp theo trang cuối: số trang quá lớn sẽ làm phép nhân OFFSET tràn thành số âm và MySQL báo lỗi
+            safePage = (int) Math.min(safePage, Math.max(1, (total + pageSize - 1) / pageSize));
             List<Object> pageParams = new ArrayList<>(params);
             pageParams.add(pageSize);
             pageParams.add((safePage - 1) * pageSize);
@@ -444,6 +447,9 @@ public class ProductDAO {
 
     private static String orderBy(String sort) {
         return switch (sort == null ? "" : sort) {
+            case "featured" -> "ORDER BY p.is_featured DESC, p.created_at DESC, p.id DESC ";
+            case "name_asc" -> "ORDER BY p.name ASC, p.id DESC ";
+            case "name_desc" -> "ORDER BY p.name DESC, p.id DESC ";
             case "price_asc" -> "ORDER BY p.price ASC, p.id DESC ";
             case "price_desc" -> "ORDER BY p.price DESC, p.id DESC ";
             case "bestseller" -> "ORDER BY sold_count DESC, p.created_at DESC, p.id DESC ";

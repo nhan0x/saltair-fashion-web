@@ -86,9 +86,9 @@
       }
       user = me.user;
       try {
+        // totalSpent do máy chủ cộng trên mọi đơn đã giao, không chỉ các đơn của trang đầu
         const ordRes = await API.get('/api/orders?status=COMPLETED&page=1');
-        const completed = ordRes.page?.items || [];
-        totalSpent = completed.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+        totalSpent = Number(ordRes.totalSpent || 0);
       } catch (_) {}
     } catch (_) {
       showBanner('accountNotice', `Chưa kết nối được Backend API (${window.SALTAIR_CONFIG?.API_BASE}). Hãy khởi động Tomcat để đồng bộ dữ liệu thật.`, 'info');
@@ -314,29 +314,38 @@
       const editBtn = e.target.closest('[data-edit-addr]');
       const defBtn = e.target.closest('[data-default-addr]');
       const delBtn = e.target.closest('[data-del-addr]');
-      if (editBtn) {
-        const a = addresses.find((x) => x.id === Number(editBtn.dataset.editAddr));
-        if (!a) return;
-        document.getElementById('addrId').value = a.id;
-        document.getElementById('addrReceiver').value = a.receiverName || '';
-        document.getElementById('addrPhone').value = a.phone || '';
-        document.getElementById('addrLine').value = a.addressLine || '';
-        document.getElementById('addrWard').value = a.ward || '';
-        document.getElementById('addrDistrict').value = a.district || '';
-        document.getElementById('addrCity').value = a.city || '';
-        document.getElementById('addrDefault').checked = Boolean(a.defaultAddress);
-        form.scrollIntoView({ behavior: 'smooth' });
-      } else if (defBtn) {
-        const res = await API.post('/api/account/addresses/default', { id: Number(defBtn.dataset.defaultAddr) });
-        addresses = res.addresses || [];
-        render();
-        showBanner('accountNotice', 'Đã cập nhật địa chỉ mặc định.', 'success');
-      } else if (delBtn) {
-        if (!confirm('Xóa địa chỉ này?')) return;
-        const res = await API.del(`/api/account/addresses?id=${delBtn.dataset.delAddr}`);
-        addresses = res.addresses || [];
-        render();
-        showBanner('accountNotice', 'Đã xóa địa chỉ.', 'success');
+      try {
+        if (editBtn) {
+          const a = addresses.find((x) => x.id === Number(editBtn.dataset.editAddr));
+          if (!a) return;
+          document.getElementById('addrId').value = a.id;
+          document.getElementById('addrReceiver').value = a.receiverName || '';
+          document.getElementById('addrPhone').value = a.phone || '';
+          document.getElementById('addrLine').value = a.addressLine || '';
+          document.getElementById('addrWard').value = a.ward || '';
+          document.getElementById('addrDistrict').value = a.district || '';
+          document.getElementById('addrCity').value = a.city || '';
+          document.getElementById('addrDefault').checked = Boolean(a.defaultAddress);
+          form.scrollIntoView({ behavior: 'smooth' });
+        } else if (defBtn) {
+          const res = await API.post('/api/account/addresses/default', { id: Number(defBtn.dataset.defaultAddr) });
+          addresses = res.addresses || [];
+          render();
+          showBanner('accountNotice', 'Đã cập nhật địa chỉ mặc định.', 'success');
+        } else if (delBtn) {
+          if (!confirm('Xóa địa chỉ này?')) return;
+          const res = await API.del(`/api/account/addresses?id=${delBtn.dataset.delAddr}`);
+          addresses = res.addresses || [];
+          render();
+          // Vừa xóa đúng địa chỉ đang sửa thì làm trống form, nếu không lần lưu sau sẽ báo lỗi
+          if (document.getElementById('addrId').value === delBtn.dataset.delAddr) {
+            form.reset();
+            document.getElementById('addrId').value = '0';
+          }
+          showBanner('accountNotice', 'Đã xóa địa chỉ.', 'success');
+        }
+      } catch (err) {
+        showBanner('accountNotice', err.message, 'error');
       }
     });
 
@@ -412,9 +421,13 @@
     grid?.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-remove-wish]');
       if (!btn) return;
-      await API.del(`/api/account/wishlist?productId=${btn.dataset.removeWish}`);
-      showBanner('accountNotice', 'Đã bỏ sản phẩm khỏi danh sách yêu thích.', 'success');
-      await load();
+      try {
+        await API.del(`/api/account/wishlist?productId=${btn.dataset.removeWish}`);
+        showBanner('accountNotice', 'Đã bỏ sản phẩm khỏi danh sách yêu thích.', 'success');
+        await load();
+      } catch (err) {
+        showBanner('accountNotice', err.message, 'error');
+      }
     });
 
     await load();
@@ -433,6 +446,7 @@
     let currentStatus = '';
     let currentPage = 1;
     let cachedItems = [];
+    let requestNo = 0;
 
     function renderItems() {
       const q = (searchEl?.value || '').trim().toLowerCase();
@@ -496,7 +510,16 @@
     }
 
     async function load() {
-      const res = await API.get(`/api/orders?status=${encodeURIComponent(currentStatus)}&page=${currentPage}`);
+      const mine = ++requestNo;
+      let res;
+      try {
+        res = await API.get(`/api/orders?status=${encodeURIComponent(currentStatus)}&page=${currentPage}`);
+      } catch (err) {
+        showBanner('accountNotice', err.message, 'error');
+        return;
+      }
+      // Bấm sang tab khác trong lúc chờ thì bỏ kết quả cũ
+      if (mine !== requestNo) return;
       const page = res.page || { items: [], page: 1, totalPages: 1 };
       cachedItems = page.items || [];
       const counts = res.statusCounts || {};
@@ -785,7 +808,8 @@
       const poll = setInterval(async () => {
         try {
           const chk = await API.get(`/api/checkout/order?code=${encodeURIComponent(code)}`, { silent: true });
-          if (chk.order?.paymentStatus === 'PAID') {
+          // Đã trả tiền hoặc đơn bị hủy: tải lại trang để hiện đúng trạng thái và ngừng hỏi máy chủ
+          if (chk.order?.paymentStatus === 'PAID' || chk.order?.status === 'CANCELLED') {
             clearInterval(poll);
             clearInterval(tick);
             window.location.reload();
@@ -795,7 +819,12 @@
 
       document.getElementById('cancelPayBtn')?.addEventListener('click', async () => {
         if (!confirm('Hủy link thanh toán này?')) return;
-        await API.post('/api/checkout/pay', { code, action: 'cancel' });
+        try {
+          await API.post('/api/checkout/pay', { code, action: 'cancel' });
+        } catch (err) {
+          alert(err.message);
+          return;
+        }
         clearInterval(poll);
         clearInterval(tick);
         window.location.href = U('account/orders.html');

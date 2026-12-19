@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
 public class AdminVoucherService {
 
     private static final Pattern CODE = Pattern.compile("[A-Z0-9]{4,20}");
+    private static final long MAX_AMOUNT = 999_999_999L;
 
     private final VoucherDAO voucherDAO = new VoucherDAO();
     private final CategoryDAO categoryDAO = new CategoryDAO();
@@ -101,6 +102,16 @@ public class AdminVoucherService {
             errors.put("endDate", "Chọn ngày kết thúc.");
         } else if (v.getStartDate() != null && v.getEndDate().before(v.getStartDate())) {
             errors.put("endDate", "Ngày kết thúc không được trước ngày bắt đầu.");
+        }
+        // Giới hạn nghiệp vụ (dưới 1 tỷ), đồng thời tránh tràn cột DECIMAL(12,0) làm MySQL báo lỗi
+        if (v.getDiscountValue() > MAX_AMOUNT) {
+            errors.put("discountValue", "Giá trị giảm tối đa " + MAX_AMOUNT + ".");
+        }
+        if (v.getMaxDiscount() != null && v.getMaxDiscount() > MAX_AMOUNT) {
+            errors.put("maxDiscount", "Giảm tối đa không quá " + MAX_AMOUNT + ".");
+        }
+        if (v.getMinOrderAmount() > MAX_AMOUNT) {
+            errors.put("minOrderAmount", "Đơn tối thiểu không quá " + MAX_AMOUNT + ".");
         }
         int used = existing == null ? 0 : existing.getUsedCount();
         if (v.getUsageLimit() <= 0) {

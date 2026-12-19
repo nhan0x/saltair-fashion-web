@@ -188,7 +188,7 @@
 
       const variants = [];
       document.querySelectorAll('.variant-stock-input').forEach((inp) => {
-        if (inp.value !== '' && Number(inp.value) >= 0) {
+        if (inp.value !== '') {
           variants.push({
             colorId: Number(inp.dataset.cid),
             sizeId: Number(inp.dataset.sid),
@@ -251,13 +251,14 @@
       if (editBtn) {
         const c = categories.find((x) => x.id === Number(editBtn.dataset.editCat));
         if (!c) return;
+        form.reset(); // bỏ ảnh đã chọn cho dòng khác, nếu không lưu sẽ ghi nhầm ảnh đó vào danh mục này
         document.getElementById('catId').value = c.id;
         document.getElementById('catName').value = c.name || '';
         document.getElementById('catSlug').value = c.slug || '';
         const prev = document.getElementById('catImagePreview');
-        if (prev && c.image) {
-          prev.src = UI.img(c.image);
-          prev.style.display = 'block';
+        if (prev) {
+          if (c.image) prev.src = UI.img(c.image);
+          prev.style.display = c.image ? 'block' : 'none';
         }
       } else if (delBtn) {
         if (!confirm('Xóa mềm danh mục này?')) return;
@@ -286,6 +287,8 @@
         render();
         form.reset();
         document.getElementById('catId').value = '0';
+        const prev = document.getElementById('catImagePreview');
+        if (prev) prev.style.display = 'none';
         UI.toast(res.message || 'Đã lưu danh mục.');
       } catch (err) {
         alert(err.message);

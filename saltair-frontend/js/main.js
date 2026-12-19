@@ -1,11 +1,16 @@
 (function () {
   'use strict';
 
-  const CART_KEY = 'saltair_clone_cart_v1';
+  // Dữ liệu mẫu chỉ để hiển thị khi chưa tải được dữ liệu từ máy chủ; giỏ hàng, đặt hàng, đăng nhập thật do
+  // store-api-bridge.js xử lý, file này không giả lập các thao tác đó.
   const CATALOG = window.SALTAIR_PRODUCTS || [];
   const U = (p) => (window.saltairUrl ? window.saltairUrl(p) : p);
 
   /* ==================== HELPERS ==================== */
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   function formatVND(amount) {
     return Number(amount || 0).toLocaleString('en-US') + '₫';
   }
@@ -19,103 +24,8 @@
     toast._timer = setTimeout(() => toast.classList.remove('show'), 2800);
   }
 
-  /* Exact Top-Right Add-to-Cart Popover Card (step_60) */
-  function showCartPopover(item) {
-    let pop = document.getElementById('icdnCartPopover');
-    if (!pop) {
-      pop = document.createElement('div');
-      pop.id = 'icdnCartPopover';
-      pop.className = 'cart-popover';
-      document.body.appendChild(pop);
-    }
-    pop.innerHTML = `
-      <div class="cart-popover-head">
-        <span>&#10004; Thêm vào giỏ hàng thành công</span>
-        <button type="button" id="closeCartPopover" aria-label="Đóng" style="font-size:18px;line-height:1;color:#166534;">&times;</button>
-      </div>
-      <div class="cart-popover-body">
-        <div class="cart-popover-item">
-          <img src="${U(item.image)}" alt="${item.name}" />
-          <div>
-            <div class="cart-popover-name">${item.name}</div>
-            <div class="cart-popover-variant">${item.variant || 'Tiêu chuẩn / L'}</div>
-            <div class="cart-popover-price">${formatVND(item.price)}</div>
-          </div>
-        </div>
-        <a href="${U('cart/cart.html')}" class="cart-popover-btn">Xem giỏ hàng</a>
-      </div>
-    `;
-    pop.classList.add('show');
-    const closeBtn = document.getElementById('closeCartPopover');
-    if (closeBtn) closeBtn.onclick = () => pop.classList.remove('show');
-    clearTimeout(pop._timer);
-    pop._timer = setTimeout(() => pop.classList.remove('show'), 4200);
-  }
-
-  function getCart() {
-    try {
-      const raw = localStorage.getItem(CART_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (_) {}
-    const seed = [
-      {
-        id: 'p01',
-        name: 'Quần Short Nam Zephyr Form Regular',
-        variant: 'Xám Đậm / L',
-        price: 112000,
-        comparePrice: 249000,
-        qty: 1,
-        image: 'images/products/p01-short-zephyr.jpg',
-      },
-      {
-        id: 'p14',
-        name: 'Áo Thun Nam Wellington Form Regular',
-        variant: 'Nâu / L',
-        price: 349000,
-        comparePrice: 0,
-        qty: 1,
-        image: 'images/products/p14-aothun-wellington.jpg',
-      },
-    ];
-    saveCart(seed);
-    return seed;
-  }
-
-  function saveCart(items) {
-    try {
-      localStorage.setItem(CART_KEY, JSON.stringify(items));
-    } catch (_) {}
-    updateCartBadges();
-  }
-
-  function updateCartBadges() {
-    const cart = getCart();
-    const totalQty = cart.reduce((sum, item) => sum + (item.qty || 1), 0);
-    document.querySelectorAll('#headerCartCount').forEach((el) => {
-      el.textContent = totalQty;
-    });
-  }
-
-  function addItemToCart(item) {
-    const cart = getCart();
-    const existing = cart.find(
-      (c) => c.id === item.id && c.variant === item.variant
-    );
-    if (existing) {
-      existing.qty += item.qty || 1;
-    } else {
-      cart.push({
-        id: item.id,
-        name: item.name,
-        variant: item.variant || 'Tiêu chuẩn / L',
-        price: Number(item.price) || 0,
-        comparePrice: Number(item.comparePrice) || 0,
-        qty: item.qty || 1,
-        image: item.image,
-      });
-    }
-    saveCart(cart);
-    showCartPopover(item);
+  function offlineCartNotice() {
+    alert('Chưa tải được dữ liệu từ máy chủ nên chưa thể thêm vào giỏ. Vui lòng thử lại sau giây lát.');
   }
 
   /* Exact SALTAIR Product Card HTML Generator (matching step_18 & step_22) */
@@ -254,18 +164,8 @@
       };
     });
     document.getElementById('qvAddBtn').onclick = () => {
-      const c = document.getElementById('qvColorLabel').textContent;
-      const s = document.getElementById('qvSizeLabel').textContent;
-      addItemToCart({
-        id: p.id,
-        name: p.name,
-        price: p.price,
-        comparePrice: p.comparePrice || 0,
-        variant: `${c} / ${s}`,
-        qty: 1,
-        image: p.image,
-      });
       backdrop.classList.remove('open');
+      offlineCartNotice();
     };
   }
 
@@ -411,6 +311,12 @@
         if (targetEl) targetEl.classList.add('active');
       });
     });
+    // Mở sẵn tab theo #... trên URL (vd. liên kết "Viết đánh giá" trỏ tới #tab-danhgia)
+    const linked = Array.from(triggers).find((t) => t.dataset.tabTarget === window.location.hash.slice(1));
+    if (linked) {
+      linked.click();
+      linked.scrollIntoView({ block: 'center' });
+    }
   });
 
   /* ==================== DYNAMIC CATALOG GRIDS ==================== */
@@ -506,20 +412,7 @@
       return;
     }
 
-    const addBtn = e.target.closest('.js-add-to-cart');
-    if (addBtn) {
-      const card = addBtn.closest('.product-card');
-      if (!card) return;
-      addItemToCart({
-        id: card.dataset.productId || 'item',
-        name: card.dataset.name || 'Sản phẩm SALTAIR',
-        price: Number(card.dataset.price) || 0,
-        comparePrice: Number(card.dataset.compare) || 0,
-        image: card.dataset.image || '',
-        variant: 'Tiêu chuẩn / L',
-        qty: 1,
-      });
-    }
+    if (e.target.closest('.js-add-to-cart')) offlineCartNotice();
   });
 
   /* ==================== DYNAMIC PRODUCT DETAIL PAGE ==================== */
@@ -631,7 +524,7 @@
         qtyInput.value = Math.max(1, Number(qtyInput.value) - 1);
       });
       qtyPlus.addEventListener('click', () => {
-        qtyInput.value = Math.min(20, Number(qtyInput.value) + 1);
+        qtyInput.value = Math.min(Number(qtyInput.max) || 10, Number(qtyInput.value) + 1);
       });
     }
 
@@ -649,22 +542,8 @@
       accordionTrigger.addEventListener('click', () => accordion.classList.toggle('open'));
     }
 
-    function addCurrentPDPToCart() {
-      addItemToCart({
-        id: product ? product.id : 'p14',
-        name: titleEl ? titleEl.textContent : 'Sản phẩm SALTAIR',
-        price: Number(priceEl?.dataset.price || 349000),
-        comparePrice: product ? product.comparePrice : 0,
-        variant: `${colorLabel ? colorLabel.textContent : 'Mặc định'} / ${sizeLabel ? sizeLabel.textContent : 'L'}`,
-        qty: qtyInput ? Number(qtyInput.value) : 1,
-        image: pdpMainImage.getAttribute('src'),
-      });
-    }
-
-    const pdpAddBtn = document.getElementById('pdpAddToCartBtn');
-    const pdpBuyNowBtn = document.getElementById('pdpBuyNowBtn');
-    if (pdpAddBtn) pdpAddBtn.addEventListener('click', addCurrentPDPToCart);
-    if (pdpBuyNowBtn) pdpBuyNowBtn.addEventListener('click', addCurrentPDPToCart);
+    document.getElementById('pdpAddToCartBtn')?.addEventListener('click', offlineCartNotice);
+    document.getElementById('pdpBuyNowBtn')?.addEventListener('click', offlineCartNotice);
   }
 
   /* ==================== SEARCH PAGE ==================== */
@@ -690,7 +569,7 @@
 
       if (searchHeading) {
         searchHeading.innerHTML = q
-          ? `Tìm thấy <strong>${results.length}</strong> sản phẩm cho từ khóa "<strong>${query}</strong>"`
+          ? `Tìm thấy <strong>${results.length}</strong> sản phẩm cho từ khóa "<strong>${esc(query)}</strong>"`
           : `Gợi ý <strong>${results.length}</strong> sản phẩm nổi bật tại SALTAIR`;
       }
       if (results.length) {
@@ -753,239 +632,6 @@
     });
   }
 
-  /* ==================== ALL-IN-ONE CART PAGE (Exact match to step_62) ==================== */
-  const cartContainer = document.getElementById('cartItemsContainer');
-  if (cartContainer) {
-    let appliedDiscount = 12000;
-    let activeVoucherCode = 'D12';
-    const vouchers = { D12: 12000, D50: 50000, D110: 110000, D210: 210000 };
-
-    function renderCart() {
-      const cart = getCart();
-      const countTitle = document.getElementById('cartItemCountTitle');
-      const subtotalEl = document.getElementById('cartSubtotal');
-      const totalEl = document.getElementById('cartTotal');
-      const fixedTotalEl = document.getElementById('cartFixedTotal');
-      const fixedSavedEl = document.getElementById('cartFixedSaved');
-      const discountRow = document.getElementById('cartDiscountRow');
-      const discountAmtEl = document.getElementById('cartDiscountAmount');
-
-      const totalQty = cart.reduce((s, i) => s + i.qty, 0);
-      if (countTitle) countTitle.textContent = totalQty;
-
-      if (!cart.length) {
-        cartContainer.innerHTML =
-          '<p style="padding:24px 0;color:#666;">Giỏ hàng của bạn đang trống. Hãy khám phá thêm sản phẩm SALTAIR!</p>';
-      } else {
-        cartContainer.innerHTML = cart
-          .map(
-            (item, idx) => `
-          <div class="cart-item">
-            <img src="${U(item.image)}" alt="${item.name}" class="cart-item-img" />
-            <div>
-              <a href="${U('shop/product-detail.html?id=' + item.id)}" class="cart-item-title">${item.name}</a>
-              <div><span class="cart-return-tag">Đổi ý 15 ngày</span></div>
-              <div class="cart-item-variant">${item.variant}</div>
-              <div>
-                <div class="qty-stepper" style="height:34px;border-color:#d1d5db;">
-                  <button type="button" data-cart-dec="${idx}">-</button>
-                  <input type="text" value="${item.qty}" readonly style="width:36px;" />
-                  <button type="button" data-cart-inc="${idx}">+</button>
-                </div>
-              </div>
-            </div>
-            <div style="text-align:right;display:flex;flex-direction:column;justify-content:space-between;height:100%;">
-              <button type="button" class="cart-remove-btn" data-cart-del="${idx}" title="Xóa">&times;</button>
-              <div>
-                <div class="cart-item-price">${formatVND(item.price * item.qty)}</div>
-                ${item.comparePrice ? `<div class="product-compare">${formatVND(item.comparePrice * item.qty)}</div>` : ''}
-              </div>
-            </div>
-          </div>
-        `
-          )
-          .join('');
-      }
-
-      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const compareSaved = cart.reduce(
-        (s, i) => s + (i.comparePrice > i.price ? (i.comparePrice - i.price) * i.qty : 0),
-        0
-      );
-      const finalTotal = Math.max(0, subtotal - appliedDiscount);
-      const totalSaved = compareSaved + appliedDiscount;
-
-      if (subtotalEl) subtotalEl.textContent = formatVND(subtotal);
-      if (discountRow && discountAmtEl) {
-        discountRow.style.display = appliedDiscount > 0 ? 'flex' : 'none';
-        discountAmtEl.textContent = '-' + formatVND(appliedDiscount);
-      }
-      if (totalEl) totalEl.textContent = formatVND(finalTotal);
-      if (fixedTotalEl) fixedTotalEl.textContent = formatVND(finalTotal);
-      if (fixedSavedEl) fixedSavedEl.textContent = `Đã Giảm: ${formatVND(totalSaved)}`;
-    }
-
-    cartContainer.addEventListener('click', (e) => {
-      const cart = getCart();
-      if (e.target.dataset.cartInc !== undefined) {
-        cart[Number(e.target.dataset.cartInc)].qty += 1;
-        saveCart(cart);
-        renderCart();
-      } else if (e.target.dataset.cartDec !== undefined) {
-        const i = Number(e.target.dataset.cartDec);
-        cart[i].qty = Math.max(1, cart[i].qty - 1);
-        saveCart(cart);
-        renderCart();
-      } else if (e.target.dataset.cartDel !== undefined) {
-        cart.splice(Number(e.target.dataset.cartDel), 1);
-        saveCart(cart);
-        renderCart();
-      }
-    });
-
-    document.querySelectorAll('.cart-voucher-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        const code = card.dataset.voucher;
-        if (vouchers[code]) {
-          activeVoucherCode = code;
-          appliedDiscount = vouchers[code];
-          document.querySelectorAll('.cart-voucher-card').forEach((c) => c.classList.remove('active'));
-          card.classList.add('active');
-          renderCart();
-          showToast(`Áp dụng voucher ${code} giảm ${formatVND(appliedDiscount)}`);
-        }
-      });
-    });
-
-    const applyVoucherBtn = document.getElementById('applyVoucherBtn');
-    const voucherInput = document.getElementById('voucherInput');
-    if (applyVoucherBtn && voucherInput) {
-      applyVoucherBtn.addEventListener('click', () => {
-        const code = voucherInput.value.trim().toUpperCase();
-        if (vouchers[code]) {
-          activeVoucherCode = code;
-          appliedDiscount = vouchers[code];
-          renderCart();
-          showToast(`Áp dụng mã ${code} giảm ${formatVND(appliedDiscount)} thành công!`);
-        } else {
-          showToast('Mã giảm giá không hợp lệ. Thử: D12, D50, D110 hoặc D210');
-        }
-      });
-    }
-
-    document.querySelectorAll('.radio-option').forEach((opt) => {
-      opt.addEventListener('click', () => {
-        const group = opt.dataset.radioGroup;
-        document.querySelectorAll(`.radio-option[data-radio-group="${group}"]`).forEach((o) => o.classList.remove('selected'));
-        opt.classList.add('selected');
-        const r = opt.querySelector('input[type="radio"]');
-        if (r) r.checked = true;
-      });
-    });
-
-    const cartOrderForm = document.getElementById('cartOrderForm');
-    const modal = document.getElementById('orderSuccessModal');
-    const codeEl = document.getElementById('orderSuccessCode');
-    if (cartOrderForm && modal) {
-      cartOrderForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (codeEl) codeEl.textContent = 'SLTR-' + Math.floor(100000 + Math.random() * 900000);
-        modal.classList.add('open');
-      });
-    }
-    renderCart();
-  }
-
-  /* ==================== CHECKOUT PAGE ==================== */
-  const checkoutItemsEl = document.getElementById('checkoutItemsList');
-  if (checkoutItemsEl) {
-    let checkoutDiscount = 0;
-    const vouchers = { D12: 12000, D50: 50000, D110: 110000, D210: 210000 };
-
-    function renderCheckoutSummary() {
-      const cart = getCart();
-      checkoutItemsEl.innerHTML = cart
-        .map(
-          (i) => `
-        <div class="checkout-mini-item">
-          <img src="${U(i.image)}" alt="${i.name}" />
-          <div class="checkout-mini-info">
-            <div class="checkout-mini-name">${i.name}</div>
-            <div class="checkout-mini-meta">${i.variant} &times; ${i.qty}</div>
-          </div>
-          <strong>${formatVND(i.price * i.qty)}</strong>
-        </div>
-      `
-        )
-        .join('');
-      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const total = Math.max(0, subtotal - checkoutDiscount);
-      const subEl = document.getElementById('checkoutSubtotal');
-      const totEl = document.getElementById('checkoutTotal');
-      const discRow = document.getElementById('checkoutDiscountRow');
-      const discAmt = document.getElementById('checkoutDiscountAmt');
-      if (subEl) subEl.textContent = formatVND(subtotal);
-      if (discRow && discAmt) {
-        discRow.style.display = checkoutDiscount > 0 ? 'flex' : 'none';
-        discAmt.textContent = '-' + formatVND(checkoutDiscount);
-      }
-      if (totEl) totEl.textContent = formatVND(total);
-    }
-
-    document.querySelectorAll('.radio-option').forEach((opt) => {
-      opt.addEventListener('click', () => {
-        const group = opt.dataset.radioGroup;
-        document.querySelectorAll(`.radio-option[data-radio-group="${group}"]`).forEach((o) => o.classList.remove('selected'));
-        opt.classList.add('selected');
-        const radio = opt.querySelector('input[type="radio"]');
-        if (radio) radio.checked = true;
-      });
-    });
-
-    const voucherBtn = document.getElementById('checkoutVoucherBtn');
-    const voucherInput = document.getElementById('checkoutVoucherInput');
-    if (voucherBtn && voucherInput) {
-      voucherBtn.addEventListener('click', () => {
-        const code = voucherInput.value.trim().toUpperCase();
-        if (vouchers[code]) {
-          checkoutDiscount = vouchers[code];
-          renderCheckoutSummary();
-          showToast(`Đã áp dụng mã ${code} (-${formatVND(checkoutDiscount)})`);
-        } else {
-          showToast('Mã không hợp lệ. Thử: D12, D50, D110 hoặc D210');
-        }
-      });
-    }
-
-    const checkoutForm = document.getElementById('checkoutForm');
-    const modal = document.getElementById('orderSuccessModal');
-    const orderCodeEl = document.getElementById('orderSuccessCode');
-    if (checkoutForm && modal) {
-      checkoutForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (orderCodeEl) orderCodeEl.textContent = 'SLTR-' + Math.floor(100000 + Math.random() * 900000);
-        modal.classList.add('open');
-      });
-    }
-    renderCheckoutSummary();
-  }
-
-  /* ==================== AUTH & MEMBERSHIP FORMS ==================== */
-  const loginForm = document.getElementById('loginForm');
-  if (loginForm) {
-    loginForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      showToast('Đăng nhập thành công! Chào mừng bạn quay trở lại SALTAIR.');
-    });
-  }
-  const registerForm = document.getElementById('registerForm');
-  if (registerForm) {
-    registerForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      showToast('Đăng ký tài khoản SALTAIR Membership thành công!');
-    });
-  }
-
   const memberLookupForm = document.getElementById('memberLookupForm');
   const memberLookupResult = document.getElementById('memberLookupResult');
   if (memberLookupForm && memberLookupResult) {
@@ -993,7 +639,7 @@
       e.preventDefault();
       const phone = memberLookupForm.querySelector('input')?.value.trim() || '';
       memberLookupResult.style.display = 'block';
-      memberLookupResult.innerHTML = `Số điện thoại <strong>${phone}</strong> — Hạng thành viên: <strong>SILVER MEMBER (Ưu đãi 5% + Quà sinh nhật)</strong>. Tích lũy thêm 2.500.000₫ để lên hạng GOLD (10%).`;
+      memberLookupResult.innerHTML = `Số điện thoại <strong>${esc(phone)}</strong> — Hạng thành viên: <strong>SILVER MEMBER (Ưu đãi 5% + Quà sinh nhật)</strong>. Tích lũy thêm 2.500.000₫ để lên hạng GOLD (10%).`;
     });
   }
 
@@ -1005,6 +651,4 @@
       showToast('Đăng ký nhận tin khuyến mãi SALTAIR thành công!');
     });
   }
-
-  updateCartBadges();
 })();

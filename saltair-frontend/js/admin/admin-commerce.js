@@ -880,7 +880,7 @@
                   <td><strong style="color:#0b2052;">${UI.esc(v.code)}</strong><div style="font-size:12px;color:#6b7280;">${UI.esc(v.description || '')}</div></td>
                   <td><strong>${disc}</strong>${v.maxDiscount ? `<div style="font-size:12px;color:#6b7280;">Tối đa ${UI.fmtMoney(v.maxDiscount)}</div>` : ''}</td>
                   <td>Đơn từ ${UI.fmtMoney(v.minOrderAmount)}</td>
-                  <td>${v.usedCount ?? 0} / ${v.usageLimit || '∞'}</td>
+                  <td>${v.usedCount ?? 0} / ${v.usageLimit}</td>
                   <td style="font-size:12.5px;">${UI.fmtDateOnly(v.startDate)} &rarr; ${UI.fmtDateOnly(v.endDate)}</td>
                   <td><span class="badge ${v.active ? 'badge--green' : 'badge--gray'}">${v.active ? 'Đang bật' : 'Tạm tắt'}</span></td>
                   <td>

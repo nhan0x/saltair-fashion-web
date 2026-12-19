@@ -103,6 +103,22 @@ public class CartDAO {
 
 
     /**
+     * Khóa các dòng giỏ của user đến hết transaction và trả số dòng. Dùng khi đặt hàng để hai yêu cầu cùng lúc phải xếp hàng.
+     */
+    public int lockItemsOfUser(Connection con, int userId) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT id FROM cart_items WHERE user_id = ? FOR UPDATE")) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                int n = 0;
+                while (rs.next()) {
+                    n++;
+                }
+                return n;
+            }
+        }
+    }
+
+    /**
      * Xóa toàn bộ dòng trong giỏ của user, chạy trong transaction đặt hàng.
      */
     public void deleteAllItemsOfUser(Connection con, int userId) throws SQLException {
