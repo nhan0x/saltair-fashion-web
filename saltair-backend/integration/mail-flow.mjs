@@ -4,7 +4,7 @@
 // Backend phải cấu hình MAIL_HOST/MAIL_PORT trỏ vào SMTP giả và AUTH_DEV_CODE=false (để mail được gửi thật, không chỉ ghi log).
 //
 // Biến môi trường: BASE (mặc định http://localhost:8080/saltair), SMTP_SINK_FILE (bắt buộc), FRONTEND (mặc định http://localhost:5500),
-// DB_CONTAINER (mặc định saltair-mysql), DB_PASSWORD (mặc định saltair123), ADMIN_EMAIL/ADMIN_PASSWORD.
+// DB_CONTAINER (mặc định saltair-mysql), DB_PASSWORD (bắt buộc, không có mặc định), ADMIN_EMAIL/ADMIN_PASSWORD.
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 
@@ -12,7 +12,11 @@ const BASE = process.env.BASE || 'http://localhost:8080/saltair';
 const SINK = process.env.SMTP_SINK_FILE;
 const FRONTEND = process.env.FRONTEND || 'http://localhost:5500';
 const DB = process.env.DB_CONTAINER || 'saltair-mysql';
-const DB_PASSWORD = process.env.DB_PASSWORD || 'saltair123';
+const DB_PASSWORD = process.env.DB_PASSWORD;
+if (!DB_PASSWORD) {
+  console.error('Thiếu biến môi trường DB_PASSWORD (mật khẩu root MySQL của container).');
+  process.exit(2);
+}
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@saltair.vn';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@123';
 if (!SINK) { console.error('Thiếu SMTP_SINK_FILE'); process.exit(2); }

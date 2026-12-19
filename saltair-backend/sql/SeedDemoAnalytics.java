@@ -20,6 +20,29 @@ import java.util.*;
  *  - 10 : Hoàn tất và đã cập nhật db.properties (script khởi động sẽ tự cập nhật lại db.properties trong saltair.war).
  */
 public class SeedDemoAnalytics {
+
+    /** Ghi log ra stdout, chỉ in nội dung (không thông tin đăng nhập). Thay cho System.out.println trực tiếp. */
+    private static final java.util.logging.Logger LOG = createLogger();
+
+    private static java.util.logging.Logger createLogger() {
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger("SeedDemoAnalytics");
+        logger.setUseParentHandlers(false);
+        java.util.logging.StreamHandler handler = new java.util.logging.StreamHandler(System.out, new java.util.logging.Formatter() {
+            @Override
+            public String format(java.util.logging.LogRecord r) {
+                return r.getMessage() + System.lineSeparator();
+            }
+        }) {
+            @Override
+            public synchronized void publish(java.util.logging.LogRecord r) {
+                super.publish(r);
+                flush();
+            }
+        };
+        logger.addHandler(handler);
+        return logger;
+    }
+
     private static final int EXIT_DB_PROPS_UPDATED = 10;
 
     static class VariantInfo {
@@ -53,9 +76,9 @@ public class SeedDemoAnalytics {
         if (checkSqlOnly) {
             try {
                 List<String> stmts = parseSqlFile(new File(sqlPath));
-                System.out.println("[CHECK-SQL] Parsed " + stmts.size() + " SQL statements from " + sqlPath);
+                LOG.info("[CHECK-SQL] Parsed " + stmts.size() + " SQL statements from " + sqlPath);
             } catch (Exception e) {
-                System.err.println("[CHECK-SQL] Failed: " + e.getMessage());
+                LOG.severe("[CHECK-SQL] Failed: " + e.getMessage());
                 System.exit(1);
             }
             return;
@@ -63,7 +86,7 @@ public class SeedDemoAnalytics {
 
         File propFile = new File(propPath);
         if (!propFile.exists()) {
-            System.out.println("[DB-SYNC] Khong tim thay " + propPath + " — bo qua dong bo CSDL.");
+            LOG.info("[DB-SYNC] Khong tim thay " + propPath + " — bo qua dong bo CSDL.");
             return;
         }
 
@@ -71,7 +94,7 @@ public class SeedDemoAnalytics {
         try (InputStreamReader reader = new InputStreamReader(new FileInputStream(propFile), StandardCharsets.UTF_8)) {
             props.load(reader);
         } catch (Exception e) {
-            System.out.println("[DB-SYNC] Khong doc duoc db.properties: " + e.getMessage());
+            LOG.info("[DB-SYNC] Khong doc duoc db.properties: " + e.getMessage());
             return;
         }
 
@@ -79,7 +102,7 @@ public class SeedDemoAnalytics {
         String user = props.getProperty("db.username", "root").trim();
         String pass = props.getProperty("db.password", "");
         if (origUrl.isBlank()) {
-            System.out.println("[DB-SYNC] db.url dang de trong — bo qua dong bo CSDL.");
+            LOG.info("[DB-SYNC] db.url dang de trong — bo qua dong bo CSDL.");
             return;
         }
 
@@ -94,13 +117,14 @@ public class SeedDemoAnalytics {
 
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-        } catch (ClassNotFoundException ignored) {
+        } catch (ClassNotFoundException e) {
+            LOG.warning("[DB-SYNC] Khong nap duoc driver MySQL: " + e.getMessage());
         }
 
         // 1. Kết nối tới MySQL Server (tự thử mật khẩu phổ biến hoặc hỏi người dùng nếu sai)
         String[] resolvedCreds = resolveMySqlCredentials(serverUrl, user, pass);
         if (resolvedCreds == null) {
-            System.out.println("[DB-SYNC] Canh bao: Khong ket noi duoc MySQL. Hay kiem tra MySQL dang chay va db.properties.");
+            LOG.info("[DB-SYNC] Canh bao: Khong ket noi duoc MySQL. Hay kiem tra MySQL dang chay va db.properties.");
             return;
         }
         if (!resolvedCreds[0].equals(user) || !resolvedCreds[1].equals(pass)) {
@@ -111,7 +135,7 @@ public class SeedDemoAnalytics {
 
         if (propsChanged) {
             saveDbProperties(propFile, url, user, pass);
-            System.out.println("[DB-SYNC] Da tu dong cap nhat db.properties voi thong tin ket noi MySQL hop le.");
+            LOG.info("[DB-SYNC] Da tu dong cap nhat db.properties voi thong tin ket noi MySQL hop le.");
         }
 
         // 2. Kiểm tra schema & dữ liệu gốc (saltair.sql)
@@ -123,17 +147,17 @@ public class SeedDemoAnalytics {
         if (needImportBase) {
             File sqlFile = new File(sqlPath);
             if (!sqlFile.exists()) {
-                System.out.println("[DB-SYNC] Khong tim thay file " + sqlPath + " de nap CSDL goc.");
+                LOG.info("[DB-SYNC] Khong tim thay file " + sqlPath + " de nap CSDL goc.");
                 return;
             }
-            System.out.println("[DB-SYNC] Dang tu dong nap CSDL goc tu " + sqlFile.getName() + " (15 bang + san pham + tai khoan mau)...");
+            LOG.info("[DB-SYNC] Dang tu dong nap CSDL goc tu " + sqlFile.getName() + " (15 bang + san pham + tai khoan mau)...");
             if (!importSqlFile(serverUrl, user, pass, sqlFile, dbName)) {
-                System.out.println("[DB-SYNC] Loi khi nap " + sqlFile.getName() + ".");
+                LOG.info("[DB-SYNC] Loi khi nap " + sqlFile.getName() + ".");
                 return;
             }
-            System.out.println("[DB-SYNC] Da nap xong CSDL goc (" + dbName + ")!");
+            LOG.info("[DB-SYNC] Da nap xong CSDL goc (" + dbName + ")!");
         } else {
-            System.out.println("[DB-SYNC] CSDL goc (" + dbName + ") da san sang.");
+            LOG.info("[DB-SYNC] CSDL goc (" + dbName + ") da san sang.");
         }
 
         // 3. Nạp dữ liệu thống kê demo cho Dashboard Admin (an toàn khi chạy nhiều lần)
@@ -186,7 +210,7 @@ public class SeedDemoAnalytics {
 
         // Nếu không phải lỗi sai mật khẩu (ví dụ MySQL chưa bật), dừng ngay tránh chờ lâu
         if (!isAuthError(lastErr)) {
-            System.out.println("[DB-SYNC] Khong ket noi duoc cong MySQL: " + lastErr.getMessage());
+            LOG.info("[DB-SYNC] Khong ket noi duoc cong MySQL: " + lastErr.getMessage());
             return null;
         }
 
@@ -195,17 +219,19 @@ public class SeedDemoAnalytics {
         for (String candidate : commonPasswords) {
             if (candidate.equals(pass)) continue;
             try (Connection ignored = DriverManager.getConnection(serverUrl, user, candidate)) {
-                System.out.println("[DB-SYNC] Tu dong nhan dien mat khau MySQL thanh cong cho user '" + user + "'.");
+                LOG.info("[DB-SYNC] Tu dong nhan dien mat khau MySQL thanh cong.");
                 return new String[]{user, candidate};
-            } catch (SQLException ignored) {
+            } catch (SQLException e) {
+                // Mật khẩu thử này không đúng, thử mật khẩu kế tiếp
+                LOG.fine("[DB-SYNC] Mat khau thu khong khop (ma loi " + e.getErrorCode() + ")");
             }
         }
 
         // Hỏi trực tiếp người dùng nếu đang chạy trong terminal tương tác
         Console console = System.console();
         if (console != null) {
-            System.out.println();
-            System.out.println("[DB-SYNC] Mat khau MySQL trong db.properties chua khop voi may cua ban.");
+            LOG.info("");
+            LOG.info("[DB-SYNC] Mat khau MySQL trong db.properties chua khop voi may cua ban.");
             for (int attempt = 1; attempt <= 3; attempt++) {
                 String inputUser = console.readLine("  Nhap MySQL username [mac dinh: %s]: ", user);
                 if (inputUser != null && !inputUser.trim().isEmpty()) {
@@ -214,14 +240,14 @@ public class SeedDemoAnalytics {
                 char[] pwChars = console.readPassword("  Nhap MySQL password cho '%s' (Enter neu de trong): ", user);
                 String inputPass = (pwChars != null) ? new String(pwChars) : "";
                 try (Connection ignored = DriverManager.getConnection(serverUrl, user, inputPass)) {
-                    System.out.println("[DB-SYNC] Ket noi MySQL thanh cong!");
+                    LOG.info("[DB-SYNC] Ket noi MySQL thanh cong!");
                     return new String[]{user, inputPass};
                 } catch (SQLException e) {
-                    System.out.println("  [LOI] Dang nhap MySQL that bai (lan " + attempt + "/3): " + e.getMessage());
+                    LOG.info("  [LOI] Dang nhap MySQL that bai (lan " + attempt + "/3): " + e.getMessage());
                 }
             }
         } else {
-            System.out.println("[DB-SYNC] Sai mat khau MySQL cho user '" + user + "'. Hay cap nhat db.password trong db.properties.");
+            LOG.info("[DB-SYNC] Ket noi MySQL that bai: sai tai khoan. Hay cap nhat thong tin dang nhap trong db.properties.");
         }
         return null;
     }
@@ -241,7 +267,7 @@ public class SeedDemoAnalytics {
         try {
             Files.writeString(propFile.toPath(), content, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            System.out.println("[DB-SYNC] Canh bao: Khong ghi duoc db.properties: " + e.getMessage());
+            LOG.info("[DB-SYNC] Canh bao: Khong ghi duoc db.properties: " + e.getMessage());
         }
     }
 
@@ -283,11 +309,11 @@ public class SeedDemoAnalytics {
                     st.execute(sql);
                     executed++;
                 }
-                System.out.println("[DB-SYNC] Da thuc thi " + executed + " cau lenh SQL cho CSDL '" + dbName + "'.");
+                LOG.info("[DB-SYNC] Da thuc thi " + executed + " cau lenh SQL cho CSDL '" + dbName + "'.");
                 return true;
             }
         } catch (Exception e) {
-            System.out.println("[DB-SYNC] Loi thuc thi saltair.sql: " + e.getMessage());
+            LOG.info("[DB-SYNC] Loi thuc thi saltair.sql: " + e.getMessage());
             return false;
         }
     }
@@ -417,11 +443,11 @@ public class SeedDemoAnalytics {
                 rs.next();
                 int existing = rs.getInt(1);
                 if (existing >= 100 && !force) {
-                    System.out.println("[SEED] Du lieu thong ke demo da co san (" + existing + " don hang) — bo qua.");
+                    LOG.info("[SEED] Du lieu thong ke demo da co san (" + existing + " don hang) — bo qua.");
                     return;
                 }
             } catch (SQLException e) {
-                System.out.println("[SEED] Bang CSDL chua san sang: " + e.getMessage());
+                LOG.info("[SEED] Bang CSDL chua san sang: " + e.getMessage());
                 return;
             }
 
@@ -454,7 +480,7 @@ public class SeedDemoAnalytics {
                 }
             }
             if (variants.isEmpty()) {
-                System.out.println("[SEED] Chua co san pham trong DB — bo qua nap du lieu thong ke.");
+                LOG.info("[SEED] Chua co san pham trong DB — bo qua nap du lieu thong ke.");
                 con.rollback();
                 return;
             }
@@ -737,10 +763,10 @@ public class SeedDemoAnalytics {
             }
 
             con.commit();
-            System.out.printf("[SEED] Da nap thanh cong du lieu thong ke: %d khach hang, %d don hang, %d chi tiet don, %d danh gia, %d yeu thich.%n",
-                    customerIds.size(), totalOrdersInserted, totalDetailsInserted, revInserted, wishInserted);
+            LOG.info(String.format("[SEED] Da nap thanh cong du lieu thong ke: %d khach hang, %d don hang, %d chi tiet don, %d danh gia, %d yeu thich.%n",
+                    customerIds.size(), totalOrdersInserted, totalDetailsInserted, revInserted, wishInserted));
         } catch (Exception e) {
-            System.out.println("[SEED] Canh bao chua nap duoc du lieu mau (kiem tra MySQL & db.properties): " + e.getMessage());
+            LOG.info("[SEED] Canh bao chua nap duoc du lieu mau (kiem tra MySQL & db.properties): " + e.getMessage());
         }
     }
 }

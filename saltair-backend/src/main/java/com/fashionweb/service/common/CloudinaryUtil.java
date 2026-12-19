@@ -148,7 +148,12 @@ public final class CloudinaryUtil {
 
     /** Đọc khóa cloudinary.&lt;key&gt; trong cloudinary.properties (null nếu thiếu). */
     private static String prop(String key) {
-        return PROPS.getProperty("cloudinary." + key);
+        String v = PROPS.getProperty("cloudinary." + key);
+        if (v == null || v.isBlank()) {
+            // Không có file cấu hình thì đọc biến môi trường, ví dụ CLOUDINARY_API_SECRET (cách làm trên Railway)
+            v = System.getenv("CLOUDINARY_" + key.toUpperCase());
+        }
+        return v;
     }
 
 }

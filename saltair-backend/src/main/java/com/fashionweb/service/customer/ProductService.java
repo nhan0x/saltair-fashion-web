@@ -24,6 +24,8 @@ import java.util.TreeMap;
  * <p>Luồng gọi: ProductListServlet / ProductDetailServlet / HomeServlet / QuickSearchServlet -> ProductService -> ProductDAO -> MySQL.
  */
 public class ProductService {
+    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(ProductService.class.getName());
+
 
     private final ProductDAO productDAO = new ProductDAO();
 
@@ -100,8 +102,9 @@ public class ProductService {
                         }
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
                 // Fallback safely in offline unit tests
+                LOG.log(java.util.logging.Level.FINE, "Không đọc được ảnh phụ của sản phẩm: {0}", e.getClass().getSimpleName());
             }
         }
         if (images.isEmpty() && p != null && p.getImage() != null && !p.getImage().isBlank()) {

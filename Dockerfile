@@ -24,5 +24,13 @@ COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
     && chmod +x /usr/local/bin/docker-entrypoint.sh
 
+# Chạy bằng tài khoản thường (UID 10001), không dùng root. Entrypoint cần ghi vào WEB-INF/classes và conf/server.xml.
+RUN groupadd --system --gid 10001 saltair \
+    && useradd --system --uid 10001 --gid saltair --no-create-home --shell /usr/sbin/nologin saltair \
+    && chown -R 10001:10001 /usr/local/tomcat
+USER 10001:10001
+
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fsS "http://localhost:${PORT:-8080}/saltair/api/home" > /dev/null || exit 1
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

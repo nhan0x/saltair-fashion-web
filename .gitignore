@@ -13,13 +13,16 @@ target/
 .smarttomcat/
 
 # Cấu hình DB của từng máy (mỗi người một mật khẩu khác nhau)
+saltair-backend/src/main/resources/db.properties
 src/main/resources/db.properties
 
 # Cấu hình gửi mail (chứa mật khẩu ứng dụng, tuyệt đối không commit)
+saltair-backend/src/main/resources/mail.properties
 src/main/resources/mail.properties
 saltair-backend/src/main/resources/mail.local.properties
 
 # Khóa Cloudinary để lưu ảnh lên mây (chứa api_secret, tuyệt đối không commit)
+saltair-backend/src/main/resources/cloudinary.properties
 src/main/resources/cloudinary.properties
 
 # Ảnh upload lúc chạy thử
@@ -45,3 +48,4 @@ backups/
 .maven/
 
 
+saltair-backend/src/main/resources/payment.properties

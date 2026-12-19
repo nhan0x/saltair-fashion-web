@@ -14,7 +14,8 @@ import java.io.IOException;
 import java.util.Map;
 
 @WebServlet("/api/admin/users")
-public class AdminUserApiServlet extends HttpServlet {
+public class AdminUserApiServlet extends
+ HttpServlet {
 
     private final UserService userService = new UserService();
 
@@ -24,7 +25,7 @@ public class AdminUserApiServlet extends HttpServlet {
         String roleStr = TextUtil.trimToNull(req.getParameter("role"));
         Role role = null;
         if (roleStr != null) {
-            try { role = Role.valueOf(roleStr.toUpperCase()); } catch (IllegalArgumentException ignored) {}
+            try { role = Role.valueOf(roleStr.toUpperCase()); } catch (IllegalArgumentException e) { role = null; /* vai trò không hợp lệ: bỏ lọc */ }
         }
         int page = Math.max(1, ApiUtil.parseInt(req.getParameter("page"), 1));
         ApiUtil.ok(resp, Map.of("page", userService.search(q, role, page, AppConstant.ADMIN_PAGE_SIZE)));

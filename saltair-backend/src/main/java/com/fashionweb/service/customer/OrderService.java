@@ -110,7 +110,10 @@ public class OrderService {
     /** Một trang đơn của khách (trang "Đơn hàng của tôi"), mỗi đơn kèm items để hiện ảnh và tên sản phẩm. */
     public Page<Order> findPageByUser(int userId, OrderStatus status, int page, int pageSize) {
         Page<Order> p = orderDAO.findPageByUser(userId, status, page, pageSize);
-        p.getItems().forEach(o -> o.setItems(orderDetailDAO.findByOrder(o.getId())));
+        // Một câu SELECT cho cả trang (không hỏi database một lần cho mỗi đơn)
+        Map<Integer, List<OrderDetail>> lines = orderDetailDAO.findByOrders(
+                p.getItems().stream().map(Order::getId).toList());
+        p.getItems().forEach(o -> o.setItems(lines.getOrDefault(o.getId(), new ArrayList<>())));
         return p;
     }
 

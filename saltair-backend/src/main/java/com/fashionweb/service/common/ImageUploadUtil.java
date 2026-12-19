@@ -19,6 +19,8 @@ import java.util.UUID;
  * <p>Không có: ảnh lưu vào thư mục assets/images/... của bản web đang chạy (deploy lại sạch thì mất ảnh đã tải lên).
  */
 public final class ImageUploadUtil {
+    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(ImageUploadUtil.class.getName());
+
 
     public static final long MAX_BYTES = 2L * 1024 * 1024;
 
@@ -120,8 +122,9 @@ public final class ImageUploadUtil {
         if (real != null) {
             try {
                 Files.deleteIfExists(Path.of(real));
-            } catch (IOException ignored) {
-                // không ảnh hưởng dữ liệu
+            } catch (IOException e) {
+                // không ảnh hưởng dữ liệu, chỉ để lại một dòng log
+                LOG.log(java.util.logging.Level.FINE, "Không xóa được file ảnh cũ: {0}", e.getMessage());
             }
         }
     }

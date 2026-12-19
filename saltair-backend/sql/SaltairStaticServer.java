@@ -15,9 +15,11 @@ import java.nio.file.Path;
  * hoặc python.exe là stub giả của Microsoft Store.
  */
 public class SaltairStaticServer {
+    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger("SaltairStaticServer");
+
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
-            System.err.println("Usage: java SaltairStaticServer <rootDir> <port>");
+            LOG.severe("Usage: java SaltairStaticServer <rootDir> <port>");
             System.exit(1);
         }
         Path root = Path.of(args[0]).toAbsolutePath().normalize();
@@ -27,8 +29,8 @@ public class SaltairStaticServer {
         server.createContext("/", exchange -> handle(exchange, root));
         server.setExecutor(null);
         server.start();
-        System.out.println("SALTAIR Frontend (Java Static Server) running at http://localhost:" + port);
-        System.out.println("Serving directory: " + root);
+        LOG.info("SALTAIR Frontend (Java Static Server) running at http://localhost:" + port);
+        LOG.info("Serving directory: " + root);
     }
 
     private static void handle(HttpExchange ex, Path root) throws IOException {

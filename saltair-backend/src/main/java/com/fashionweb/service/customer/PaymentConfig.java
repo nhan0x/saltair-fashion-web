@@ -52,6 +52,10 @@ public final class PaymentConfig {
     /** Giá trị đã trim, thiếu khóa thì "" để isEnabled() chỉ cần kiểm tra rỗng. */
     private static String value(Properties props, String key) {
         String v = props.getProperty(key);
+        if (v == null || v.isBlank()) {
+            // Không có file cấu hình thì đọc biến môi trường: payos.clientId -> PAYOS_CLIENTID
+            v = System.getenv(key.replace('.', '_').toUpperCase());
+        }
         return v == null ? "" : v.trim();
     }
 

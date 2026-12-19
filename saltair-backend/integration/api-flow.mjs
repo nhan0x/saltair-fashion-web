@@ -6,7 +6,7 @@
 //   docker compose -p saltair-it down -v
 //
 // Biến môi trường (tùy chọn): BASE (mặc định http://localhost:8080/saltair), ADMIN_EMAIL, ADMIN_PASSWORD,
-// BACKEND_CONTAINER (mặc định saltair-backend), DB_CONTAINER (mặc định saltair-mysql), DB_PASSWORD (mặc định saltair123).
+// BACKEND_CONTAINER (mặc định saltair-backend), DB_CONTAINER (mặc định saltair-mysql), DB_PASSWORD (bắt buộc, không có mặc định).
 import { execSync } from 'node:child_process';
 
 const BASE = process.env.BASE || 'http://localhost:8080/saltair';
@@ -14,7 +14,11 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@saltair.vn';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@123';
 const BACKEND = process.env.BACKEND_CONTAINER || 'saltair-backend';
 const DB = process.env.DB_CONTAINER || 'saltair-mysql';
-const DB_PASSWORD = process.env.DB_PASSWORD || 'saltair123';
+const DB_PASSWORD = process.env.DB_PASSWORD;
+if (!DB_PASSWORD) {
+  console.error('Thiếu biến môi trường DB_PASSWORD (mật khẩu root MySQL của container).');
+  process.exit(2);
+}
 const RUN = Date.now().toString(36);
 
 let passed = 0;

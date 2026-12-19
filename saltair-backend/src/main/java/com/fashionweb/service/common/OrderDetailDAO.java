@@ -40,18 +40,35 @@ public class OrderDetailDAO {
         }
     }
 
+    private static final String SELECT_LINES = "SELECT d.*, p.slug AS product_slug, "
+            + "EXISTS (SELECT 1 FROM reviews r WHERE r.user_id = o.user_id AND r.product_id = d.product_id) AS reviewed "
+            + "FROM order_details d JOIN orders o ON o.id = d.order_id JOIN products p ON p.id = d.product_id ";
+
     /**
      * SELECT các dòng của đơn, kèm slug sản phẩm và cờ "khách đã đánh giá sản phẩm này chưa".
      */
     public List<OrderDetail> findByOrder(int orderId) {
-        String sql = "SELECT d.*, p.slug AS product_slug, "
-                + "EXISTS (SELECT 1 FROM reviews r WHERE r.user_id = o.user_id AND r.product_id = d.product_id) AS reviewed "
-                + "FROM order_details d JOIN orders o ON o.id = d.order_id JOIN products p ON p.id = d.product_id "
-                + "WHERE d.order_id = ? ORDER BY d.id";
-        List<OrderDetail> list = new ArrayList<>();
+        List<OrderDetail> list = findByOrders(List.of(orderId)).get(orderId);
+        return list == null ? new ArrayList<>() : list;
+    }
+
+    /**
+     * Các dòng của nhiều đơn bằng MỘT câu SELECT (khóa của Map là id đơn). Dùng cho trang danh sách để không phải
+     * hỏi database một lần cho mỗi đơn (lỗi N+1 query).
+     */
+    public java.util.Map<Integer, List<OrderDetail>> findByOrders(java.util.Collection<Integer> orderIds) {
+        java.util.Map<Integer, List<OrderDetail>> byOrder = new java.util.LinkedHashMap<>();
+        if (orderIds.isEmpty()) {
+            return byOrder;
+        }
+        String marks = String.join(",", java.util.Collections.nCopies(orderIds.size(), "?"));
+        String sql = SELECT_LINES + "WHERE d.order_id IN (" + marks + ") ORDER BY d.order_id, d.id";
         try (Connection con = DBContext.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, orderId);
+            int i = 1;
+            for (int id : orderIds) {
+                ps.setInt(i++, id);
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     OrderDetail d = new OrderDetail();
@@ -68,13 +85,13 @@ public class OrderDetailDAO {
                     d.setLineTotal(rs.getLong("line_total"));
                     d.setProductSlug(rs.getString("product_slug"));
                     d.setReviewed(rs.getBoolean("reviewed"));
-                    list.add(d);
+                    byOrder.computeIfAbsent(d.getOrderId(), k -> new ArrayList<>()).add(d);
                 }
             }
         } catch (SQLException e) {
             throw new DataAccessException("Lỗi đọc chi tiết đơn", e);
         }
-        return list;
+        return byOrder;
     }
 
     /**

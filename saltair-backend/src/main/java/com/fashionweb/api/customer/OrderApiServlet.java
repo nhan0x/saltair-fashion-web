@@ -26,7 +26,8 @@ import java.util.Map;
  * - POST /api/orders/{code}/confirm
  */
 @WebServlet("/api/orders/*")
-public class OrderApiServlet extends HttpServlet {
+public class OrderApiServlet extends
+ HttpServlet {
 
     private final OrderService orderService = new OrderService();
 
@@ -38,7 +39,7 @@ public class OrderApiServlet extends HttpServlet {
             String statusStr = req.getParameter("status");
             OrderStatus status = null;
             if (statusStr != null && !statusStr.isBlank()) {
-                try { status = OrderStatus.valueOf(statusStr.trim().toUpperCase()); } catch (IllegalArgumentException ignored) {}
+                try { status = OrderStatus.valueOf(statusStr.trim().toUpperCase()); } catch (IllegalArgumentException e) { status = null; /* trạng thái không hợp lệ: bỏ lọc */ }
             }
             int page = Math.max(1, ApiUtil.parseInt(req.getParameter("page"), 1));
             Page<Order> result = orderService.findPageByUser(u.getId(), status, page, AppConstant.ORDER_PAGE_SIZE);

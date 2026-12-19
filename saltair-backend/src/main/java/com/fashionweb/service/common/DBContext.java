@@ -15,6 +15,8 @@ import com.zaxxer.hikari.HikariDataSource;
  * (src/main/resources/db.properties, sao chép từ db.properties.example).
  */
 public final class DBContext {
+    private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(DBContext.class.getName());
+
 
     /**
      * Mã lỗi MySQL khi trùng giá trị ở cột UNIQUE hoặc khóa chính (ER_DUP_ENTRY). Không dùng SQLState vì MySQL trả
@@ -100,8 +102,9 @@ public final class DBContext {
     public static void warmUp() {
         try (Connection con = getConnection()) {
             con.isValid(2);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
             // DB chưa sẵn sàng: request đầu tiên sẽ tự thử lại
+            LOG.log(java.util.logging.Level.WARNING, "Chưa mở được kết nối DB lúc khởi động: {0}", e.getClass().getSimpleName());
         }
     }
 
