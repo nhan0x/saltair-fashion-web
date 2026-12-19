@@ -13,6 +13,7 @@ saltair-fashion-web/
 │       ├── main/java/com/fashionweb/{api,model,service}/
 │       ├── main/resources/    # db.properties, mail/payment/cloudinary.properties
 │       └── main/webapp/       # WEB-INF/web.xml & assets/images/ (ảnh sản phẩm gốc)
+├── docs/                      # Tài liệu dự án (ISSUE_TRACE.md: truy vết issue, PR)
 └── saltair-frontend/          # Giao diện độc lập (HTML/CSS/JS thuần, chia theo module)
     ├── index.html             # Trang chủ (entry point)
     ├── shop/                  # Cửa hàng: collections, ao-nam, quan-nam, phu-kien, denim, do-thu-dong, hang-moi, ban-chay, sale, search, product-detail
